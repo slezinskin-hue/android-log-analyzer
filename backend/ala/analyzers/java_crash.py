@@ -142,11 +142,9 @@ class JavaCrashAnalyzer(BaseAnalyzer):
             self._done.append(crash)
 
     def finalize(self, ctx: AnalysisContext) -> list[Finding]:
-        for pid in list(self._open):
-            self._close(pid)
-        findings = [self._finding(c, ctx) for c in self._done]
-        self._done.clear()
-        return findings
+        # Pure: may be called repeatedly (live mode); crashes still being read are included.
+        crashes = [*self._done, *self._open.values()]
+        return [self._finding(c, ctx) for c in crashes]
 
     def _finding(self, crash: _Crash, ctx: AnalysisContext) -> Finding:
         first = crash.entries[0]

@@ -19,6 +19,9 @@ FORWARD_JUMP_NS = 3600 * NS_PER_S
 # A boot marker seen after this many entries without any marker means the log started
 # mid-run and the device rebooted.
 MID_RUN_ENTRIES = 50
+# Wall-clock stamps before this are from a clock not yet set (RTC reset to 1970/2000): they
+# are kept on the entries but not used for the session's time range.
+RTC_UNSET_BEFORE_NS = 1_262_304_000 * NS_PER_S  # 2010-01-01
 
 _WALL = re.compile(r"(?:(\d{4})-)?(\d\d)-(\d\d) (\d\d):(\d\d):(\d\d)\.(\d+)")
 _SECONDS = re.compile(r"(\d+)\.(\d+)")
@@ -89,10 +92,11 @@ class Normalizer:
                     self.clock_jumps.append(ClockJump(e.source_file, e.line_no, prev, ts))
                     jumped_back = delta < 0
             self._prev_ts = ts
-            if self.start_ts_ns is None or ts < self.start_ts_ns:
-                self.start_ts_ns = ts
-            if self.end_ts_ns is None or ts > self.end_ts_ns:
-                self.end_ts_ns = ts
+            if self.clock is not ClockKind.WALL or ts >= RTC_UNSET_BEFORE_NS:
+                if self.start_ts_ns is None or ts < self.start_ts_ns:
+                    self.start_ts_ns = ts
+                if self.end_ts_ns is None or ts > self.end_ts_ns:
+                    self.end_ts_ns = ts
 
         boot = self._boot_for(e, jumped_back)
         e.boot_id = boot.boot_id

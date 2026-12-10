@@ -1,17 +1,223 @@
-"""FastAPI application factory."""
+"""FastAPI application: REST API for the web UI, plus the built UI itself when available."""
 
 from __future__ import annotations
 
-from fastapi import FastAPI
+import os
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Annotated, Any
+
+from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi.responses import HTMLResponse, PlainTextResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
 from ala import __version__
+from ala.api.sessions import SessionError, SessionHandle, SessionManager
+from ala.live import Adb, AdbError, LiveOptions
+from ala.live.session import DEFAULT_DUMPSYS
+from ala.query import QueryError, compile_query
+from ala.report import render_html
+from ala.store import Store
+
+MAX_PAGE = 2000
 
 
-def create_app() -> FastAPI:
-    app = FastAPI(title="Android Log Analyzer", version=__version__)
+class ConnectRequest(BaseModel):
+    address: str
+
+
+class LiveRequest(BaseModel):
+    serial: str
+    dumpsys_services: list[str] = Field(default_factory=lambda: list(DEFAULT_DUMPSYS))
+    dumpsys_interval_s: float = 60.0
+
+
+def default_ui_dir() -> Path | None:
+    env = os.environ.get("ALA_UI_DIR")
+    candidate = Path(env) if env else Path(__file__).resolve().parents[3] / "frontend" / "dist"
+    return candidate if (candidate / "index.html").is_file() else None
+
+
+def create_app(
+    manager: SessionManager | None = None,
+    ui_dir: Path | None = None,
+    adb: Adb | None = None,
+) -> FastAPI:
+    sessions = manager or SessionManager()
+    adb_client = adb or Adb()
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        yield
+        sessions.close_all()
+
+    app = FastAPI(title="Android Log Analyzer", version=__version__, lifespan=lifespan)
+
+    def handle(session_id: str) -> SessionHandle:
+        try:
+            return sessions.get(session_id)
+        except SessionError as exc:
+            raise HTTPException(404, str(exc)) from None
+
+    def store_of(session_id: str) -> Store:
+        store = handle(session_id).store
+        if store is None:
+            raise HTTPException(409, "the session is still being analyzed")
+        return store
+
+    def compiled(q: str) -> tuple[str, list[Any]]:
+        try:
+            query = compile_query(q)
+        except QueryError as exc:
+            raise HTTPException(400, str(exc)) from None
+        return query.where, query.params
 
     @app.get("/api/health")
     def health() -> dict[str, str]:
         return {"status": "ok", "version": __version__}
+
+    # -- devices ---------------------------------------------------------------------------
+
+    @app.get("/api/devices")
+    def devices() -> dict[str, Any]:
+        try:
+            found = adb_client.devices()
+        except AdbError as exc:
+            return {"error": str(exc), "devices": []}
+        return {
+            "error": None,
+            "devices": [
+                {
+                    "serial": d.serial,
+                    "state": d.state,
+                    "model": d.model,
+                    "product": d.product,
+                    "transport": d.transport,
+                    "ready": d.ready,
+                }
+                for d in found
+            ],
+        }
+
+    @app.post("/api/devices/connect")
+    def connect(req: ConnectRequest) -> dict[str, str]:
+        try:
+            return {"message": adb_client.connect(req.address.strip())}
+        except AdbError as exc:
+            raise HTTPException(400, str(exc)) from None
+
+    # -- sessions --------------------------------------------------------------------------
+
+    @app.get("/api/sessions")
+    def list_sessions() -> list[dict[str, Any]]:
+        return sessions.list()
+
+    @app.post("/api/sessions")
+    def upload(files: Annotated[list[UploadFile], File()]) -> dict[str, Any]:
+        try:
+            created = sessions.create_file_session(
+                [(f.filename or "upload.txt", f.file) for f in files]
+            )
+        except SessionError as exc:
+            raise HTTPException(400, str(exc)) from None
+        return created.status()
+
+    @app.post("/api/live")
+    def start_live(req: LiveRequest) -> dict[str, Any]:
+        try:
+            options = LiveOptions(
+                dumpsys_services=req.dumpsys_services, dumpsys_interval_s=req.dumpsys_interval_s
+            )
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from None
+        return sessions.start_live(req.serial, options).status()
+
+    @app.get("/api/sessions/{session_id}")
+    def get_session(session_id: str) -> dict[str, Any]:
+        h = handle(session_id)
+        return {"status": h.status(), "report": h.report()}
+
+    @app.get("/api/sessions/{session_id}/status")
+    def get_status(session_id: str) -> dict[str, Any]:
+        return handle(session_id).status()
+
+    @app.post("/api/sessions/{session_id}/stop")
+    def stop(session_id: str) -> dict[str, Any]:
+        h = handle(session_id)
+        h.stop()
+        return h.status()
+
+    @app.get("/api/sessions/{session_id}/logs")
+    def logs(
+        session_id: str,
+        q: str = "",
+        offset: Annotated[int, Query(ge=0)] = 0,
+        limit: Annotated[int, Query(ge=1, le=MAX_PAGE)] = 200,
+    ) -> dict[str, Any]:
+        store = store_of(session_id)
+        where, params = compiled(q)
+        return {
+            "total": store.count_logs(where, params),
+            "offset": offset,
+            "rows": store.query_logs(where, params, offset, limit),
+        }
+
+    @app.get("/api/sessions/{session_id}/logs/locate")
+    def locate(session_id: str, source_file: str, line: int, q: str = "") -> dict[str, Any]:
+        store = store_of(session_id)
+        where, params = compiled(q)
+        return {"index": store.locate(where, params, source_file, line)}
+
+    @app.get("/api/sessions/{session_id}/lines")
+    def lines(session_id: str, source_file: str, start: int, end: int) -> dict[str, Any]:
+        store = store_of(session_id)
+        where = "source_file = ? AND line_no BETWEEN ? AND ?"
+        return {"rows": store.query_logs(where, [source_file, start, end], 0, MAX_PAGE)}
+
+    @app.get("/api/sessions/{session_id}/rate")
+    def rate(session_id: str) -> list[dict[str, int]]:
+        store = store_of(session_id)
+        buckets = store.per_minute()
+        return [{"minute": b.minute, "total": b.total, "errors": b.errors} for b in buckets]
+
+    @app.get("/api/sessions/{session_id}/dumpsys")
+    def dumpsys_list(session_id: str) -> list[dict[str, Any]]:
+        return handle(session_id).snapshot_list()
+
+    @app.get("/api/sessions/{session_id}/dumpsys/{index}", response_class=PlainTextResponse)
+    def dumpsys_text(session_id: str, index: int) -> str:
+        h = handle(session_id)
+        snaps = h.snapshot_list()
+        if not 0 <= index < len(snaps) or not snaps[index]["file"]:
+            raise HTTPException(404, "no such snapshot")
+        path = (h.directory / snaps[index]["file"]).resolve()
+        if h.directory.resolve() not in path.parents:
+            raise HTTPException(404, "no such snapshot")
+        text: str = path.read_text(encoding="utf-8", errors="replace")
+        return text
+
+    @app.get("/api/sessions/{session_id}/report.html", response_class=HTMLResponse)
+    def report_html(session_id: str) -> str:
+        h = handle(session_id)
+        report = h.report()
+        store = h.store
+        if report is None or store is None:
+            raise HTTPException(409, "the session is still being analyzed")
+        return render_html(report, store)
+
+    ui = ui_dir if ui_dir is not None else default_ui_dir()
+    if ui is not None:
+        app.mount("/", StaticFiles(directory=ui, html=True), name="ui")
+    else:
+
+        @app.get("/", response_class=HTMLResponse)
+        def no_ui() -> str:
+            return (
+                "<p>Android Log Analyzer API is running. The web UI is not built: run "
+                "<code>npm run build</code> in <code>frontend/</code>, or use "
+                "<code>npm run dev</code> and open http://localhost:5173.</p>"
+            )
 
     return app

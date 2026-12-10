@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ala.analyzers.base import AnalysisContext, BaseAnalyzer
 from ala.analyzers.common import evidence, is_critical_process, normalize_numbers, ts_bounds
@@ -81,8 +81,10 @@ class AnrAnalyzer(BaseAnalyzer):
         self._anrs.append(_Anr([entry], parts[2].strip(), pid=pid, reason=parts[4].strip()))
 
     def finalize(self, ctx: AnalysisContext) -> list[Finding]:
+        # Pure: works on copies so it may be called repeatedly (live mode).
         merged: list[_Anr] = []
-        for anr in sorted(self._anrs, key=lambda a: (a.ts is None, a.ts or 0)):
+        for original in sorted(self._anrs, key=lambda a: (a.ts is None, a.ts or 0)):
+            anr = replace(original, entries=list(original.entries))
             twin = next((m for m in reversed(merged) if _same(m, anr)), None)
             if twin is None:
                 merged.append(anr)

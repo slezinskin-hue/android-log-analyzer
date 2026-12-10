@@ -20,7 +20,7 @@ def test_report_data_and_html_escaping(run_log: RunLog) -> None:
         12-10 08:00:21.731  1488  1488 E AndroidRuntime: java.lang.IllegalStateException: <script>alert(1)</script>
         """
     )
-    data = report_data(r, with_lines=True)
+    data = report_data(r.session, r.store, with_lines=True)
     [f] = data["findings"]
     assert f["severity"] == "high" and f["first_ts"] == "2026-12-10 08:00:21.731"
     assert any("FATAL EXCEPTION" in line for line in f["lines"])

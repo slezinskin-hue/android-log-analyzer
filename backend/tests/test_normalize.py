@@ -72,6 +72,14 @@ def test_clock_jumps() -> None:
     assert [(j.line_no, j.delta_ns > 0) for j in n.clock_jumps] == [(2, True), (4, False)]
 
 
+def test_unset_rtc_stamps_do_not_stretch_the_session() -> None:
+    n = Normalizer()
+    a, b = feed(n, entry("1971-07-20 15:02:10.831"), entry("2026-12-10 18:48:05.019"))
+    assert a.ts_ns is not None  # kept on the entry
+    assert format_ts(n.start_ts_ns) == "2026-12-10 18:48:05.019"
+    assert n.start_ts_ns == n.end_ts_ns == b.ts_ns
+
+
 def test_boot_segmentation_from_start_and_reboot() -> None:
     n = Normalizer(year=2026)
     feed(

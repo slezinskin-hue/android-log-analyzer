@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from pathlib import Path
 from typing import Annotated
 
@@ -10,6 +11,7 @@ from rich.console import Console
 from rich.table import Table
 
 from ala import __version__
+from ala.live.session import DEFAULT_DUMPSYS as DEFAULT_DUMPSYS_SERVICES
 from ala.model import Finding, InputFile, Severity, SourceKind
 
 app = typer.Typer(
@@ -170,12 +172,129 @@ def detect(
 
 
 @app.command()
+def devices(
+    connect: Annotated[
+        str | None, typer.Option(help="First run 'adb connect HOST[:PORT]' (Wi-Fi debugging).")
+    ] = None,
+) -> None:
+    """List devices visible to adb."""
+    from ala.live import Adb, AdbError
+
+    adb = Adb()
+    try:
+        if connect:
+            console.print(adb.connect(connect))
+        found = adb.devices()
+    except AdbError as exc:
+        err.print(f"[red]{exc}[/red]")
+        raise typer.Exit(EXIT_NO_INPUT) from None
+    if not found:
+        console.print("No devices. Connect one over USB or use --connect HOST.")
+        return
+    table = Table(show_edge=False)
+    for col in ("Serial", "State", "Model", "Transport"):
+        table.add_column(col)
+    for d in found:
+        table.add_row(d.serial, d.state, d.model or "-", d.transport)
+    console.print(table)
+
+
+@app.command()
+def live(
+    serial: Annotated[
+        str | None, typer.Option("--serial", "-s", help="Device serial (see 'ala devices').")
+    ] = None,
+    connect: Annotated[
+        str | None, typer.Option(help="First run 'adb connect HOST[:PORT]' (Wi-Fi debugging).")
+    ] = None,
+    dumpsys: Annotated[
+        str, typer.Option(help="Comma-separated dumpsys services to snapshot ('' for none).")
+    ] = ",".join(DEFAULT_DUMPSYS_SERVICES),
+    interval: Annotated[float, typer.Option(help="Seconds between dumpsys snapshots.")] = 60.0,
+    duration: Annotated[
+        float | None, typer.Option(help="Stop after this many seconds (default: until Ctrl+C).")
+    ] = None,
+) -> None:
+    """Analyze a connected device live (read-only); findings are printed as they appear."""
+    from ala.live import Adb, AdbError, LiveOptions, LiveSession
+    from ala.report import render_html
+    from ala.workspace import new_session_dir
+
+    adb = Adb()
+    try:
+        if connect:
+            console.print(adb.connect(connect))
+            serial = serial or (connect if ":" in connect else f"{connect}:5555")
+        serial = serial or _pick_device(adb)
+    except AdbError as exc:
+        err.print(f"[red]{exc}[/red]")
+        raise typer.Exit(EXIT_NO_INPUT) from None
+
+    services = [s.strip() for s in dumpsys.split(",") if s.strip()]
+    try:
+        options = LiveOptions(dumpsys_services=services, dumpsys_interval_s=interval)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from None
+    session_id, folder = new_session_dir("live")
+
+    def show(f: Finding) -> None:
+        style = SEVERITY_STYLE[f.severity]
+        console.print(
+            f"[dim]{datetime.now():%H:%M:%S}[/dim] [{style}]{f.severity.name.lower():8}[/{style}] "
+            f"{f.title}" + (f" [dim]({f.count}x)[/dim]" if f.count > 1 else "")
+        )
+
+    session = LiveSession(adb, serial, folder, session_id, options, on_finding=show)
+    console.print(f"Live session [bold]{session_id}[/bold] on {serial}. Press Ctrl+C to stop.")
+    console.print(f"Recording to {folder}")
+    session.start()
+    try:
+        session.wait(duration)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        session.stop()
+    status = session.status()
+    report = folder / "report.html"
+    report.write_text(render_html(session.report(), session.store), encoding="utf-8")
+    session.close()
+    console.print(
+        f"Stopped: {status['lines']:,} lines, {status['findings']} findings, "
+        f"{status['snapshots']} dumpsys snapshots."
+    )
+    console.print(f"HTML report: [bold]{report}[/bold]")
+
+
+def _pick_device(adb: object) -> str:
+    from ala.live import Adb, AdbError
+
+    assert isinstance(adb, Adb)
+    ready = [d for d in adb.devices() if d.ready]
+    if len(ready) == 1:
+        return ready[0].serial
+    if not ready:
+        raise AdbError("no device connected (see 'ala devices')")
+    names = ", ".join(d.serial for d in ready)
+    raise AdbError(f"several devices connected ({names}): choose one with --serial")
+
+
+@app.command()
 def serve(
     host: Annotated[str, typer.Option(help="Interface to bind.")] = "127.0.0.1",
     port: Annotated[int, typer.Option(help="Port to listen on.")] = 8000,
     reload: Annotated[bool, typer.Option(help="Auto-reload on code changes (dev).")] = False,
+    open_browser: Annotated[
+        bool, typer.Option("--open/--no-open", help="Open the web UI in the browser.")
+    ] = True,
 ) -> None:
     """Start the local web UI / API server."""
+    import threading
+    import webbrowser
+
     import uvicorn
+
+    if open_browser:
+        url = f"http://{'127.0.0.1' if host in ('0.0.0.0', '::') else host}:{port}/"
+        threading.Timer(1.5, webbrowser.open, [url]).start()
 
     uvicorn.run("ala.api.app:create_app", factory=True, host=host, port=port, reload=reload)

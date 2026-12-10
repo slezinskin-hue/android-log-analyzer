@@ -74,6 +74,23 @@ def test_native_crash_with_and_without_tombstone(run_log: RunLog) -> None:
     assert "Abort message: Check failed" in app.description
 
 
+def test_init_named_child_is_not_critical(run_log: RunLog) -> None:
+    r = run_log(
+        """
+        12-10 09:15:05.000  1191  1191 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 1191 (init), pid 1191 (init)
+        12-10 09:16:05.000     1     1 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 1 (init), pid 1 (init)
+        """
+    )
+    [f] = by_rule(r, "crash.native")  # same signature: merged, the worst severity wins
+    assert f.count == 2 and f.severity is Severity.CRITICAL
+    r2 = run_log(
+        "12-10 09:15:05.000  1191  1191 F libc    : Fatal signal 6 (SIGABRT), code -1 "
+        "(SI_QUEUE) in tid 1191 (init), pid 1191 (init)\n",
+        name="child.txt",
+    )
+    assert by_rule(r2, "crash.native")[0].severity is Severity.HIGH
+
+
 def test_anr_event_and_activity_manager_merge(run_log: RunLog) -> None:
     r = run_log(
         """

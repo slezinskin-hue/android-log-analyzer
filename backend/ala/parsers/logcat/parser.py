@@ -51,61 +51,20 @@ class LogcatParser:
         self._next_group += 1
         return self._next_group
 
+    def feeder(self, source_file: str, fmt: str, stats: ParseStats | None = None) -> LineFeeder:
+        """A one-line-at-a-time parser for live streams (line formats only)."""
+        if fmt not in LINE_FORMATS:
+            raise ValueError(f"live parsing needs a line format, not {fmt!r}")
+        return LineFeeder(self, source_file, fmt, stats if stats is not None else ParseStats())
+
     def _parse_lines(
         self, lines: Iterable[str], source_file: str, fmt: str, stats: ParseStats
     ) -> Iterator[LogEntry]:
-        pattern = LINE_FORMATS[fmt]
-        match = pattern.match
-        has_ts = "ts" in pattern.groupindex
-        has_pid = "pid" in pattern.groupindex
-        has_tid = "tid" in pattern.groupindex
-        has_uid = "uid" in pattern.groupindex
-        buffer = LogBuffer.UNKNOWN
-        prev: LogEntry | None = None
-        prev_key: tuple[object, ...] | None = None
-
+        feed = LineFeeder(self, source_file, fmt, stats).feed
         for line_no, raw in enumerate(lines, 1):
-            stats.lines_total += 1
-            line = strip_ansi(raw.rstrip("\r\n"))
-            if line.startswith("--------- "):
-                sep = SEPARATOR.match(line)
-                if sep:
-                    buffer = _BUFFERS.get(sep["buffer"], LogBuffer.UNKNOWN)
-                    stats.separators += 1
-                    continue
-
-            m = match(line)
-            if m is None:
-                if prev is None or not line.strip():
-                    stats.skipped += 1
-                    continue
-                stats.continuation += 1
-                yield _continuation(prev, line, line_no)
-                continue
-
-            ts = m["ts"] if has_ts else ""
-            pid = int(m["pid"]) if has_pid else None
-            tid = int(m["tid"]) if has_tid else None
-            level = _LEVELS[m["level"]]
-            tag = m["tag"].strip()
-            key = (ts, pid, tid, level, tag, buffer)
-            group = prev.group_id if key == prev_key and prev is not None else self._new_group()
-            prev_key = key
-            prev = LogEntry(
-                ts_raw=ts,
-                level=level,
-                tag=tag,
-                message=m["msg"] or "",
-                source_file=source_file,
-                line_no=line_no,
-                pid=pid,
-                tid=tid,
-                uid=m["uid"] if has_uid else None,
-                buffer=buffer,
-                group_id=group,
-            )
-            stats.parsed += 1
-            yield prev
+            entry = feed(raw, line_no)
+            if entry is not None:
+                yield entry
 
     def _parse_long(
         self, lines: Iterable[str], source_file: str, stats: ParseStats
@@ -144,6 +103,69 @@ class LogcatParser:
                 continue
             stats.parsed += 1
             yield _continuation(header, line, line_no)
+
+
+class LineFeeder:
+    """Parses lines of one source one at a time, keeping buffer and grouping state."""
+
+    def __init__(self, parser: LogcatParser, source_file: str, fmt: str, stats: ParseStats):
+        pattern = LINE_FORMATS[fmt]
+        self._parser = parser
+        self._match = pattern.match
+        self._has_ts = "ts" in pattern.groupindex
+        self._has_pid = "pid" in pattern.groupindex
+        self._has_tid = "tid" in pattern.groupindex
+        self._has_uid = "uid" in pattern.groupindex
+        self.source_file = source_file
+        self.stats = stats
+        self._buffer = LogBuffer.UNKNOWN
+        self._prev: LogEntry | None = None
+        self._prev_key: tuple[object, ...] | None = None
+
+    def feed(self, raw: str, line_no: int) -> LogEntry | None:
+        stats = self.stats
+        stats.lines_total += 1
+        line = strip_ansi(raw.rstrip("\r\n"))
+        if line.startswith("--------- "):
+            sep = SEPARATOR.match(line)
+            if sep:
+                self._buffer = _BUFFERS.get(sep["buffer"], LogBuffer.UNKNOWN)
+                stats.separators += 1
+                return None
+
+        m = self._match(line)
+        prev = self._prev
+        if m is None:
+            if prev is None or not line.strip():
+                stats.skipped += 1
+                return None
+            stats.continuation += 1
+            return _continuation(prev, line, line_no)
+
+        ts = m["ts"] if self._has_ts else ""
+        pid = int(m["pid"]) if self._has_pid else None
+        tid = int(m["tid"]) if self._has_tid else None
+        level = _LEVELS[m["level"]]
+        tag = m["tag"].strip()
+        key = (ts, pid, tid, level, tag, self._buffer)
+        same = key == self._prev_key and prev is not None
+        group = prev.group_id if same and prev is not None else self._parser._new_group()
+        self._prev_key = key
+        self._prev = LogEntry(
+            ts_raw=ts,
+            level=level,
+            tag=tag,
+            message=m["msg"] or "",
+            source_file=self.source_file,
+            line_no=line_no,
+            pid=pid,
+            tid=tid,
+            uid=m["uid"] if self._has_uid else None,
+            buffer=self._buffer,
+            group_id=group,
+        )
+        stats.parsed += 1
+        return self._prev
 
 
 def _continuation(prev: LogEntry, message: str, line_no: int) -> LogEntry:

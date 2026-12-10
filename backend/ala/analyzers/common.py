@@ -43,10 +43,17 @@ def process_base(name: str) -> str:
     return name.rsplit("/", 1)[-1]
 
 
-def is_critical_process(name: str | None) -> bool:
+def is_critical_process(name: str | None, pid: int | None = None) -> bool:
+    """A process whose failure hurts the whole system.
+
+    ``init`` counts only as PID 1: children forked by init carry the name ``init`` until they
+    exec their real binary, and their crashes are ordinary service failures.
+    """
     if not name:
         return False
     base = process_base(name)
+    if base == "init" and pid is not None and pid != 1:
+        return False
     return base in CRITICAL_PROCESSES or base.startswith(("android.hardware.", "vendor."))
 
 

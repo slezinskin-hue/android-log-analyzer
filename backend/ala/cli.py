@@ -170,6 +170,7 @@ def analyze(
             err.print("[red]None of the inputs is a log file this tool understands.[/red]")
             raise typer.Exit(EXIT_NO_INPUT)
         _print_findings(session.findings, limit)
+        _print_health(session.findings)
         from ala.anonymize import Anonymizer
 
         anon = Anonymizer() if anonymize else None
@@ -197,6 +198,21 @@ def _print_inputs(inputs: list[InputFile]) -> None:
         fmt = item.format or (item.kind.value if item.kind else "?")
         table.add_row(item.path, fmt, f"{item.lines_parsed:,}", item.note or "")
     console.print(table)
+
+
+HEALTH_STYLE = {"good": "green", "fair": "yellow", "poor": "red", "bad": "bold red"}
+
+
+def _print_health(findings: list[Finding]) -> None:
+    from ala.report.health import health
+
+    h = health(findings)
+    style = HEALTH_STYLE[h["grade"]]
+    worst = ", ".join(f"{k} -{v:g}" for k, v in list(h["by_category"].items())[:3])
+    console.print(
+        f"Health score: [{style}]{h['score']}/100 ({h['grade']})[/{style}]"
+        + (f" [dim]· most points lost: {worst}[/dim]" if worst else "")
+    )
 
 
 def _print_findings(findings: list[Finding], limit: int) -> None:
@@ -285,8 +301,8 @@ def compare(
 
     b, n, summary = data["base"], data["new"], data["summary"]
     console.print(
-        f"Base: {b['entries']:,} lines, {b['findings']} findings · "
-        f"New: {n['entries']:,} lines, {n['findings']} findings"
+        f"Base: {b['entries']:,} lines, {b['findings']} findings, health {b['health']['score']}"
+        f" · New: {n['entries']:,} lines, {n['findings']} findings, health {n['health']['score']}"
     )
     console.print(
         f"[red]new {summary.get('new', 0)}[/red] · [yellow]changed {summary.get('changed', 0)}"

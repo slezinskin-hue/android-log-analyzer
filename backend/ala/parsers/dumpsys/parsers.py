@@ -279,12 +279,23 @@ def parse_generic(text: str, first_line: int) -> Parsed:
     return {"kind": "generic", "lines": len(text.splitlines())}
 
 
+from ala.parsers.dumpsys.domains import (  # noqa: E402 (domain parsers use the helpers above)
+    parse_audio,
+    parse_bluetooth_manager,
+    parse_car_service,
+    parse_thermalservice,
+)
+
 PARSERS: dict[str, Callable[[str, int], Parsed]] = {
     "meminfo": parse_meminfo,
     "cpuinfo": parse_cpuinfo,
     "gfxinfo": parse_gfxinfo,
     "package": parse_package,
     "activity": parse_activity,
+    "thermalservice": parse_thermalservice,
+    "bluetooth_manager": parse_bluetooth_manager,
+    "car_service": parse_car_service,
+    "audio": parse_audio,
 }
 
 

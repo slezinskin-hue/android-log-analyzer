@@ -24,7 +24,7 @@ Spis treści:
 | Rodzaj (`SourceKind`) | Typowe pliki | Wynik w sesji |
 |---|---|---|
 | `logcat` | `adb logcat > logcat.txt`, `logcat.0..N`, `-v` dowolny z obsługiwanych | wpisy w tabeli `log`, analizatory logcata |
-| `dumpsys` | `adb shell dumpsys`, `adb shell dumpsys meminfo` … | sekcje w tabeli `dumpsys`, sparsowane dla meminfo/cpuinfo/gfxinfo/package/activity |
+| `dumpsys` | `adb shell dumpsys`, `adb shell dumpsys meminfo` … | sekcje w tabeli `dumpsys`, sparsowane dla meminfo/cpuinfo/gfxinfo/package/activity/thermalservice/bluetooth_manager/car_service/audio |
 | `bugreport` | `bugreport-*.zip`, tekst `bugreport-*.txt` | sekcje rozdzielone do parserów logcata, dmesg, getprop, dumpsys, ANR, tombstone; reszta jako tekst |
 | `kernel` | `dmesg`, `dmesg -T`, kmsg | wpisy z tagiem `kernel` |
 | `tombstone` | `/data/tombstones/tombstone_NN`, raporty crash reporterów | crash natywny (albo ślady ANR / crash Java dla wariantów reporterów) |
@@ -171,8 +171,12 @@ Plik bez nagłówków `DUMP OF SERVICE` to jedna sekcja. Usługa jest rozpoznawa
 | `package` | linia `Packages:`, `Database versions:` albo `Activity Resolver Table:` | tak |
 | `batterystats` | `Battery History ` albo `Statistics since last charge:` | nie (tekst) |
 | `SurfaceFlinger` | `Build configuration:` z `HWC`/`SF` albo `SurfaceFlinger ` | nie (tekst) |
+| `thermalservice` | linia `IsStatusOverride: true` (albo `false`) lub `Thermal Status: <cyfra>` | tak |
+| `bluetooth_manager` | linia `Bluetooth Status` | tak |
+| `car_service` | linia `*Dump car service*` albo `*CarPowerManagementService*` | tak (częściowo) |
+| `audio` | `MediaFocusControl dump time:` albo `Audio Focus stack entries` | tak (częściowo) |
 
-Nierozpoznana pojedyncza usługa (np. `car_service`) w pliku nie zostanie wykryta jako dumpsys (detekcja jej nie zna). W trybie na żywo i w bugreporcie nazwa usługi jest znana z kontekstu, więc każda usługa jest zapisywana jako sekcja.
+Nierozpoznana pojedyncza usługa (np. `window`) w pliku nie zostanie wykryta jako dumpsys (detekcja jej nie zna). W trybie na żywo i w bugreporcie nazwa usługi jest znana z kontekstu, więc każda usługa jest zapisywana jako sekcja.
 
 ### 6.3 Parsery strukturalne
 
@@ -185,6 +189,10 @@ Parser wybiera pierwsze słowo nazwy usługi (`activity processes` → `activity
 | `gfxinfo` | `apps`: `pid`, `name`, `frames`, `janky`, `janky_pct`, `p50`, `p90`, `p95`, `p99`, `missed_vsync`, `slow_ui_thread`, `deadline_missed`, `line` (tylko aplikacje z liczbą klatek). |
 | `package` | `packages` z sekcji `Packages:`: `name`, `version_code`, `version_name`, `target_sdk`, `first_install`, `last_update`, `installer` (`null` → brak), `code_path`, `system` (flaga `SYSTEM` w `pkgFlags`), `line`. |
 | `activity` | `resumed` (`topResumedActivity` / `mResumedActivity` / `ResumedActivity`), `focused` (`mFocusedApp`), `lru` z „Process LRU list”: `index`, `adj`, `state`, `pid`, `name`, `uid`, `reason`, `line`. |
+| `thermalservice` | `status` (0–6) i `status_name` (`NONE`, `LIGHT`, `MODERATE`, `SEVERE`, `CRITICAL`, `EMERGENCY`, `SHUTDOWN`), `override` (`IsStatusOverride` – stan wymuszony z powłoki), `hal_ready`, `temperatures` (`name`, `type` – CPU, GPU, BATTERY, SKIN …, `value` w °C albo `null` dla `NaN`, `status`, `status_name`, `line`; z listy „Current temperatures from HAL”, a gdy jej brak – „Cached temperatures”), `cooling` (`name`, `value`, `line`). |
+| `bluetooth_manager` | `enabled`, `state` (`ON`, `OFF`, `BLE_ON` …), `crash_count` i `crash_line` (`Bluetooth crashed N times`), `ble_apps`, `bonded_devices` (tylko liczba), `enable_log` (do 20 ostatnich wpisów `time`, `event`; adresy MAC zamaskowane). Nazwa i adres adaptera oraz nazwy sparowanych urządzeń **nie** są zapisywane. |
+| `car_service` | Częściowo (format zależy od wersji AAOS): `services` (nagłówki `*NazwaUsługi*`), `power_state` (np. `ON`, `SHUTDOWN_PREPARE` z `mCurrentState` w sekcji usługi zasilania), `garage_mode` (czy działa), `driving_state` (`PARKED`, `IDLING`, `MOVING`), `current_user`. |
+| `audio` | Częściowo: `focus` (stos audio focus: `package`, `gain`, `loss`, `usage`, `line`; ostatni = na górze), `ringer_mode`, `streams` (`name`, `muted`, `index`, `max`, `device` – pierwsze urządzenie z linii `Current:`). |
 
 ## 7. Bugreport
 
@@ -388,5 +396,5 @@ Wpis dostaje `process` od razu, jeśli nazwa jest już znana. Po zakończeniu an
 - archiwa `.7z` i `.tar.gz` (plik `.tar.gz` zostanie rozpakowany z gzip, ale tar nie jest rozumiany),
 - format logcata `-v raw` (sama treść, bez nagłówka) i ręczne wymuszanie formatu,
 - osobny plik `getprop` jako wejście (getprop jest czytany tylko z bugreportu i w trybie na żywo),
-- parsery dumpsys dla `batterystats`, `SurfaceFlinger`, `audio`, `bluetooth_manager`, `car_service`, `thermalservice`, `window`, `alarm`, `jobscheduler` i innych (dostępne jako tekst),
+- parsery dumpsys dla `batterystats`, `SurfaceFlinger`, `window`, `alarm`, `jobscheduler` i innych (dostępne jako tekst); parsery `car_service` i `audio` wyciągają tylko część danych i nie były jeszcze sprawdzone na zrzutach z prawdziwego IVI,
 - protobufy z bugreportu (`.pb`, `proto/`) – pomijane.

@@ -57,6 +57,7 @@ Spis treści:
 | GET | `/api/sessions/{session_id}/trends` | trendy pamięci i CPU ze zrzutów |
 | GET | `/api/sessions/{session_id}/report.html` | raport HTML (`?anonymize=true` – z zamaskowanymi danymi osobowymi) |
 | GET | `/api/sessions/{session_id}/export` | jeden finding jako tekst do zgłoszenia (Jira albo Markdown) |
+| GET | `/api/compare` | porównanie dwóch sesji (JSON albo HTML) |
 | GET | `/` (i pliki statyczne) | zbudowany frontend albo strona z instrukcją |
 
 ## Status sesji (`SessionStatus`)
@@ -348,6 +349,20 @@ Raport HTML (`text/html`), taki sam jak z `ala analyze -o raport.html` ([USER_GU
 
 Parametr `anonymize` (`bool`, domyślnie `false`): dane osobowe w całym raporcie, także w liniach dowodu, są zamieniane na spójne pseudonimy ([USER_GUIDE.md `anonymize`](USER_GUIDE.md#anonymize)).
 
+### `GET /api/compare`
+
+Porównanie dwóch sesji, takie samo jak `ala compare` ([USER_GUIDE.md](USER_GUIDE.md#compare)).
+
+| Parametr | Domyślnie | Opis |
+|---|---|---|
+| `base` | wymagany | id sesji bazowej |
+| `new` | wymagany | id sesji porównywanej |
+| `format` | `json` | `json` albo `html` (samodzielny plik jak z `ala compare -o x.html`) |
+
+Odpowiedź JSON: `base` i `new` (`session_id`, `inputs`, `build`, `start_ts`, `end_ts`, `duration`, `entries`, `boots`, `boots_completed`, `enable_screen_ms_median`, `errors_per_1000`, `findings`, `health`), `summary` (liczby `new`/`changed`/`gone`/`same`), `findings` (`id`, `status`, `rule_id`, `category`, `title`, `severity`, `base_severity`, `new_severity`, `base_count`, `new_count`), `tags` (`tag`, `errors`, `change`: `new`/`more`/`gone`/`less`, `factor`, liczby i udziały w %), `levels` (poziom → `[bazowa, nowa]`). Błędy: `404` (nie ma sesji), `409` (któraś sesja jest jeszcze analizowana), `422` (zły `format`).
+
+Raport sesji (`GET /api/sessions/{id}`, pole `report`) zawiera też `health`: `{"score": 65, "grade": "poor", "by_category": {"crash": 10.0, "anr": 10.0, "selinux": 4.0}}` (kategorie od najdroższej). W raportach zapisanych przez starsze wersje tego pola nie ma.
+
 ### `GET /api/sessions/{session_id}/export`
 
 Jeden finding jako tekst do zgłoszenia (`text/plain`), z liniami dowodu (do 20).
@@ -381,4 +396,4 @@ Jeśli istnieje zbudowany frontend (`ALA_UI_DIR` albo `frontend/dist` z `index.h
 
 ## Brak w API
 
-Nie ma endpointów do usuwania sesji, zmiany opcji działającej sesji na żywo ani WebSocketu z postępem (postęp i zmiany są odpytywane). Porównanie dwóch sesji jest dostępne tylko w CLI (`ala compare`); w UI jest *planowane*.
+Nie ma endpointów do usuwania sesji, zmiany opcji działającej sesji na żywo ani WebSocketu z postępem (postęp i zmiany są odpytywane). Porównanie dwóch sesji: `GET /api/compare` (UI) i `ala compare` (CLI).

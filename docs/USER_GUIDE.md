@@ -20,6 +20,26 @@ Spis treści:
 
 Wymagania: **Python 3.12+**, **Node.js 22+** (tylko do zbudowania interfejsu), dla trybu na żywo **adb** z Android SDK Platform-Tools.
 
+### Najprościej (Windows): `start.bat`
+
+Dwuklik na `start.bat` w katalogu repozytorium (albo `start.bat` w konsoli):
+
+1. przy pierwszym uruchomieniu tworzy `backend\.venv` (szuka `python`, potem `py`, w wersji co najmniej 3.12) i instaluje pakiet,
+2. jeśli nie ma zbudowanego interfejsu, buduje go (`npm ci`, `npm run build`); bez Node.js uruchamia samo API i mówi, co doinstalować,
+3. uruchamia `ala serve` i otwiera przeglądarkę na http://127.0.0.1:8000. Okno konsoli to serwer: zamknięcie okna albo Ctrl+C go zatrzymuje.
+
+Po `git pull` pakiet jest instalowany ponownie automatycznie, gdy zmienił się `backend\pyproject.toml` (np. nowa zależność). Interfejs przebudujesz poleceniem `start.bat --rebuild`. Pozostałe argumenty trafiają do `ala serve`, np. `start.bat --port 8080 --no-open --rules D:\ivi-rules`.
+
+**`ala.bat`** uruchamia polecenia z linii poleceń w tym samym środowisku, bez aktywowania `.venv`, i przekazuje kod wyjścia (do skryptów i CI):
+
+```bat
+ala analyze logcat.txt -o raport.html
+ala compare ok.txt fail.txt --fail-on-new high
+ala live --connect 192.168.1.20
+```
+
+### Ręcznie (każdy system)
+
 Backend (z katalogu `backend/`):
 
 ```powershell
@@ -261,7 +281,7 @@ Zamienia dane osobowe na pseudonimy, zachowując resztę logu bez zmian (formaty
 
 `-o raport.html` (albo przycisk *HTML report* w UI, albo `report.html` po `ala live`) tworzy **jeden samodzielny plik** (style w środku, bez skryptów i zewnętrznych zasobów), który można dołączyć do zgłoszenia. Zawartość:
 
-- nagłówek: wersja narzędzia, czas wygenerowania, id sesji; karty *Inputs*, *Log entries*, *From*, *To*, *Duration*, *Boots*, *Findings*; liczniki wag; odcisk builda,
+- nagłówek: wersja narzędzia, czas wygenerowania, id sesji; karty *Inputs*, *Log entries*, *From*, *To*, *Duration*, *Boots*, *Findings*, *Health score*; liczniki wag; odcisk builda,
 - **Findings**: każdy finding jako rozwijany blok (pierwsze 10 o wadze `critical`/`high` są rozwinięte) z opisem, podpowiedzią, liniami dowodu (do 40), powiązanymi findingami (*Related*), regułą, procesem, „last seen” i pierwszym miejscem w pliku,
 - **Timeline** (do 300 zdarzeń), **Lines per minute** (wykres wszystkich linii i błędów E/F; przerwy w czasie nie są w skali),
 - **Statistics**: poziomy, najczęstsze tagi, tagi błędów (E/F), najbardziej gadatliwe procesy (po 15),
@@ -366,7 +386,7 @@ Uruchom `python -m ala serve` i otwórz http://127.0.0.1:8000. Plakietka w prawy
 |---|---|
 | **Open log file** | Przeciągnij pliki albo kliknij, by wybrać (`.txt`, `.log`, `.gz`, `.zip`; kilka plików naraz, np. `logcat.0 … logcat.N`, analizowane razem). Pliki są kopiowane do folderu sesji i analizowane w tle; od razu otwiera się widok sesji. |
 | **Live device** | Lista urządzeń z `adb devices` (przycisk *Refresh*); niegotowe (np. `unauthorized`) są wyszarzone ze stanem. Pole *Wi-Fi: IP address[:port]* + *Connect* wykonuje `adb connect`. *dumpsys snapshots* (domyślnie `meminfo, cpuinfo`) i *every* (30 s, 1, 2, 5, 10 min). *Start live analysis* zaczyna sesję. Gdy jest dokładnie jedno gotowe urządzenie, jest wybrane automatycznie. |
-| **Recent sessions** | Do 20 ostatnich sesji (z pamięci serwera i z dysku): id, źródło (pliki albo model + serial), stan, liczba linii, findingów. Kliknięcie otwiera sesję. |
+| **Recent sessions** | Do 20 ostatnich sesji (z pamięci serwera i z dysku): id, źródło (pliki albo model + serial), stan, liczba linii, findingów. Kliknięcie otwiera sesję. Pod listą formularz **Compare two sessions**: wybierz sesję bazową i nową (zakończone: `ready` albo `stopped`) i kliknij *Compare* ([porównanie](#porównanie-sesji)). |
 
 ### Widok sesji
 
@@ -374,11 +394,28 @@ Nagłówek: tytuł (nazwy plików albo model i serial), rodzaj (*File analysis* 
 
 | Zakładka | Zawartość |
 |---|---|
-| **Overview** | Karty (*Log entries*, *From*, *To*, *Duration*, *Boots*, *Findings*), liczniki wag, urządzenie (producent, model, Android, strefa czasowa, jądro, build). Dla sesji na żywo: stan, linie, usługi dumpsys i interwał, liczba zrzutów i ponownych połączeń, folder nagrania. Wykres *Lines per minute*; gdy są co najmniej 2 zrzuty: *Free RAM over time*, *Biggest processes over time* (6 procesów o najwyższym szczycie), *CPU over time*. Tabele *Top tags*, *Top error tags (E/F)*, *Chattiest processes*, *Levels*, *Boots*, *Inputs*. |
+| **Overview** | Karty (*Log entries*, *From*, *To*, *Duration*, *Boots*, *Findings*, *Health score* – podpowiedź po najechaniu mówi, które kategorie kosztowały najwięcej punktów), liczniki wag, urządzenie (producent, model, Android, strefa czasowa, jądro, build). Dla sesji na żywo: stan, linie, usługi dumpsys i interwał, liczba zrzutów i ponownych połączeń, folder nagrania. Wykres *Lines per minute*; gdy są co najmniej 2 zrzuty: *Free RAM over time*, *Biggest processes over time* (6 procesów o najwyższym szczycie), *CPU over time*. Tabele *Top tags*, *Top error tags (E/F)*, *Chattiest processes*, *Levels*, *Boots*, *Inputs*. |
 | **Findings** | Przyciski wag (włącz/wyłącz), filtr tekstowy (tytuł, kategoria, proces, reguła). Karta findingu: opis, podpowiedź, linie dowodu (pierwsze 3 zakresy), *Related* (klik przenosi do powiązanego findingu), reguła, proces, *last seen*, **Copy for Jira** / **Copy as Markdown** – kopiuje finding z liniami logu do schowka ([§4](#zgłoszenie-do-jiry)), **Show in log** – przechodzi do zakładki *Log* i podświetla pierwszą linię dowodu. Pierwsze 3 findingi `critical`/`high` są rozwinięte. |
 | **Timeline** | Tory *Boot & clock*, *System*, *Crashes & ANRs*, *Processes*, *Memory*, a z reguł YAML także *Power*, *Car*, *Bluetooth*, *Audio*, *Network*, *Thermal* i tory własnych reguł (przyciski ukrywają tory). Kropki na osi; większe dla findingów `critical`/`high`; klik przenosi do findingu. Gdy zakres czasu przekracza 2 dni (skoki zegara), kropki są rozmieszczone po kolejności, nie po czasie (z informacją pod osią). Tabela zdarzeń (do 1000). |
 | **Log** | Wirtualizowana przeglądarka (płynna przy milionach linii, strony po 200 wierszy pobierane w miarę przewijania): numer linii, czas, PID, TID, poziom, tag, treść; podpowiedź z nazwą procesu po najechaniu. Lista poziomów (*All levels*, *Debug+*, *Info+*, *Warning+*, *Error+*) i pole zapytania ([§6](#6-język-zapytań-przeglądarki-logów)); filtr działa po 300 ms bez pisania. W sesji na żywo opcja *Follow* (przewijanie na koniec; wyłącza się po przewinięciu w górę). Niedostępna, dopóki analiza pliku trwa. |
-| **dumpsys** (na żywo) / **Sections** (pliki) | Widoczna dla sesji na żywo i dla sesji z sekcjami (dumpsys, sekcje bugreportu, tombstone'y, ślady ANR). Lista sekcji (najnowsze na górze, plakietka *parsed* dla sparsowanych, nieudane zrzuty jako *failed*). Widok *Summary* dla meminfo (RAM, ZRAM, procesy, grupy OOM i kategorie), cpuinfo (load, CPU, I/O wait, procesy), gfxinfo (klatki, % zacinających się, percentyle), package (wersje, SDK, instalator; pakiety systemowe opcjonalnie), activity (wznowiona aktywność, fokus, lista LRU). Widok *Raw* z filtrem linii. |
+| **dumpsys** (na żywo) / **Sections** (pliki) | Widoczna dla sesji na żywo i dla sesji z sekcjami (dumpsys, sekcje bugreportu, tombstone'y, ślady ANR). Lista sekcji (najnowsze na górze, plakietka *parsed* dla sparsowanych, nieudane zrzuty jako *failed*). Widok *Summary* dla meminfo (RAM, ZRAM, procesy, grupy OOM i kategorie), cpuinfo (load, CPU, I/O wait, procesy), gfxinfo (klatki, % zacinających się, percentyle), package (wersje, SDK, instalator; pakiety systemowe opcjonalnie), activity (wznowiona aktywność, fokus, lista LRU), thermalservice (status termiczny, czujniki, chłodzenie), bluetooth_manager (stan, liczba crashy, BLE, sparowane urządzenia – tylko liczba, *Enable log*), car_service (stan zasilania, garage mode, stan jazdy, użytkownik), audio (stos audio focus, tryb dzwonka, głośność i wyciszenie strumieni). Widok *Raw* z filtrem linii. |
+
+### Porównanie sesji
+
+Adres `#/compare/<bazowa>/<nowa>` (formularz pod *Recent sessions*). To samo porównanie co [`ala compare`](#compare), dla dowolnych sesji: wgranych plików, nagrań na żywo i sesji otwartych ponownie z dysku.
+
+- tabela obu stron: pliki, build, liczba linii, czas trwania, starty (zakończone), mediana *Screen on after boot*, linie błędów na 1000, findingi, **health score**; nazwy sesji prowadzą do ich widoków,
+- przyciski statusów `new` / `changed` / `gone` / `same` (domyślnie ukryte `same`) filtrują tabelę findingów (waga, także `medium → high`, tytuł, reguła, kategoria, liczniki),
+- tabela *Tags that changed*, przycisk *HTML comparison* (ten sam raport co `ala compare -o x.html`).
+
+### Health score
+
+Jedna liczba 0–100 na pierwszy rzut oka: w *Overview*, w raportach (HTML, Markdown, właściwość `health_score` w JUnit, pole `health` w JSON), w konsoli `ala analyze` (*Health score: 65/100 (poor) · most points lost: crash -10, anr -10, selinux -4*) i w porównaniach.
+
+- każdy **różny** finding kosztuje punkty według wagi: `critical` 25, `high` 10, `medium` 4, `low` 1, `info` 0; powtórzenia tego samego problemu dokładają do drugie tyle (logarytmicznie, pełne podwojenie przy 10 wystąpieniach),
+- wynik to `100 × e^(−punkty/60)`: jeden `medium` daje ok. 94, jeden `high` ok. 85, jeden `critical` ok. 66; wynik nigdy nie spada do zera, więc dwa złe logi da się porównać,
+- ocena: `good` ≥ 90, `fair` ≥ 70, `poor` ≥ 40, `bad` poniżej,
+- to podsumowanie do triażu i porównań, nie werdykt: jeden krytyczny crash jest ważny także przy wyniku `fair`.
 
 ## 6. Język zapytań przeglądarki logów
 

@@ -19,9 +19,11 @@ from ala import __version__
 from ala.engine import AnalysisResult
 from ala.model import Level, Severity
 from ala.report.data import report_data
+from ala.report.health import report_health
 
 if TYPE_CHECKING:
     from ala.anonymize import Anonymizer
+    from ala.store import Store
 
 STATUS_ORDER = {"new": 0, "changed": 1, "gone": 2, "same": 3}
 TAG_FACTOR = 3.0  # share of lines must change at least this much
@@ -29,30 +31,41 @@ TAG_MIN_LINES = 20  # ... with at least this many lines on the bigger side
 MAX_TAGS = 30
 
 
-def _side(result: AnalysisResult, report: dict[str, Any]) -> dict[str, Any]:
-    s = result.session
-    screen = [b.enable_screen_ms for b in s.boots if b.enable_screen_ms is not None]
-    levels = result.store.level_counts()
+def _side(report: dict[str, Any], store: Store) -> dict[str, Any]:
+    sess = report["session"]
+    boots = report.get("boots", [])
+    screen = [b["enable_screen_ms"] for b in boots if b.get("enable_screen_ms") is not None]
+    levels = store.level_counts()
     errors = levels.get(Level.ERROR, 0) + levels.get(Level.FATAL, 0)
-    entries = s.entry_count
+    entries = sess["entries"]
     return {
         "inputs": [i["path"] for i in report["inputs"]],
-        "build": s.device.build_fingerprint,
-        "start_ts": report["session"]["start_ts"],
-        "end_ts": report["session"]["end_ts"],
-        "duration": report["session"]["duration"],
+        "build": (sess.get("device") or {}).get("build_fingerprint"),
+        "start_ts": sess["start_ts"],
+        "end_ts": sess["end_ts"],
+        "duration": sess["duration"],
         "entries": entries,
-        "boots": len(s.boots),
-        "boots_completed": sum(1 for b in s.boots if b.boot_completed),
+        "boots": len(boots),
+        "boots_completed": sum(1 for b in boots if b.get("boot_completed")),
         "enable_screen_ms_median": int(statistics.median(screen)) if screen else None,
         "errors_per_1000": round(errors * 1000 / entries, 1) if entries else 0,
-        "findings": len(s.findings),
+        "findings": len(report["findings"]),
+        "health": report_health(report),
     }
 
 
 def compare_data(base: AnalysisResult, new: AnalysisResult) -> dict[str, Any]:
-    base_report = report_data(base.session, base.store)
-    new_report = report_data(new.session, new.store)
+    """Compare two fresh analyses (CLI)."""
+    return compare_reports(
+        report_data(base.session, base.store), base.store,
+        report_data(new.session, new.store), new.store,
+    )  # fmt: skip
+
+
+def compare_reports(
+    base_report: dict[str, Any], base_store: Store, new_report: dict[str, Any], new_store: Store
+) -> dict[str, Any]:
+    """Compare two analyses given as report data plus their stores (works for any session)."""
     b = {f["id"]: f for f in base_report["findings"]}
     n = {f["id"]: f for f in new_report["findings"]}
     rows: list[dict[str, Any]] = []
@@ -98,28 +111,35 @@ def compare_data(base: AnalysisResult, new: AnalysisResult) -> dict[str, Any]:
     for r in rows:
         summary[r["status"]] = summary.get(r["status"], 0) + 1
     levels = {}
-    lb, ln = base.store.level_counts(), new.store.level_counts()
+    lb, ln = base_store.level_counts(), new_store.level_counts()
     for lvl in sorted({*lb, *ln}):
         levels[lvl.name.lower()] = (lb.get(lvl, 0), ln.get(lvl, 0))
     return {
         "tool": {"name": "android-log-analyzer", "version": __version__},
-        "base": _side(base, base_report),
-        "new": _side(new, new_report),
+        "base": _side(base_report, base_store),
+        "new": _side(new_report, new_store),
         "summary": summary,
         "findings": rows,
-        "tags": _tag_changes(base, new),
+        "tags": _tag_changes(
+            base_store,
+            base_report["session"]["entries"],
+            new_store,
+            new_report["session"]["entries"],
+        ),
         "levels": levels,
     }
 
 
-def _tag_changes(base: AnalysisResult, new: AnalysisResult) -> list[dict[str, Any]]:
+def _tag_changes(
+    base_store: Store, base_entries: int, new_store: Store, new_entries: int
+) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     for errors in (True, False):
         level = Level.ERROR if errors else None
-        tb = dict(base.store.top_tags(500, level))
-        tn = dict(new.store.top_tags(500, level))
-        total_b = max(1, base.session.entry_count)
-        total_n = max(1, new.session.entry_count)
+        tb = dict(base_store.top_tags(500, level))
+        tn = dict(new_store.top_tags(500, level))
+        total_b = max(1, base_entries)
+        total_n = max(1, new_entries)
         for tag in {*tb, *tn}:
             cb, cn = tb.get(tag, 0), tn.get(tag, 0)
             if max(cb, cn) < (1 if errors else TAG_MIN_LINES):
@@ -210,6 +230,8 @@ def render_compare_markdown(data: dict[str, Any]) -> str:
         f"| {n['boots']} ({n['boots_completed']}) |",
         f"| Error lines per 1000 | {b['errors_per_1000']} | {n['errors_per_1000']} |",
         f"| Findings | {b['findings']} | {n['findings']} |",
+        f"| Health score | {b['health']['score']} ({b['health']['grade']}) "
+        f"| {n['health']['score']} ({n['health']['grade']}) |",
         "",
         f"**New:** {s.get('new', 0)} · **changed:** {s.get('changed', 0)} · "
         f"**gone:** {s.get('gone', 0)} · **same:** {s.get('same', 0)}",

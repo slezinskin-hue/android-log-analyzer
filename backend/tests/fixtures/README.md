@@ -22,4 +22,5 @@ Pliki wejściowe do testów parserów i analizatorów. Pliki są zachowywane baj
 | `bugreport/bugreport-demo.txt` | tekst bugreportu (Android 12+): logcat main/system/events, dmesg, getprop, dumpsys, ślady ANR z zakleszczeniem; kille LMK przed ANR |
 | `bugreport/tombstone_00`, `tombstone_01` | crash natywny aplikacji (ten sam co w logcacie) i crash HAL-a widoczny tylko w tombstone |
 | `bugreport/anr_…` | ślady wątków ANR (kopia sekcji z bugreportu, do testu łączenia duplikatów); testy budują z tych plików `bugreport.zip` |
+| `dumpsys/thermalservice.txt`, `bluetooth_manager.txt`, `car_service.txt`, `audio.txt` | usługi domenowe w formacie AOSP: status termiczny SEVERE z czujnikami, dwa crashe stosu Bluetooth z *Enable log* (adresy `00:11:22:…`, nazwy `Demo …`), stan zasilania i jazdy AAOS, stos audio focus i wyciszony `STREAM_MUSIC` |
 | `dumpsys/full_dumpsys.txt` | pełny `dumpsys` z sekcjami `DUMP OF SERVICE` i liniami czasu trwania |

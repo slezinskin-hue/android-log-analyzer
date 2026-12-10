@@ -72,6 +72,63 @@ export interface InputData {
   note: string | null;
 }
 
+export interface HealthScore {
+  score: number;
+  grade: "good" | "fair" | "poor" | "bad";
+  by_category: Record<string, number>;
+}
+
+export interface CompareSide {
+  session_id: string;
+  inputs: string[];
+  build: string | null;
+  start_ts: string | null;
+  end_ts: string | null;
+  duration: string | null;
+  entries: number;
+  boots: number;
+  boots_completed: number;
+  enable_screen_ms_median: number | null;
+  errors_per_1000: number;
+  findings: number;
+  health: HealthScore;
+}
+
+export type CompareStatus = "new" | "changed" | "gone" | "same";
+
+export interface CompareRow {
+  id: string;
+  status: CompareStatus;
+  rule_id: string;
+  category: string;
+  title: string;
+  severity: Severity;
+  base_severity: Severity | null;
+  new_severity: Severity | null;
+  base_count: number;
+  new_count: number;
+}
+
+export interface CompareTag {
+  tag: string;
+  errors: boolean;
+  change: "new" | "gone" | "more" | "less";
+  factor: number | null;
+  base_count: number;
+  new_count: number;
+  base_share: number;
+  new_share: number;
+}
+
+export interface CompareData {
+  base: CompareSide;
+  new: CompareSide;
+  summary: Partial<Record<CompareStatus, number>>;
+  findings: CompareRow[];
+  tags: CompareTag[];
+  levels: Record<string, [number, number]>;
+}
+
 export interface Report {
   session: {
     id: string;
@@ -86,6 +143,8 @@ export interface Report {
   inputs: InputData[];
   boots: BootData[];
   summary: { findings: number; by_severity: Partial<Record<Severity, number>> };
+  /** Missing in reports saved by versions before the health score. */
+  health?: HealthScore;
   findings: FindingData[];
   timeline: TimelineEvent[];
   stats: {
@@ -265,7 +324,47 @@ export interface ActivityParsed {
   lru: { index: number; adj: string; state: string; pid: number; name: string; uid: string; reason: string | null }[];
 }
 
+export interface ThermalParsed {
+  kind: "thermalservice";
+  status: number | null;
+  status_name: string | null;
+  override: boolean | null;
+  hal_ready: boolean | null;
+  temperatures: { name: string; type: string; value: number | null; status: number; status_name: string | null }[];
+  cooling: { name: string; value: number }[];
+}
+
+export interface BluetoothParsed {
+  kind: "bluetooth_manager";
+  enabled: boolean | null;
+  state: string | null;
+  crash_count: number | null;
+  ble_apps: number | null;
+  bonded_devices: number | null;
+  enable_log: { time: string; event: string }[];
+}
+
+export interface CarServiceParsed {
+  kind: "car_service";
+  services: string[];
+  power_state: string | null;
+  garage_mode: boolean | null;
+  driving_state: string | null;
+  current_user: number | null;
+}
+
+export interface AudioParsed {
+  kind: "audio";
+  focus: { package: string; gain: string | null; loss: string | null; usage: string | null }[];
+  ringer_mode: string | null;
+  streams: { name: string; muted: boolean | null; index: number | null; max: number | null; device: string | null }[];
+}
+
 export type DumpsysParsed =
+  | ThermalParsed
+  | BluetoothParsed
+  | CarServiceParsed
+  | AudioParsed
   | MeminfoParsed
   | CpuinfoParsed
   | GfxinfoParsed
@@ -374,6 +473,10 @@ export const api = {
   dumpsysText: (id: string, index: number) => request<string>(`${s(id)}/dumpsys/${index}`),
   dumpsysParsed: (id: string, index: number) => request<DumpsysParsed>(`${s(id)}/dumpsys/${index}/parsed`),
   trends: (id: string) => request<Trends>(`${s(id)}/trends`),
+  compare: (base: string, newer: string) =>
+    request<CompareData>(`/api/compare?${new URLSearchParams({ base, new: newer })}`),
+  compareUrl: (base: string, newer: string) =>
+    `/api/compare?${new URLSearchParams({ base, new: newer, format: "html" })}`,
   reportUrl: (id: string, anonymize = false) => `${s(id)}/report.html${anonymize ? "?anonymize=true" : ""}`,
   exportFinding: (id: string, findingId: string, format: "jira" | "markdown") =>
     request<string>(`${s(id)}/export?${new URLSearchParams({ finding: findingId, format })}`),

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type Device, type SessionStatus } from "../api";
 import { fileName, formatNumber } from "../format";
-import { navigate, sessionHref } from "../route";
+import { navigate, sessionHref, compareHref } from "../route";
 
 export function Home() {
   return (
@@ -240,6 +240,54 @@ function RecentSessions() {
           ))}
         </tbody>
       </table>
+      <CompareForm sessions={sessions} />
     </section>
+  );
+}
+
+const FINISHED = ["ready", "stopped"];
+
+function CompareForm({ sessions }: { sessions: SessionStatus[] }) {
+  const done = sessions.filter((s) => FINISHED.includes(s.state));
+  const [base, setBase] = useState("");
+  const [newer, setNewer] = useState("");
+  if (done.length < 2) return null;
+  const label = (s: SessionStatus) =>
+    `${s.id} · ${s.kind === "live" ? (s.device?.model ?? s.serial ?? "live") : (s.files ?? []).map(fileName).join(", ")}`;
+  return (
+    <form
+      className="compare-form row"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (base && newer && base !== newer) navigate(compareHref(base, newer));
+      }}
+    >
+      <strong>Compare two sessions</strong>
+      <label>
+        Base{" "}
+        <select value={base} onChange={(e) => setBase(e.target.value)} aria-label="Base session">
+          <option value="">choose…</option>
+          {done.map((s) => (
+            <option key={s.id} value={s.id}>
+              {label(s)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        New{" "}
+        <select value={newer} onChange={(e) => setNewer(e.target.value)} aria-label="New session">
+          <option value="">choose…</option>
+          {done.map((s) => (
+            <option key={s.id} value={s.id}>
+              {label(s)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button type="submit" disabled={!base || !newer || base === newer}>
+        Compare
+      </button>
+    </form>
   );
 }

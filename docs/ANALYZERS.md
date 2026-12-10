@@ -53,6 +53,8 @@ Spis treści:
 | `dumpsys.cpuinfo.high_cpu` | `performance` | `medium` | `DumpsysAnalyzer` (`dumpsys.py`) | sparsowane `cpuinfo` |
 | `dumpsys.cpuinfo.iowait` | `performance` | `low` | `DumpsysAnalyzer` (`dumpsys.py`) | sparsowane `cpuinfo` |
 | `dumpsys.gfxinfo.jank` | `performance` | `low` / `medium` | `DumpsysAnalyzer` (`dumpsys.py`) | sparsowane `gfxinfo` |
+| `dumpsys.thermal.status` | `thermal` | `medium` … `critical` | `DumpsysAnalyzer` (`dumpsys.py`) | sparsowane `thermalservice` |
+| `dumpsys.bluetooth.crashed` | `bluetooth` | `high` | `DumpsysAnalyzer` (`dumpsys.py`) | sparsowane `bluetooth_manager` |
 | `kernel.panic` | `system` | `critical` | `KernelAnalyzer` (`kernel.py`) | dmesg/kmsg (tag `kernel`), logcat `init` |
 | `kernel.oops` | `system` | `critical` | `KernelAnalyzer` | jw. |
 | `kernel.lockup` | `system` | `high` | `KernelAnalyzer` | jw. |
@@ -257,6 +259,10 @@ Analizator `DumpsysAnalyzer` (`backend/ala/analyzers/dumpsys.py`) działa w `fin
 | `dumpsys.cpuinfo.high_cpu` | proces z ≥ 80% (`CPU_HOG_PCT`) w którymkolwiek zrzucie **albo** ≥ 50% (`CPU_SUSTAINED_PCT`) w co najmniej 3 zrzutach (`CPU_SUSTAINED_SNAPSHOTS`) | `medium` | nazwa procesu | `High CPU usage: <proces> (up to <pct>%)`; „100% = jeden pełny rdzeń”; podpowiedź: `top -H -p <pid>` | linie procesu (do 20) |
 | `dumpsys.cpuinfo.iowait` | `iowait` w linii `TOTAL` ≥ 10% (`IOWAIT_PCT`) | `low` | `iowait` | `High I/O wait (<pct>%)`; wolna lub zajęta pamięć masowa | linie `TOTAL` (do 20) |
 | `dumpsys.gfxinfo.jank` | aplikacja z ≥ 300 klatkami (`JANK_MIN_FRAMES`) i ≥ 10% zacinających się klatek (`JANK_LOW_PCT`); brany najgorszy zrzut tej aplikacji | `medium` przy ≥ 20% (`JANK_MEDIUM_PCT`), inaczej `low` | nazwa aplikacji | `UI jank in <app>: <pct>% janky frames`; percentyle p50/p90/p99; podpowiedź: praca na wątku main, linie `Skipped frames`/`Davey`, Perfetto | linia aplikacji |
+| `dumpsys.thermal.status` | w zrzucie `thermalservice` status termiczny ≥ `MODERATE` (2); zrzuty ze stanem wymuszonym z powłoki (`IsStatusOverride: true`) są pomijane | `MODERATE` → `medium`, `SEVERE`/`CRITICAL` → `high`, `EMERGENCY`/`SHUTDOWN` → `critical` (`THERMAL_SEVERITY`); bierze najgorszy zrzut | `status` (jeden finding) | `Thermal status <NAZWA> in dumpsys thermalservice`; liczba zrzutów, czas najgorszego, do 6 najgorętszych czujników ze statusem ≥ `MODERATE` | początek najgorszego zrzutu |
+| `dumpsys.bluetooth.crashed` | `Bluetooth crashed N times` z N ≥ 1 w zrzucie `bluetooth_manager` (największe N ze wszystkich zrzutów) | `high` | `crashed` | `Bluetooth stack crashed N time(s) (dumpsys bluetooth_manager)`; `count` = N; podpowiedź: crash `com.android.bluetooth`, błędy HCI, *Enable log* | linia z licznikiem crashy |
+
+Zrzuty `car_service` i `audio` są tylko parsowane (zakładka *dumpsys* → *Summary*): stan zasilania, garage mode, stan jazdy, użytkownik, stos audio focus, wyciszone strumienie; bez findingów, dopóki format nie zostanie sprawdzony na zrzutach z prawdziwego IVI.
 
 Uwagi: findingi dumpsys nie mają czasu (`first_ts_ns = None`), więc nie trafiają na oś czasu ani do korelacji czasowych. Wzrost pamięci jest liczony osobno dla każdej pary (nazwa, PID), a sygnatura to `nazwa|PID`, więc dwa procesy o tej samej nazwie dają osobne findingi. Gdy pierwsza wartość to 0 KB, opis pomija procent wzrostu.
 

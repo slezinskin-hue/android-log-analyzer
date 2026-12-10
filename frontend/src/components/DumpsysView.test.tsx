@@ -47,6 +47,30 @@ describe("DumpsysView", () => {
     expect(await screen.findByText(/Applications Memory Usage/)).toBeTruthy();
   });
 
+  it("shows domain services: thermal and Bluetooth summaries", async () => {
+    const section = (index: number, service: string) => ({
+      index, service, source_file: "dumpsys.txt", start_line: 1, end_line: 9, time: null, size: 100, kind: service,
+    });
+    mockFetch({
+      "/api/sessions/s2/dumpsys/1/parsed": {
+        kind: "thermalservice", status: 3, status_name: "SEVERE", override: false, hal_ready: true,
+        temperatures: [{ name: "cpu0", type: "CPU", value: 78.4, status: 3, status_name: "SEVERE" }],
+        cooling: [{ name: "fan", value: 1 }],
+      },
+      "/api/sessions/s2/dumpsys/0/parsed": {
+        kind: "bluetooth_manager", enabled: true, state: "ON", crash_count: 2, ble_apps: 1, bonded_devices: 2,
+        enable_log: [{ time: "12-10 09:08:00", event: "Disabled due to CRASH by android" }],
+      },
+      "/api/sessions/s2/dumpsys": { sections: [section(0, "bluetooth_manager"), section(1, "thermalservice")], errors: [] },
+    });
+    render(<DumpsysView id="s2" count={2} />);
+    expect(await screen.findByText("cpu0")).toBeTruthy();
+    expect(screen.getAllByText("SEVERE").length).toBe(2); // card + sensor row
+    fireEvent.click(screen.getByText("bluetooth_manager"));
+    expect(await screen.findByText("Disabled due to CRASH by android")).toBeTruthy();
+    expect(screen.getByText("Crashes since boot")).toBeTruthy();
+  });
+
   it("explains when there is no data", async () => {
     mockFetch({ "/api/sessions/s1/dumpsys": { sections: [], errors: [] } });
     render(<DumpsysView id="s1" count={0} />);

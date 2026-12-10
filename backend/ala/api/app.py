@@ -243,6 +243,28 @@ def create_app(
             raise HTTPException(409, "the session is still being analyzed")
         return render_html(report, store, Anonymizer() if anonymize else None)
 
+    @app.get("/api/compare", response_model=None)
+    def compare_sessions(
+        base: str,
+        new: str,
+        format: Literal["json", "html"] = "json",
+    ) -> dict[str, Any] | HTMLResponse:
+        """Compare two sessions: new, gone and changed findings, tags, boot KPIs, health."""
+        from ala.report.compare import compare_reports, render_compare_html
+
+        sides = []
+        for sid in (base, new):
+            h = handle(sid)
+            report, store = h.report(), h.store
+            if report is None or store is None:
+                raise HTTPException(409, f"session {sid} is still being analyzed")
+            sides.append((report, store))
+        data = compare_reports(sides[0][0], sides[0][1], sides[1][0], sides[1][1])
+        data["base"]["session_id"], data["new"]["session_id"] = base, new
+        if format == "html":
+            return HTMLResponse(render_compare_html(data))
+        return data
+
     @app.get("/api/sessions/{session_id}/export", response_class=PlainTextResponse)
     def export_finding(
         session_id: str,

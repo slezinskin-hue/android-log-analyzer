@@ -1,0 +1,40 @@
+# Zmiany
+
+Format według [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersje według [SemVer](https://semver.org/lang/pl/). Do wersji 1.0 format danych (raport JSON, API, pliki reguł i znanych problemów) może się jeszcze zmieniać.
+
+## [0.1.0] – 2026-12-10
+
+Pierwsze wydanie: fazy 0–6 z [docs/PLAN.md](docs/PLAN.md).
+
+### Wejście i analiza
+- Automatyczne rozpoznawanie formatu: logcat (wszystkie formaty `-v`, rotowane pliki, `.zip`, `.gz`, UTF-8/UTF-16), pełny i pojedynczy `dumpsys`, bugreport (`.zip`/`.txt`), dmesg, tombstone'y, ślady ANR.
+- Normalizacja czasu (rok, Nowy Rok, skoki zegara, nieustawiony RTC), podział na starty systemu, mapowanie PID → proces.
+- Analizy: crashe Java i natywne (z tombstone'ami), ANR ze stanem wątku main i zakleszczeniami, Watchdog, restarty frameworku i urządzenia, pętle restartów, LMK i OOM, jądro (panic, oops, lockup, hung task, pamięć masowa, termika), SELinux z propozycjami polityki, dumpsys (pamięć, wycieki, CPU, I/O wait, zacinanie UI, termika, crashe Bluetooth).
+- Silnik reguł YAML (5 typów) i 33 wbudowane reguły domenowe: Bluetooth, audio, Android Automotive (zasilanie, VHAL, CarService, EVS), Wi-Fi, termika, binder, wydajność UI, StrictMode, pakiety, wejście. Własne reguły przez `--rules` / `ALA_RULES`.
+- Parsery dumpsys usług domenowych: `thermalservice`, `bluetooth_manager`, `car_service`, `audio`.
+- Korelacja problemów i wspólna oś czasu z torami domen; health score 0–100.
+
+### Interfejs i tryb na żywo
+- Interfejs w przeglądarce: przegląd, problemy, oś czasu, przeglądarka logów (miliony linii, język zapytań), eksplorator dumpsys i sekcji bugreportu, porównanie dwóch sesji.
+- Tryb na żywo przez adb (USB i Wi-Fi), tylko do odczytu, z okresowymi zrzutami dumpsys; `ala live` i sesje w UI.
+- `start.bat` (instalacja i uruchomienie jednym kliknięciem) i `ala.bat` na Windows.
+
+### CI i współpraca
+- Raporty HTML, JSON, Markdown i JUnit XML; `--fail-on`, `ala compare … --fail-on-new`.
+- Znane problemy (`--baseline`, `--write-baseline`, *Mark as known* w UI): pozostają w raporcie, ale nie psują CI.
+- Anonimizacja (`ala anonymize`, `--anonymize`) ze spójnymi pseudonimami.
+- Tekst zgłoszenia do Jiry / Markdown dla każdego problemu.
+- Biblioteka Robot Framework `ala.robot.AndroidLogAnalyzer` (pliki i analiza na żywo w trakcie testów).
+
+### Sprawdzone na emulatorze Android Automotive 14
+- Poprawiono: fałszywe restarty przy `logcat -b all`, fałszywe `init.service_crash` z normalnych zakończeń usług (nowa reguła `init.command_failed` dla nieudanych poleceń jednorazowych), brzmienia AAOS 14 w `car_service` i zmianie stanu Bluetooth, fałszywy błąd HAL audio przy braku modułu `a2dp`/`usb`.
+
+### Wydajność
+- ~150 tys. linii/s; logcat 270 MB (3 mln linii) w ok. 20 s i 0,9 GB pamięci, bugreport tej wielkości 1,7 GB; strona przeglądarki logów na 3 mln wierszy w 16–80 ms. Benchmark: `backend/scripts/bench.py`.
+
+### Znane ograniczenia
+- Reguły domenowe i parsery `car_service`/`audio` nie były jeszcze sprawdzone na logach z produkcyjnego IVI (tylko emulator i dane syntetyczne).
+- Bugreport jest czytany w całości do pamięci.
+- Brak paczki `.exe` i podsumowania AI (faza 7); anonimizacja nie rozpoznaje imion, nazw urządzeń ani kont.
+
+[0.1.0]: https://github.com/slezinskin-hue/android-log-analyzer/releases/tag/v0.1.0

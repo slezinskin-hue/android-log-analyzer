@@ -137,3 +137,32 @@ def test_full_dumpsys_routes_domain_sections() -> None:
     )
     sections = split_dumpsys(text, "full.txt")
     assert [s.service for s in sections] == ["thermalservice", "bluetooth_manager"]
+
+
+# Real Android 14 AAOS emulator output (sdk_gcar_x86_64), trimmed to the relevant lines.
+AAOS14_CAR = """*Dump car service*
+  *CarDrivingStateService*
+  Driving State Clients:
+    callbacks: 2
+  Driving state change log:
+  08-01 16:10:03 CarDrivingStateService Boot: changed from -1 to 0
+  Current Driving State: 0
+  *PowerManagementService*
+  mCurrentState: CpmsState canPostpone=false, carPowerStateListenerState=6, mShutdownType=0, CpmsState=ON(1)
+  *GarageModeService*
+  GarageModeInProgress false
+  GarageMode is not active
+  GarageModeRecorder is active
+"""
+
+
+def test_car_service_android14_wording() -> None:
+    car = parse("car_service", AAOS14_CAR)
+    assert (car["power_state"], car["driving_state"], car["garage_mode"]) == ("ON", "PARKED", False)
+    assert "PowerManagementService" in car["services"]
+    moving = parse(
+        "car_service", AAOS14_CAR.replace("Current Driving State: 0", "Current Driving State: 2")
+    )
+    assert moving["driving_state"] == "MOVING"
+    garage = parse("car_service", "*GarageModeService*\n  Current garage mode: GARAGE_MODE_ON\n")
+    assert garage["garage_mode"] is True

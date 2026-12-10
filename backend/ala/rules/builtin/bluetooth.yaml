@@ -10,7 +10,9 @@
   timeline: bluetooth
   match:
     tag: [BluetoothManagerService, AdapterState, BluetoothAdapterState]
-    message: '(?i)(?:state ?change|bluetoothStateChangeHandler|adapter state).*?(?:->|>|\bto)\s*(?P<state>BLE_TURNING_ON|BLE_TURNING_OFF|BLE_ON|TURNING_ON|TURNING_OFF|ON|OFF)\b'
+    # Android 12-13: "bluetoothStateChangeHandler: OFF > TURNING_ON";
+    # Android 14+: "broadcastIntentStateChange: action=STATE_CHANGED prevState=OFF newState=ON"
+    message: '(?i)(?:(?<!BLE_)STATE_CHANGED prevState=\S+ newState=|(?:bluetoothStateChangeHandler|adapter state)\b.*?(?:->|>|\bto)\s*)(?P<state>BLE_TURNING_ON|BLE_TURNING_OFF|BLE_ON|TURNING_ON|TURNING_OFF|ON|OFF)\b'
 
 - id: bt.stack_restart
   category: bluetooth

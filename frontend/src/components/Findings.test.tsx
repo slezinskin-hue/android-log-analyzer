@@ -66,6 +66,32 @@ describe("Findings", () => {
     expect(url).toContain(`finding=${encodeURIComponent(FINDINGS[0]!.id)}`);
   });
 
+  it("marks a finding as known and hides known ones", async () => {
+    const fetchMock = mockFetch({
+      "/api/sessions/s1/lines": { rows: [] },
+      "/api/known": { id: "x", reason: "BUG-1" },
+    });
+    vi.stubGlobal("prompt", () => "BUG-1");
+    render(<Findings id="s1" findings={FINDINGS} onShowInLog={vi.fn()} />);
+    fireEvent.click(screen.getByText("Mark as known"));
+    expect(await screen.findByText("Marked as known")).toBeTruthy();
+    const call = fetchMock.mock.calls.find((c) => String(c[0]) === "/api/known");
+    expect(call?.[1]?.method).toBe("POST");
+    expect(JSON.parse(String(call?.[1]?.body))).toEqual({ finding_id: FINDINGS[0]!.id, reason: "BUG-1" });
+    expect(screen.getByText("known")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText(/Hide known/));
+    expect(screen.queryByText("Unmark known")).toBeNull();
+  });
+
+  it("shows known findings from the report and can unmark them", async () => {
+    const fetchMock = mockFetch({ "/api/sessions/s1/lines": { rows: [] }, "/api/known": { removed: "x" } });
+    render(<Findings id="s1" findings={[{ ...FINDINGS[0]!, known: "BUG-7" }]} onShowInLog={vi.fn()} />);
+    expect(screen.getByText("known").getAttribute("title")).toBe("Known problem: BUG-7");
+    fireEvent.click(screen.getByText("Unmark known"));
+    expect(await screen.findByText("No longer a known problem")).toBeTruthy();
+    expect(fetchMock.mock.calls.some((c) => c[1]?.method === "DELETE")).toBe(true);
+  });
+
   it("filters by severity and text", () => {
     mockFetch({ "/api/sessions/s1/lines": { rows: [] } });
     render(<Findings id="s1" findings={FINDINGS} onShowInLog={() => undefined} />);

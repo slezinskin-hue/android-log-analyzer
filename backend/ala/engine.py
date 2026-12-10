@@ -257,8 +257,9 @@ class _Pipeline:
 
     def _bugreport(self, src: InputSource, encoding: str, info: InputFile) -> None:
         # Read once: sections are visited out of order (logcat buffers are merged by time).
+        # Line by line, so the whole text is never held as one string next to its lines.
         with open_text(src, encoding) as fh:
-            all_lines = fh.read().splitlines()
+            all_lines = [line.rstrip("\r\n") for line in fh]
         index = index_bugreport(all_lines)
         reference = _parse_dumpstate_time(index.info.get("dumpstate_time"))
         self.normalizer.start_file(src.mtime, reference=reference)

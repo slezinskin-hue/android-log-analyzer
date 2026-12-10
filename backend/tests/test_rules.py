@@ -456,3 +456,18 @@ def test_rules_key_and_empty_file(tmp_path: Path) -> None:
     assert [r.id for r in load_rule_file(f)] == ["x.y"]
     f.write_text("# nothing yet\n", encoding="utf-8")
     assert load_rule_file(f) == []
+
+
+def test_rate_median_with_huge_span_of_empty_windows(run_rules: RunRules) -> None:
+    from ala.rules.engine import _median_with_zeros
+
+    assert _median_with_zeros([], 0) == 0.0
+    assert _median_with_zeros([5], 3) == 0.0
+    assert _median_with_zeros([1, 3], 2) == 2.0
+    assert _median_with_zeros([4, 4, 4], 4) == 4.0
+    assert _median_with_zeros([7], 10**12) == 0.0  # no list of 10**12 windows is built
+    r = rule(type="rate", rate={"window": "10s", "factor": 5})
+    jump = "01-01 00:00:05.000   100   100 I Demo    : rtc not set yet\n" + _ticks(
+        [300 + i * 0.3 for i in range(30)]
+    )
+    assert run_rules([r], jump).session.findings  # finishes fast despite the clock jump

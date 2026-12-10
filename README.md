@@ -2,7 +2,7 @@
 
 Narzędzie do kompleksowej analizy logów z urządzeń z Androidem. Wczytujesz **logcat**, **dumpsys** albo **bugreport**, a program sam rozpoznaje format, parsuje dane i pokazuje, co poszło nie tak: crashe, ANR-y, restarty, problemy z pamięcią, wydajnością, Bluetooth, audio, zasilaniem i inne.
 
-> **Status:** faza 6. Analiza logcata, dumpsys, bugreportu (`.zip`/`.txt`), dmesg, tombstone'ów i śladów ANR z pliku albo na żywo z urządzenia (adb), w przeglądarce i z linii poleceń, ze wspólną osią czasu i powiązaniami między problemami. Moduły domenowe (Bluetooth, audio, Android Automotive, zasilanie, termika, Wi-Fi, SELinux) i własne reguły w YAML. Porównanie dwóch logów (CLI i UI), health score, anonimizacja, raporty do CI (JUnit, Markdown), zgłoszenia do Jiry i biblioteka Robot Framework. Pełny plan: [docs/PLAN.md](docs/PLAN.md).
+> **Status:** wersja 0.1.0 ([CHANGELOG](CHANGELOG.md)), fazy 0–6. Analiza logcata, dumpsys, bugreportu (`.zip`/`.txt`), dmesg, tombstone'ów i śladów ANR z pliku albo na żywo z urządzenia (adb), w przeglądarce i z linii poleceń, ze wspólną osią czasu i powiązaniami między problemami. Moduły domenowe (Bluetooth, audio, Android Automotive, zasilanie, termika, Wi-Fi, SELinux) i własne reguły w YAML. Porównanie dwóch logów (CLI i UI), health score, anonimizacja, raporty do CI (JUnit, Markdown), zgłoszenia do Jiry i biblioteka Robot Framework. Pełny plan: [docs/PLAN.md](docs/PLAN.md).
 >
 > Uruchomienie środowiska deweloperskiego: [CONTRIBUTING.md](CONTRIBUTING.md#środowisko).
 
@@ -21,6 +21,7 @@ python -m ala serve                               # http://127.0.0.1:8000
 - **Otwórz plik:** przeciągnij logcat (także `.zip`, `.gz`, kilka plików naraz) i dostajesz przegląd, listę problemów z liniami logu oraz przeglądarkę logów.
 - **Urządzenie na żywo:** wybierz urządzenie z listy `adb devices` (albo połącz się po Wi-Fi podając IP), ustaw zrzuty dumpsys i interwał, kliknij *Start live analysis*. Problemy pojawiają się chwilę po wystąpieniu, log przewija się na bieżąco, zrzuty dumpsys są w osobnej zakładce.
 - **Przeglądarka logów:** płynna przy milionach linii, filtr po poziomie i język zapytań, np. `level:E tag:Bt* -tag:chatty "timeout" proc:com.example.* /fail(ed|ure)/`. *Show in log* przy problemie przenosi do jego linii.
+- **Znane problemy:** *Mark as known* przy problemie albo plik YAML (`--baseline known.yaml`): znane problemy zostają w raporcie, ale nie psują CI (`--fail-on`, JUnit, `compare --fail-on-new`).
 - **Porównanie sesji i health score:** formularz *Compare two sessions* na stronie startowej porównuje dowolne dwie sesje (nowe, zniknięte i zmienione problemy, tagi, czas startu); każda sesja ma ocenę 0–100 na pierwszy rzut oka.
 - **Tylko odczyt:** narzędzie wykonuje wyłącznie `logcat` (bez `-c`), `dumpsys`, `getprop`. Lista dozwolonych poleceń jest w kodzie i w testach, więc bezpiecznie działa na współdzielonym stanowisku.
 - Sesje (nagrany `logcat.txt`, zrzuty `dumpsys/`, `getprop.txt`, baza DuckDB) zapisują się w `%USERPROFILE%\.ala\sessions` (zmienna `ALA_HOME` zmienia katalog) i można je otworzyć ponownie po restarcie.

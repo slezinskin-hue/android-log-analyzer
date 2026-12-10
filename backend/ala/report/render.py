@@ -18,22 +18,36 @@ from ala.store import MinuteBucket, Store
 
 if TYPE_CHECKING:
     from ala.anonymize import Anonymizer
+    from ala.baseline import Baseline
 
 CHART_W, CHART_H = 900, 160
 
 
-def to_json(result: AnalysisResult, anonymizer: Anonymizer | None = None) -> str:
-    data = report_data(result.session, result.store, with_lines=True)
-    if anonymizer is not None:
-        data = anonymizer.data(data)
+def to_json(
+    result: AnalysisResult,
+    anonymizer: Anonymizer | None = None,
+    baseline: Baseline | None = None,
+) -> str:
+    data = text_data(result, anonymizer, baseline)
     return json.dumps(data, ensure_ascii=False, indent=2)
 
 
-def to_html(result: AnalysisResult, anonymizer: Anonymizer | None = None) -> str:
-    return render_html(report_data(result.session, result.store), result.store, anonymizer)
+def to_html(
+    result: AnalysisResult,
+    anonymizer: Anonymizer | None = None,
+    baseline: Baseline | None = None,
+) -> str:
+    return render_html(
+        report_data(result.session, result.store), result.store, anonymizer, baseline
+    )
 
 
-def render_html(data: dict[str, Any], store: Store, anonymizer: Anonymizer | None = None) -> str:
+def render_html(
+    data: dict[str, Any],
+    store: Store,
+    anonymizer: Anonymizer | None = None,
+    baseline: Baseline | None = None,
+) -> str:
     """Render report data (as from ``report_data``) to HTML, adding evidence lines and chart."""
     env = Environment(
         loader=PackageLoader("ala.report", "templates"),
@@ -42,6 +56,8 @@ def render_html(data: dict[str, Any], store: Store, anonymizer: Anonymizer | Non
         lstrip_blocks=True,
     )
     data = add_lines(copy.deepcopy(data), store)
+    if baseline is not None:
+        baseline.mark(data["findings"])
     if anonymizer is not None:
         data = anonymizer.data(data)
     data["generated_at"] = datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -61,9 +77,15 @@ REPORT_FORMATS = {
 }
 
 
-def text_data(result: AnalysisResult, anonymizer: Anonymizer | None = None) -> dict[str, Any]:
-    """Report data with evidence lines, anonymized if asked (for text formats)."""
+def text_data(
+    result: AnalysisResult,
+    anonymizer: Anonymizer | None = None,
+    baseline: Baseline | None = None,
+) -> dict[str, Any]:
+    """Report data with evidence lines, known problems marked, anonymized if asked."""
     data = report_data(result.session, result.store, with_lines=True)
+    if baseline is not None:
+        baseline.mark(data["findings"])
     return anonymizer.data(data) if anonymizer is not None else data
 
 
@@ -73,22 +95,23 @@ def write_report(
     fmt: str | None = None,
     anonymizer: Anonymizer | None = None,
     fail_at: Severity = Severity.HIGH,
+    baseline: Baseline | None = None,
 ) -> str:
     """Write a report; the format comes from ``fmt`` or the file extension.
 
     Formats: html, json, md (Markdown) and junit (``.xml``; findings at or above ``fail_at``
-    are failed test cases).
+    are failed test cases, known problems from ``baseline`` are skipped ones).
     """
     key = (fmt or path.suffix.lstrip(".") or "html").lower()
     fmt = REPORT_FORMATS.get(key)
     if fmt == "html":
-        content = to_html(result, anonymizer)
+        content = to_html(result, anonymizer, baseline)
     elif fmt == "json":
-        content = to_json(result, anonymizer)
+        content = to_json(result, anonymizer, baseline)
     elif fmt == "md":
-        content = markdown_report(text_data(result, anonymizer))
+        content = markdown_report(text_data(result, anonymizer, baseline))
     elif fmt == "junit":
-        content = junit_xml(text_data(result, anonymizer), fail_at)
+        content = junit_xml(text_data(result, anonymizer, baseline), fail_at)
     else:
         raise ValueError(f"unknown report format: {key} (use html, json, md or xml)")
     path.write_text(content, encoding="utf-8")

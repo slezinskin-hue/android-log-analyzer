@@ -368,6 +368,7 @@ Reguły:
 - Pierwszy wpis tworzy segment `#0`.
 - Znacznik etapu **nie większego** niż najwyższy etap już widziany w bieżącym segmencie oznacza nowy boot (urządzenie zaczęło start od nowa).
 - Jeśli w bieżącym segmencie nie było jeszcze żadnego znacznika, a segment ma już co najmniej 50 wpisów (`MID_RUN_ENTRIES`) albo zegar właśnie się cofnął, znacznik oznacza nowy boot (log zaczął się w trakcie pracy urządzenia, a potem nastąpił restart). Przy mniejszej liczbie wpisów znacznik należy do bieżącego segmentu.
+- Wyjątek dla `adb logcat -b all -d`: bufor `kernel` jest wypisywany **po** `main`/`system`/`events`, więc linia `init first stage started!` bieżącego startu pojawia się dalej w pliku, ale z czasem sprzed pierwszej linii segmentu. Znacznik **z bufora `kernel`** (po separatorze `--------- beginning of kernel`), którego czas jest najwyżej 5 min (`BOOT_PREFIX_NS`) przed pierwszą linią segmentu, otwiera ten sam boot, a początek bootu przesuwa się na wcześniejszy czas. Znacznik z innego bufora zawsze otwiera nowy boot (restart z zegarem, który wstał trochę „za wcześnie”, nadal jest widoczny). Sprawdzone na emulatorze Android Automotive 14.
 - `started_in_log` = w segmencie widać sam start (etap ≤ 2); w UI kolumna *Boot in log*.
 - `enable_screen_ms` = liczba z `boot_progress_enable_screen` (ms od startu jądra), w UI *Screen on after*.
 - `boot_completed` = linia `init` zawierająca `sys.boot_completed=1`.

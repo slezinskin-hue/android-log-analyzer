@@ -25,6 +25,7 @@ Argumenty biblioteki (opcjonalne):
 |---|---|
 | `rules` | Dodatkowe pliki lub foldery reguł YAML, oddzielone `;` (jak `--rules`; `ALA_RULES` też działa). |
 | `year` | Rok dla logów bez roku w znacznikach czasu. |
+| `baseline` | Plik [znanych problemów](USER_GUIDE.md#znane-problemy): pasujące findingi nie powodują porażki sprawdzeń (i są oznaczone `known` w `Get Findings` z `include_known=True`). |
 
 Biblioteka ma zasięg `GLOBAL`: jedna instancja na cały przebieg, więc analiza na żywo uruchomiona w *Suite Setup* jest widoczna we wszystkich testach.
 
@@ -96,3 +97,4 @@ Bluetooth Call
 | `category` | dokładna kategoria ([RULES.md](RULES.md#wspólne-pola)); nieznana nazwa to błąd | `category=bluetooth` |
 | `rule` | `rule_id`, można użyć `*` i `?` | `rule=car.power.*` |
 | `since` | znacznik z `Mark Findings` | `since=${MARK}` |
+| `include_known` | domyślnie `False`: znane problemy z `baseline` są pomijane | `include_known=True` |

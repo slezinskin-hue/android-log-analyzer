@@ -27,6 +27,8 @@ export interface FindingData {
   last_ts: string | null;
   evidence: Evidence[];
   related?: string[];
+  /** Reason from the known-problems file, if this finding is a known problem. */
+  known?: string | null;
 }
 
 export interface TimelineEvent {
@@ -478,6 +480,13 @@ export const api = {
   compareUrl: (base: string, newer: string) =>
     `/api/compare?${new URLSearchParams({ base, new: newer, format: "html" })}`,
   reportUrl: (id: string, anonymize = false) => `${s(id)}/report.html${anonymize ? "?anonymize=true" : ""}`,
+  markKnown: (findingId: string, reason: string) =>
+    post<{ id: string; reason: string }>("/api/known", { finding_id: findingId, reason }),
+  unmarkKnown: (f: Pick<FindingData, "id" | "rule_id" | "title" | "process">) =>
+    request<{ removed: string }>(
+      `/api/known?${new URLSearchParams({ finding: f.id, rule_id: f.rule_id, title: f.title, ...(f.process ? { process: f.process } : {}) })}`,
+      { method: "DELETE" },
+    ),
   exportFinding: (id: string, findingId: string, format: "jira" | "markdown") =>
     request<string>(`${s(id)}/export?${new URLSearchParams({ finding: findingId, format })}`),
 };

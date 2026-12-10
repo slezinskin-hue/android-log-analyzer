@@ -41,7 +41,10 @@ def _evidence(f: dict[str, Any], limit: int = MD_LINES) -> list[str]:
 
 def finding_markdown(f: dict[str, Any], level: int = 3) -> str:
     head = "#" * level
-    out = [f"{head} [{f['severity'].upper()}] {f['title']}", ""]
+    known = " (known)" if f.get("known") else ""
+    out = [f"{head} [{f['severity'].upper()}]{known} {f['title']}", ""]
+    if f.get("known"):
+        out += [f"*Known problem: {_inline(f['known'])}*", ""]
     out.append(" · ".join(f"**{k}:** {_inline(v)}" for k, v in _meta(f)))
     desc = f.get("description") or ""
     if "\n" in desc:
@@ -101,6 +104,8 @@ def markdown_report(data: dict[str, Any]) -> str:
 def finding_jira(f: dict[str, Any]) -> str:
     """One finding as Jira wiki markup (Jira Server / Data Center, also pasted into Cloud)."""
     out = [f"h3. [{f['severity'].upper()}] {_jira_inline(f['title'])}", ""]
+    if f.get("known"):
+        out += [f"_Known problem: {_jira_inline(f['known'])}_", ""]
     out.append(" | ".join(f"*{k}:* {_jira_inline(v)}" for k, v in _meta(f)))
     if f.get("description"):
         out += ["", "{noformat}", f["description"], "{noformat}"]
@@ -122,7 +127,10 @@ def junit_xml(data: dict[str, Any], fail_at: Severity = Severity.HIGH) -> str:
     Jenkins and GitLab show each failing finding as a failed test with its log lines.
     """
     findings = data["findings"]
-    failures = [f for f in findings if Severity.parse(f["severity"]) >= fail_at]
+    known = [f for f in findings if f.get("known")]
+    failures = [
+        f for f in findings if Severity.parse(f["severity"]) >= fail_at and not f.get("known")
+    ]
     name = "android-log-analyzer: " + ", ".join(i["path"] for i in data["inputs"])
     root = ET.Element("testsuites", name="android-log-analyzer")
     suite = ET.SubElement(
@@ -132,7 +140,7 @@ def junit_xml(data: dict[str, Any], fail_at: Severity = Severity.HIGH) -> str:
         tests=str(max(1, len(findings))),
         failures=str(len(failures)),
         errors="0",
-        skipped="0",
+        skipped=str(len(known)),
     )
     props = ET.SubElement(suite, "properties")
     for key, value in (
@@ -159,7 +167,10 @@ def junit_xml(data: dict[str, Any], fail_at: Severity = Severity.HIGH) -> str:
             )
             if part
         )
-        if f in failures:
+        if f.get("known"):
+            skip = ET.SubElement(case, "skipped", message=_xml(f"known: {f['known']}"))
+            skip.text = _xml(body)
+        elif f in failures:
             fail = ET.SubElement(case, "failure", message=_xml(f["title"]), type=_xml(f["rule_id"]))
             fail.text = _xml(body)
         else:

@@ -39,7 +39,7 @@
   <tr>
     <td><span class="st st-{{ f.status }}">{{ f.status }}</span></td>
     <td>{% if f.base_severity and f.new_severity and f.base_severity != f.new_severity %}<span class="sev sev-{{ f.base_severity }}">{{ f.base_severity }}</span> → {% endif %}<span class="sev sev-{{ f.severity }}">{{ f.severity }}</span></td>
-    <td>{{ f.title }}<div class="meta">{{ f.rule_id }}</div></td>
+    <td>{{ f.title }}{% if f.known %} <span class="known" title="{{ f.known }}">known</span>{% endif %}<div class="meta">{{ f.rule_id }}</div></td>
     <td>{{ f.category }}</td>
     <td class="num">{{ f.base_count }}</td>
     <td class="num{% if f.new_count > f.base_count %} up{% elif f.new_count < f.base_count %} down{% endif %}">{{ f.new_count }}</td>

@@ -13,6 +13,12 @@ interface Props {
 export function Findings({ id, findings, onShowInLog, focus = null, onFocus }: Props) {
   const [shown, setShown] = useState<Set<Severity>>(() => new Set(SEVERITIES));
   const [text, setText] = useState("");
+  const [hideKnown, setHideKnown] = useState(false);
+  // changes made here since the report was loaded: finding id -> reason (null = not known)
+  const [knownOverride, setKnownOverride] = useState<Map<string, string | null>>(() => new Map());
+  const knownOf = (f: FindingData) => (knownOverride.has(f.id) ? knownOverride.get(f.id) : f.known) ?? null;
+  const setKnown = (findingId: string, reason: string | null) =>
+    setKnownOverride((prev) => new Map(prev).set(findingId, reason));
 
   const counts = useMemo(() => {
     const c: Partial<Record<Severity, number>> = {};
@@ -22,9 +28,11 @@ export function Findings({ id, findings, onShowInLog, focus = null, onFocus }: P
 
   const titles = useMemo(() => new Map(findings.map((f) => [f.id, f.title])), [findings]);
   const needle = text.trim().toLowerCase();
+  const knownCount = findings.filter((f) => knownOf(f)).length;
   const visible = findings.filter(
     (f) =>
       shown.has(f.severity) &&
+      !(hideKnown && knownOf(f)) &&
       (!needle || `${f.title} ${f.category} ${f.process ?? ""} ${f.rule_id}`.toLowerCase().includes(needle)),
   );
 
@@ -58,6 +66,12 @@ export function Findings({ id, findings, onShowInLog, focus = null, onFocus }: P
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
+        {knownCount > 0 && (
+          <label className="small">
+            <input type="checkbox" checked={hideKnown} onChange={(e) => setHideKnown(e.target.checked)} /> Hide known (
+            {knownCount})
+          </label>
+        )}
       </div>
       {visible.map((f, i) => (
         <FindingCard
@@ -69,6 +83,8 @@ export function Findings({ id, findings, onShowInLog, focus = null, onFocus }: P
           focus={focus?.id === f.id ? focus.nonce : null}
           titles={titles}
           onFocus={onFocus}
+          known={knownOf(f)}
+          onKnownChange={(reason) => setKnown(f.id, reason)}
         />
       ))}
       {!visible.length && <div className="empty">No findings match the filter.</div>}
@@ -84,6 +100,8 @@ function FindingCard({
   focus,
   titles,
   onFocus,
+  known,
+  onKnownChange,
 }: {
   id: string;
   finding: FindingData;
@@ -92,6 +110,8 @@ function FindingCard({
   focus: number | null;
   titles: Map<string, string>;
   onFocus?: (findingId: string) => void;
+  known: string | null;
+  onKnownChange: (reason: string | null) => void;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const card = useRef<HTMLElement>(null);
@@ -121,11 +141,34 @@ function FindingCard({
     }
   };
 
+  const toggleKnown = async () => {
+    try {
+      if (known) {
+        await api.unmarkKnown(f);
+        onKnownChange(null);
+        setCopied("No longer a known problem");
+      } else {
+        const reason = window.prompt("Why is this a known problem? (e.g. ticket number)", "")?.trim();
+        if (!reason) return;
+        await api.markKnown(f.id, reason);
+        onKnownChange(reason);
+        setCopied("Marked as known");
+      }
+    } catch (e) {
+      setCopied(`Failed: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  };
+
   const first = f.evidence[0];
   return (
     <article ref={card} className={`finding${open ? " open" : ""}${focus !== null ? " focused" : ""}`}>
       <button type="button" className="finding-head" onClick={() => setOpen(!open)} aria-expanded={open}>
         <span className={`sev sev-${f.severity}`}>{f.severity}</span>
+        {known && (
+          <span className="known" title={`Known problem: ${known}`}>
+            known
+          </span>
+        )}
         <span className="finding-title">{f.title}</span>
         <span className="muted small">
           {f.category}
@@ -175,6 +218,14 @@ function FindingCard({
               </button>
               <button type="button" className="link" onClick={() => void copy("markdown")}>
                 Copy as Markdown
+              </button>
+              <button
+                type="button"
+                className="link"
+                onClick={() => void toggleKnown()}
+                title={known ? `Known problem: ${known}` : "Accept for now: it will not fail CI checks"}
+              >
+                {known ? "Unmark known" : "Mark as known"}
               </button>
               {first && (
                 <button type="button" className="link" onClick={() => onShowInLog(first)}>

@@ -63,7 +63,7 @@ Zalecany sposób to `python -m ala` (z aktywnym `.venv`). Polecenie `ala` dział
 
 ```powershell
 python -m ala --help
-python -m ala --version             # ala 0.1.0.dev0
+python -m ala --version             # ala 0.1.0
 python -m ala serve                 # UI + API na http://127.0.0.1:8000, otwiera przeglądarkę
 python -m ala analyze logcat.txt    # analiza w konsoli
 ```
@@ -100,6 +100,8 @@ ala analyze [OPCJE] ŚCIEŻKA...
 | `--format`, `-f FORMAT` | z rozszerzenia, a bez niego `html` | `html`, `json`, `md` (Markdown) albo `junit`. |
 | `--junit PLIK` | – | Dodatkowo zapisz findingi jako JUnit XML ([§4](#raport-junit-xml)); próg porażki z `--fail-on`, domyślnie `high`. |
 | `--anonymize` | wyłączone | Zamaskuj dane osobowe w zapisywanych raportach (`-o`, `--junit`), także w liniach dowodu; konsola pokazuje tabelę *Masked*. Zob. [`anonymize`](#anonymize). |
+| `--baseline PLIK` | – | Plik [znanych problemów](#znane-problemy): pasujące findingi są oznaczone *known* i nie powodują kodu 1 przy `--fail-on` ani porażki w JUnit (są tam `skipped` z powodem). Wygasłe wpisy (`until`) są pomijane z ostrzeżeniem. |
+| `--write-baseline PLIK` | – | Zapisz wszystkie findingi tego logu jako znane problemy (punkt startowy listy; powód: nazwa pliku i data). |
 | `--year ROK` | wnioskowany | Rok dla logów bez roku w znacznikach czasu ([FORMATS.md §11.1](FORMATS.md#111-czas-i-rok)). |
 | `--db PLIK` | baza w pamięci | Zachowaj sparsowane dane w pliku DuckDB (do własnych zapytań SQL). Plik nie może istnieć (inaczej błąd parametru i kod 2), żeby stare dane nie mieszały się z nowymi. |
 | `--fail-on WAGA` | – | Kod wyjścia 1, jeśli jest finding o wadze co najmniej `WAGA` (`critical`, `high`, `medium`, `low`, `info`, wielkość liter bez znaczenia). Nieznana wartość → błąd użycia (kod 2). |
@@ -205,6 +207,7 @@ ala serve [--host 127.0.0.1] [--port 8000] [--reload] [--open/--no-open] [--rule
 | `--reload` | wyłączone | Automatyczny restart po zmianie kodu (dla deweloperów). |
 | `--open` / `--no-open` | `--open` | Po ok. 1,5 s otwórz UI w domyślnej przeglądarce. |
 | `--rules ŚCIEŻKA` | – | Reguły YAML dla wszystkich sesji otwartych w UI (wgrane pliki i tryb na żywo). Serwer sprawdza je przy starcie i wypisuje ich liczbę. |
+| `--baseline PLIK` | `ALA_HOME/known.yaml` | Plik znanych problemów pokazywany i edytowany w UI (*Mark as known*). |
 
 Jeśli frontend nie jest zbudowany, pod `/` serwer zwraca krótką informację, jak go zbudować (`npm run build`) albo uruchomić tryb deweloperski (`npm run dev`, http://localhost:5173). API działa niezależnie od UI.
 
@@ -235,7 +238,7 @@ Analizuje dwa logi (każdy może być plikiem, folderem albo archiwum, np. dwa b
 | `--year ROK` | wnioskowany | Rok dla obu logów. |
 | `--fail-on-new WAGA` | – | Kod 1, gdy jest **nowy** finding o wadze ≥ `WAGA` albo finding, którego waga **wzrosła** do co najmniej `WAGA`. |
 | `--limit N` | 40 | Ile zmian wypisać w konsoli. |
-| `--rules`, `--anonymize` | – | Jak w `analyze`. |
+| `--rules`, `--anonymize`, `--baseline` | – | Jak w `analyze`; znane problemy nie są regresją dla `--fail-on-new`. |
 
 Co zawiera wynik:
 
@@ -295,7 +298,7 @@ Uwaga: raport zawiera fragmenty logu (linie dowodu), więc dotyczą go te same z
 
 ```json
 {
-  "tool": {"name": "android-log-analyzer", "version": "0.1.0.dev0"},
+  "tool": {"name": "android-log-analyzer", "version": "0.1.0"},
   "session": {
     "id": "b6a38605faf0", "clock": "wall",
     "start_ts": "2026-12-10 09:59:55.000", "end_ts": "2026-12-10 10:04:00.000",
@@ -346,6 +349,28 @@ Nieznane rozszerzenie pliku wyjściowego (np. `-o raport.txt`) jest odrzucane **
 - próg to `--fail-on`, a bez niego `high`; bez findingów suite ma jeden przechodzący przypadek *no problems found*,
 - znaki sterujące z logów (np. kody ANSI) są zastępowane `�`, żeby XML był poprawny.
 
+### Znane problemy
+
+Na prawdziwym IVI część problemów jest znana i czeka na poprawkę. Żeby nie psuły wyniku w CI, zapisz je w pliku znanych problemów (YAML) i podawaj go przez `--baseline`:
+
+```yaml
+known:
+  - id: "crash.java:com.example.media|java.lang.IllegalStateException|…"   # dokładny finding (id z raportu JSON)
+    reason: "BUG-123, poprawka w buildzie 42"
+    until: 2027-01-31                       # opcjonalnie: po tej dacie wpis przestaje działać
+  - rule: "bt.profile_disconnects"          # cała reguła (można użyć * i ?)
+    reason: "telefon X zrywa HFP, BUG-77"
+  - rule: "selinux.*"
+    title: "*vendor_file*"                  # opcjonalnie zawężenie po tytule …
+    process: "com.example.*"                # … i po procesie
+    reason: "polityka dostawcy w przygotowaniu"
+```
+
+- **Co robi:** pasujący finding **nie znika** z raportu, tylko dostaje oznaczenie *known* (z powodem). Nie liczy się do `--fail-on`, w JUnit jest `skipped` zamiast `failure`, nie jest regresją w `compare --fail-on-new`, a w Robot Framework nie przerywa testu (chyba że `include_known=True`). Health score liczy wszystkie findingi, także znane.
+- **Start listy:** `ala analyze log_referencyjny.txt --write-baseline known.yaml` zapisuje wszystkie obecne findingi z ich `id`; potem przejrzyj plik i zostaw tylko to, co naprawdę jest znane.
+- **W UI:** karta findingu ma przycisk **Mark as known** (pyta o powód) i **Unmark known**; plakietka *known* przy tytule, przełącznik *Hide known* nad listą. Zmiany trafiają do pliku `ALA_HOME/known.yaml` (albo z `ala serve --baseline PLIK`). Wpisy z `rule` (wzorce) zmienia się tylko w pliku.
+- Błąd w pliku (zły YAML, brak `reason`, nieznany klucz, zła data) kończy polecenie kodem 2 z komunikatem wskazującym wpis.
+
 ### Zgłoszenie do Jiry
 
 W UI karta findingu ma przyciski **Copy for Jira** (wiki markup Jira Server / Data Center: `h3.`, `{noformat}` z liniami logu, znaki `{ } [ ] |` escapowane) i **Copy as Markdown** (Jira Cloud, GitHub, GitLab). Tekst trafia do schowka; ten sam tekst daje API `GET /api/sessions/{id}/export?finding=…&format=jira|markdown` ([API.md](API.md#get-apisessionssession_idexport)). Narzędzie niczego nie wysyła do Jiry samo.
@@ -378,7 +403,7 @@ python -m ala compare reference/logcat.txt logcat.txt --fail-on-new high -o ala-
 
 ## 5. Interfejs w przeglądarce
 
-Uruchom `python -m ala serve` i otwórz http://127.0.0.1:8000. Plakietka w prawym górnym rogu pokazuje stan backendu (*Backend 0.1.0.dev0*, *Connecting to backend…* albo *Backend unavailable — run ala serve*).
+Uruchom `python -m ala serve` i otwórz http://127.0.0.1:8000. Plakietka w prawym górnym rogu pokazuje stan backendu (*Backend 0.1.0*, *Connecting to backend…* albo *Backend unavailable — run ala serve*).
 
 ### Ekran startowy
 
@@ -521,6 +546,7 @@ Folder `ALA_HOME/sessions/<id>`: `logcat.txt`, `getprop.txt`, `dumpsys/*.txt`, `
 |---|---|---|
 | `ALA_HOME` | `~/.ala` (Windows: `%USERPROFILE%\.ala`) | Katalog danych; sesje w `ALA_HOME/sessions/`. Katalog jest tworzony automatycznie. |
 | `ALA_ADB` | `adb` z `PATH` | Pełna ścieżka do adb (np. `C:\Android\platform-tools\adb.exe`). Może też wskazywać skrypt, który udaje adb (testy ręczne bez urządzenia). |
+| `ALA_BASELINE` | `ALA_HOME/known.yaml` | Plik znanych problemów dla UI i API (ustawia go `ala serve --baseline`). CLI używa tylko pliku z `--baseline`. |
 | `ALA_RULES` | – | Pliki lub foldery z własnymi regułami YAML, oddzielone `;` (Windows) albo `:` (Linux/macOS). Czytane przez `analyze`, `live`, `serve` i UI; `--rules` dopisuje się na końcu. Dobre miejsce na prywatne reguły projektu, trzymane poza repozytorium. |
 | `ALA_UI_DIR` | `frontend/dist` w repozytorium | Katalog ze zbudowanym frontendem (musi zawierać `index.html`); bez niego API działa, a pod `/` jest strona z instrukcją. |
 

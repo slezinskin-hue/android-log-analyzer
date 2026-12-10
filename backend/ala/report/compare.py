@@ -92,6 +92,7 @@ def compare_reports(
                 "rule_id": ref["rule_id"],
                 "category": ref["category"],
                 "title": ref["title"],
+                "process": ref.get("process"),
                 "severity": new_sev or base_sev,
                 "base_severity": base_sev,
                 "new_severity": new_sev,
@@ -188,11 +189,14 @@ def _tag_changes(
 
 
 def regressions(data: dict[str, Any], threshold: Severity) -> list[dict[str, Any]]:
-    """New findings at or above ``threshold``, and findings that got worse up to it."""
+    """New findings at or above ``threshold``, and findings that got worse up to it.
+
+    Findings marked ``known`` (by a baseline) are not regressions.
+    """
     out = []
     for r in data["findings"]:
         sev = Severity.parse(r["severity"])
-        if sev < threshold:
+        if sev < threshold or r.get("known"):
             continue
         if r["status"] == "new" or (
             r["status"] == "changed"

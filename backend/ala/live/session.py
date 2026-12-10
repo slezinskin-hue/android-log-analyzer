@@ -175,11 +175,16 @@ class LiveSession:
 
     def refresh_findings(self) -> list[Finding]:
         """Findings for everything received so far (not only up to the last periodic update)."""
+        changed: list[Finding] = []
         with self._lock:
             if not self._stop.is_set():
                 self._writer.flush()
-                self._recompute()
-            return list(self.session.findings)
+                changed = self._recompute()
+            findings = list(self.session.findings)
+        if self.on_finding is not None:  # what the next periodic update would have reported
+            for f in changed:
+                self.on_finding(f)
+        return findings
 
     def wait(self, timeout: float | None = None) -> bool:
         """Wait until the session stops; True if it has."""

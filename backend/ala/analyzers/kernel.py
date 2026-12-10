@@ -7,7 +7,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 
 from ala.analyzers.base import AnalysisContext, BaseAnalyzer
-from ala.analyzers.common import evidence, normalize_numbers, ts_bounds
+from ala.analyzers.common import evidence, is_critical_process, normalize_numbers, ts_bounds
 from ala.model import Category, Finding, LogEntry, Severity, TimelineEvent
 
 
@@ -104,8 +104,8 @@ RULES: tuple[_Rule, ...] = (
     _Rule(
         "init.service_crash",
         re.compile(
-            r"Service '(?P<svc>[^']+)' \(pid \d+\) (?P<how>crashed|killed by signal \d+|"
-            r"exited with status \d+)"
+            r"Service '(?P<svc>[^']+)' \(pid \d+\) (?P<how>crashed|killed by signal (?P<sig>\d+)|"
+            r"exited with status (?P<status>\d+))(?P<rest>.*)"
         ),
         Category.PROCESS,
         Severity.MEDIUM,
@@ -114,6 +114,19 @@ RULES: tuple[_Rule, ...] = (
         "into recovery. Look for its tombstone.",
     ),
 )
+# One-shot init commands ("exec N (cmd)", oneshot services) that ended with an error.
+COMMAND_FAILED = _Rule(
+    "init.command_failed",
+    re.compile(r"$^"),  # produced from init.service_crash matches, never matched directly
+    Category.PROCESS,
+    Severity.LOW,
+    "Init command failed: {svc} ({how})",
+    "A one-shot command or service run by init (from an .rc file) ended with an error. Often "
+    "harmless on devices without that hardware (e.g. a missing kernel module); check the "
+    "command when the feature it sets up does not work.",
+)
+_EXEC = re.compile(r"^exec \d+ \((?P<cmd>.*)\)$")
+RESTART_LOOP_EXITS = 3  # status-0 exits of a regular service before it is reported
 
 
 class KernelAnalyzer(BaseAnalyzer):
@@ -133,12 +146,17 @@ class KernelAnalyzer(BaseAnalyzer):
             m = rule.pattern.search(msg)
             if m:
                 groups = {k: (v or "").strip() for k, v in m.groupdict().items()}
-                key = normalize_numbers(_title(rule, groups))
-                self._hits[(rule.id, key)].append((entry, groups))
+                target: _Rule | None = rule
+                if rule.id == "init.service_crash":
+                    target = _classify_init(groups)
+                if target is None:
+                    return  # normal end of a service (status 0)
+                key = normalize_numbers(_title(target, groups))
+                self._hits[(target.id, key)].append((entry, groups))
                 return
 
     def finalize(self, ctx: AnalysisContext) -> list[Finding]:
-        rules = {r.id: r for r in RULES}
+        rules = {r.id: r for r in (*RULES, COMMAND_FAILED)}
         findings = []
         for (rule_id, key), hits in self._hits.items():
             rule = rules[rule_id]
@@ -148,10 +166,17 @@ class KernelAnalyzer(BaseAnalyzer):
             lines = [e.message for e in entries[:5]]
             if len(entries) > 5:
                 lines.append(f"… and {len(entries) - 5} more")
+            min_count = max(int(g.get("_min_count", "1")) for _, g in hits)
+            if len(hits) < min_count:
+                continue
+            severity = max(
+                (Severity[g["_severity"]] for _, g in hits if g.get("_severity")),
+                default=rule.severity,
+            )
             finding = Finding(
                 rule_id=rule_id,
                 category=rule.category,
-                severity=rule.severity,
+                severity=severity,
                 title=title,
                 signature=key,
                 description="\n".join(lines),
@@ -161,10 +186,30 @@ class KernelAnalyzer(BaseAnalyzer):
                 hint=rule.hint,
                 evidence=evidence(entries),
             )
-            if first_ts is not None and rule.severity >= Severity.HIGH:
+            if first_ts is not None and severity >= Severity.HIGH:
                 ctx.emit_event(TimelineEvent(first_ts, "system", rule_id, title, finding.id))
             findings.append(finding)
         return findings
+
+
+def _classify_init(groups: dict[str, str]) -> _Rule | None:
+    """Which rule an init "Service '…' (pid N) …" line belongs to; None for a normal exit."""
+    status = groups.get("status")
+    exec_cmd = _EXEC.match(groups["svc"])
+    if exec_cmd:
+        groups["svc"] = exec_cmd["cmd"].split()[0] if exec_cmd["cmd"] else groups["svc"]
+    oneshot = bool(exec_cmd) or "oneshot" in groups.get("rest", "")
+    if status == "0":
+        if oneshot:
+            return None  # a one-shot command that finished normally
+        groups["_min_count"] = str(RESTART_LOOP_EXITS)  # only a restart loop is a problem
+    if status is not None and oneshot:
+        groups["how"] = f"status {status}"
+        return COMMAND_FAILED
+    base = groups["svc"].rsplit("/", 1)[-1]
+    if is_critical_process(base):
+        groups["_severity"] = Severity.HIGH.name
+    return next(r for r in RULES if r.id == "init.service_crash")
 
 
 def _title(rule: _Rule, groups: dict[str, str]) -> str:

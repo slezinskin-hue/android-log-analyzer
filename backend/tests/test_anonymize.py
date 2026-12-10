@@ -18,9 +18,9 @@ runner = CliRunner()
 @pytest.mark.parametrize(
     ("text", "expected"),
     [
-        ("state 3C:2E:FF:12:34:56: CONNECTING", "state 02:00:00:00:00:01: CONNECTING"),
+        ("state 00:11:22:AA:BB:01: CONNECTING", "state 02:00:00:00:00:01: CONNECTING"),
         (
-            "bssid=3c:2e:ff:12:34:56 and aa-bb-cc-dd-ee-01",
+            "bssid=00:11:22:aa:bb:01 and aa-bb-cc-dd-ee-01",
             "bssid=02:00:00:00:00:01 and 02-00-00-00-00-02",
         ),
         (
@@ -35,14 +35,14 @@ runner = CliRunner()
             "ip=192.168.1.20 lo 127.0.0.1 mask 255.255.255.0",
             "ip=192.0.2.1 lo 127.0.0.1 mask 255.255.255.0",
         ),
-        ("mail jan.kowalski@gmail.com.", "mail user1@example.com."),
-        ("call +48 600 700 800 then tel:+48600700800", "call +00000000001 then tel:+00000000001"),
+        ("mail jan.kowalski@mail.example.", "mail user1@example.com."),
+        ("call +48 000 111 222 then tel:+48000111222", "call +00000000001 then tel:+00000000001"),
         (
-            "contact number=600700800 uptime 123456789012",
+            "contact number=500111222 uptime 123456789012",
             "contact number=000000001 uptime 123456789012",
         ),
         (
-            "IMEI: 356938035643809 imsi=260021234567890",
+            "IMEI: 490154203237518 imsi=001010123456789",
             "IMEI: 000000000000001 imsi=000000000000002",
         ),
         ("[ro.serialno]: [R58M12ABCDE]", "[ro.serialno]: [SERIAL000001]"),
@@ -50,7 +50,7 @@ runner = CliRunner()
             "vin WVWZZZ1JZXW000001 id ABCDEFGHJKLMNPRST",
             "vin ANONVIN0000000001 id ABCDEFGHJKLMNPRST",
         ),
-        ('CONNECTED ssid="Kowalski Home" id=1', 'CONNECTED ssid="ssid-1" id=1'),
+        ('CONNECTED ssid="Example Home" id=1', 'CONNECTED ssid="ssid-1" id=1'),
         (
             "Location[gps 52.229675,21.012230 acc=5] lat=52.2297",
             "Location[gps 0.000000,0.000000 acc=5] lat=0.000000",
@@ -67,17 +67,17 @@ def test_patterns(text: str, expected: str) -> None:
 
 def test_pseudonyms_are_consistent_and_counted() -> None:
     a = Anonymizer()
-    first = a.text("dev 3C:2E:FF:12:34:56 ip 10.0.0.7")
-    second = a.text("again 3c:2e:ff:12:34:56, other 3C:2E:FF:12:34:57, ip 10.0.0.7")
+    first = a.text("dev 00:11:22:AA:BB:01 ip 10.0.0.7")
+    second = a.text("again 00:11:22:aa:bb:01, other 00:11:22:AA:BB:02, ip 10.0.0.7")
     assert first == "dev 02:00:00:00:00:01 ip 192.0.2.1"
     assert second == "again 02:00:00:00:00:01, other 02:00:00:00:00:02, ip 192.0.2.1"
     assert a.summary() == {"mac": (2, 3), "ip": (1, 2)}
-    assert a.mapping["mac"]["3c:2e:ff:12:34:56"] == "02:00:00:00:00:01"
+    assert a.mapping["mac"]["00:11:22:aa:bb:01"] == "02:00:00:00:00:01"
 
 
 def test_keep_kinds_and_nested_data() -> None:
     a = Anonymizer(kinds=frozenset(KINDS) - {"ip"})
-    data = {"title": "BT 3C:2E:FF:12:34:56", "lines": ["ip 10.0.0.7"], "count": 3, "t": ("a@b.io",)}
+    data = {"title": "BT 00:11:22:AA:BB:01", "lines": ["ip 10.0.0.7"], "count": 3, "t": ("a@b.io",)}
     assert a.data(data) == {
         "title": "BT 02:00:00:00:00:01",
         "lines": ["ip 10.0.0.7"],
@@ -91,7 +91,7 @@ def test_keep_kinds_and_nested_data() -> None:
 def test_cli_single_file_and_map(tmp_path: Path) -> None:
     src = tmp_path / "in.txt"
     src.write_text(
-        "12-10 10:00:00.000  1500  1560 I Bt: connect 3C:2E:FF:12:34:56\n"
+        "12-10 10:00:00.000  1500  1560 I Bt: connect 00:11:22:AA:BB:01\n"
         "12-10 10:00:01.000  1500  1560 I Bt: mail a.b@example.org ip 10.1.2.3\n",
         encoding="utf-8",
     )
@@ -104,10 +104,10 @@ def test_cli_single_file_and_map(tmp_path: Path) -> None:
     )
     assert res.exit_code == 0, res.output
     text = out.read_text(encoding="utf-8")
-    assert "3C:2E" not in text and "02:00:00:00:00:01" in text
+    assert "00:11:22:AA" not in text and "02:00:00:00:00:01" in text
     assert "user1@example.com" in text and "10.1.2.3" in text  # ip kept
     assert json.loads(mapping.read_text(encoding="utf-8"))["mac"] == {
-        "3c:2e:ff:12:34:56": "02:00:00:00:00:01"
+        "00:11:22:aa:bb:01": "02:00:00:00:00:01"
     }
     assert "keep it private" in res.output.replace("\n", "")  # rich wraps at its own width
     assert runner.invoke(app, ["anonymize", str(src), "-o", str(src)]).exit_code == 2
@@ -143,7 +143,7 @@ def test_cli_folder_and_zip_keep_structure(tmp_path: Path) -> None:
 def test_analyze_anonymized_reports(tmp_path: Path) -> None:
     log = tmp_path / "log.txt"
     log.write_text(
-        "12-10 10:00:00.000  1500  1560 I A2dpSinkStateMachine: Connection state 3C:2E:FF:12:34:56: CONNECTING->DISCONNECTED\n",
+        "12-10 10:00:00.000  1500  1560 I A2dpSinkStateMachine: Connection state 00:11:22:AA:BB:01: CONNECTING->DISCONNECTED\n",
         encoding="utf-8",
     )
     js, html = tmp_path / "r.json", tmp_path / "r.html"
@@ -153,11 +153,11 @@ def test_analyze_anonymized_reports(tmp_path: Path) -> None:
         )
         assert res.exit_code == 0, res.output
         content = target.read_text(encoding="utf-8")
-        assert "3C:2E:FF" not in content and "02:00:00:00:00:01" in content
+        assert "00:11:22:AA" not in content and "02:00:00:00:00:01" in content
     assert "Masked" in res.output
     plain = runner.invoke(app, ["analyze", str(log), "--year", "2026", "-o", str(js)])
     assert plain.exit_code == 0
-    assert "3C:2E:FF:12:34:56" in js.read_text(encoding="utf-8")
+    assert "00:11:22:AA:BB:01" in js.read_text(encoding="utf-8")
 
 
 def test_fixture_privacy_guard_still_holds_for_output(tmp_path: Path) -> None:

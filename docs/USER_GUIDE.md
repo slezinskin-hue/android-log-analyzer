@@ -240,7 +240,7 @@ Zamienia dane osobowe na pseudonimy, zachowując resztę logu bez zmian (formaty
 | `mac` | adresy MAC (`:` albo `-`, także przed dwukropkiem `…:56: CONNECTING`); bez `00:00:…` i `ff:ff:…` | `02:00:00:00:00:01` (adres lokalny, kształt MAC zachowany) |
 | `ip` | IPv4; bez `0.0.0.0`, `127.*`, `255.*` | adresy dokumentacyjne `192.0.2.1`, … |
 | `email` | adresy e-mail | `user1@example.com` |
-| `phone` | numery z `+` (np. `+48 600 700 800`) oraz liczby po `number=`, `phone=`, `msisdn=`, `caller=`, `tel:` | same zera i numer kolejny, ta sama długość |
+| `phone` | numery z `+` (np. `+48 000 111 222`) oraz liczby po `number=`, `phone=`, `msisdn=`, `caller=`, `tel:` | same zera i numer kolejny, ta sama długość |
 | `imei` | wartości po `imei`, `imsi`, `iccid`, `meid` | cyfry tej samej długości |
 | `serial` | `ro.serialno`, `ro.boot.serialno`, `androidboot.serialno`, `serial=`, `serialno=` | `SERIAL000001` |
 | `vin` | 17-znakowe numery VIN (wielkie litery bez I, O, Q i cyfry, co najmniej jedna litera i cyfra) | `ANONVIN0000000001` |

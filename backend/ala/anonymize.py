@@ -184,7 +184,7 @@ class Anonymizer:
 
 
 def _digits_like(original: str, n: int) -> str:
-    """Same length, all digits: ``356938035643809`` → ``000000000000001``."""
+    """Same length, all digits: ``490154203237518`` → ``000000000000001``."""
     return str(n).rjust(len(original), "0")[-len(original) :]
 
 

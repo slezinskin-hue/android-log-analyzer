@@ -211,7 +211,7 @@ def client(tmp_path: Path) -> Iterator[TestClient]:
 def test_export_api(client: TestClient, tmp_path: Path) -> None:
     log = tmp_path / "bt.txt"
     log.write_text(
-        "12-10 10:00:00.000  1500  1560 I A2dpSinkStateMachine: Connection state 3C:2E:FF:12:34:56: CONNECTING->DISCONNECTED\n",
+        "12-10 10:00:00.000  1500  1560 I A2dpSinkStateMachine: Connection state 00:11:22:AA:BB:01: CONNECTING->DISCONNECTED\n",
         encoding="utf-8",
     )
     sid = upload(client, log)
@@ -219,7 +219,7 @@ def test_export_api(client: TestClient, tmp_path: Path) -> None:
     fid = client.get(f"/api/sessions/{sid}").json()["report"]["findings"][0]["id"]
     jira = client.get(f"/api/sessions/{sid}/export", params={"finding": fid})
     assert jira.status_code == 200 and jira.text.startswith("h3. [MEDIUM] Bluetooth profile")
-    assert "3C:2E:FF:12:34:56" in jira.text
+    assert "00:11:22:AA:BB:01" in jira.text
     md = client.get(
         f"/api/sessions/{sid}/export",
         params={"finding": fid, "format": "markdown", "anonymize": True},
@@ -227,7 +227,7 @@ def test_export_api(client: TestClient, tmp_path: Path) -> None:
     assert (
         md.text.startswith("### [MEDIUM]")
         and "02:00:00:00:00:01" in md.text
-        and "3C:2E" not in md.text
+        and "00:11:22:AA" not in md.text
     )
     assert client.get(f"/api/sessions/{sid}/export", params={"finding": "nope"}).status_code == 404
     assert (
@@ -237,4 +237,4 @@ def test_export_api(client: TestClient, tmp_path: Path) -> None:
         == 422
     )
     html = client.get(f"/api/sessions/{sid}/report.html", params={"anonymize": True}).text
-    assert "3C:2E:FF" not in html and "02:00:00:00:00:01" in html
+    assert "00:11:22:AA" not in html and "02:00:00:00:00:01" in html

@@ -1,0 +1,80 @@
+# General framework problems: binder, UI performance, StrictMode, packages, input.
+
+- id: binder.transaction_failed
+  category: binder
+  severity: medium
+  title: "Failed binder transaction"
+  match:
+    tag: [JavaBinder, Binder, IPCThreadState]
+    message: '!!! FAILED BINDER TRANSACTION !!!'
+  hint: >-
+    A binder call failed, most often because the parcel was too large (over ~1 MB, see
+    "parcel size") or the other process died. Send less data per call or use shared memory.
+
+- id: perf.skipped_frames
+  category: performance
+  severity: low
+  title: "UI thread skipped frames in {process}"
+  group_by: [process]
+  match:
+    tag: [Choreographer]
+    message: 'Skipped (?P<frames>\d+) frames'
+    where: {frames: ">=30"}
+  description: "Seen {count} time(s) with 30 or more skipped frames (~0.5 s at 60 Hz)."
+  hint: "The main thread was busy. Move I/O, binder calls and heavy work off the UI thread."
+
+- id: perf.davey
+  category: performance
+  severity: low
+  title: "Very slow frames (Davey) in {process}"
+  group_by: [process]
+  match:
+    tag: [OpenGLRenderer]
+    message: 'Davey! duration=(?P<ms>\d+)ms'
+    where: {ms: ">=700"}
+  hint: "A frame took 700 ms or more. The line lists where the time went (input, draw, sync)."
+
+- id: perf.slow_looper
+  category: performance
+  severity: low
+  title: "Slow message handling on thread {thread} in {process}"
+  group_by: [process, thread]
+  match:
+    tag: [Looper]
+    message: 'Slow (?:dispatch|delivery) took (?P<ms>\d+)ms (?P<thread>\S+)'
+    where: {ms: ">=500"}
+  hint: "A Handler message took 500 ms or more; the h= and m= fields name the handler."
+
+- id: strictmode.violation
+  category: strict_mode
+  severity: low
+  title: "StrictMode: {policy}"
+  group_by: [policy]
+  match:
+    tag: [StrictMode]
+    message: 'StrictMode policy violation.*?: (?:android\.os\.strictmode\.)?(?P<policy>\w+Violation)'
+  hint: "The stack trace below the line shows the code that broke the policy."
+
+- id: package.install_failed
+  category: package
+  severity: medium
+  title: "Package installation failed ({code})"
+  group_by: [code]
+  match:
+    tag: [PackageManager, PackageInstaller, InstallPackageHelper, PackageInstallerSession]
+    message: '(?P<code>INSTALL_(?:PARSE_)?FAILED_[A-Z_]+)'
+  hint: >-
+    The code says why, e.g. INSTALL_FAILED_UPDATE_INCOMPATIBLE (signature differs from the
+    installed app), INSTALL_FAILED_VERSION_DOWNGRADE, INSTALL_FAILED_INSUFFICIENT_STORAGE.
+
+- id: input.dropped_events
+  type: threshold
+  category: input_display
+  severity: low
+  title: "Input events dropped ({peak} in {window})"
+  match:
+    tag: [InputDispatcher]
+    message: '(?i)dropp(?:ed|ing) (?:event|key|motion|input)'
+  count: ">=10"
+  window: 60s
+  hint: "Touch or key events were thrown away, usually because the focused window was not ready."

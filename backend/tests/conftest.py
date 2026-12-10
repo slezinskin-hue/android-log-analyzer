@@ -13,6 +13,13 @@ FIXTURES = Path(__file__).parent / "fixtures"
 RunLog = Callable[..., AnalysisResult]
 
 
+@pytest.fixture(autouse=True)
+def _no_user_rules(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tests see only the built-in rules, whatever ALA_RULES says on this machine."""
+    # setenv (not delenv) so that a value set by the CLI's --rules is undone after the test
+    monkeypatch.setenv("ALA_RULES", "")
+
+
 def dedent(text: str) -> str:
     return textwrap.dedent(text).lstrip("\n")
 

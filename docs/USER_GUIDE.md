@@ -61,6 +61,7 @@ Definicje: `backend/ala/cli.py`.
 | [`devices`](#devices) | urządzenia widoczne dla adb, opcjonalnie `adb connect` |
 | [`live`](#live) | analiza podłączonego urządzenia na żywo, w konsoli |
 | [`serve`](#serve) | lokalny serwer interfejsu i API |
+| [`rules list`, `rules test`](#rules) | aktywne reguły YAML; test własnych reguł na przykładowym logu |
 
 Opcja globalna: `--version` / `-V` (wypisuje wersję i kończy).
 
@@ -79,6 +80,7 @@ ala analyze [OPCJE] ŚCIEŻKA...
 | `--db PLIK` | baza w pamięci | Zachowaj sparsowane dane w pliku DuckDB (do własnych zapytań SQL). Plik nie może istnieć (inaczej błąd parametru i kod 2), żeby stare dane nie mieszały się z nowymi. |
 | `--fail-on WAGA` | – | Kod wyjścia 1, jeśli jest finding o wadze co najmniej `WAGA` (`critical`, `high`, `medium`, `low`, `info`, wielkość liter bez znaczenia). Nieznana wartość → błąd użycia (kod 2). |
 | `--limit N` | 25 | Ile findingów wypisać w konsoli (raport zawiera wszystkie). |
+| `--rules ŚCIEŻKA` | – | Dodatkowy plik albo folder reguł YAML (opcję można powtórzyć); działa razem z `ALA_RULES`. Reguła o tym samym `id` zastępuje wbudowaną. Błąd w regułach → kod 2. Format: [RULES.md](RULES.md). |
 
 Wynik w konsoli: tabela *Inputs* (plik, format, liczba sparsowanych linii, notatka) i tabela *Findings* (waga, kategoria, tytuł, licznik). Przykład dla pliku testowego:
 
@@ -149,6 +151,7 @@ ala live [--serial S] [--connect HOST[:PORT]] [--dumpsys LISTA] [--interval SEK]
 | `--dumpsys` | `meminfo,cpuinfo` | Lista usług dumpsys oddzielona przecinkami (np. `meminfo,cpuinfo,activity processes,car_service`); `''` wyłącza zrzuty. Nazwa usługi: litery, cyfry, `_ . -`; po spacji dozwolone są tylko argumenty wybierające zrzut (`processes`, `activities`, `services`, `packages`, `-a` … – pełna lista w [SECURITY_PRIVACY.md §1.2](SECURITY_PRIVACY.md#12-ensure_read_only)), np. `battery unplug` jest odrzucane. |
 | `--interval` | 60 | Sekundy między zrzutami dumpsys; minimum 5. |
 | `--duration` | do Ctrl+C | Zatrzymaj po tylu sekundach. |
+| `--rules ŚCIEŻKA` | – | Dodatkowy plik albo folder reguł YAML (opcję można powtórzyć); działa razem z `ALA_RULES`. Reguła o tym samym `id` zastępuje wbudowaną. Błąd w regułach → kod 2. Format: [RULES.md](RULES.md). |
 
 Przebieg: tworzony jest folder sesji w `ALA_HOME` ([ARCHITECTURE.md §9](ARCHITECTURE.md#9-sesje-i-foldery-sesji-ala_home)), nowe i „urosłe” findingi są wypisywane z godziną, wagą i licznikiem. Po Ctrl+C (albo `--duration`) w folderze sesji powstaje `report.html`, a w konsoli podsumowanie:
 
@@ -168,7 +171,7 @@ Sesję nagraną z CLI można później otworzyć w UI (lista *Recent sessions*).
 ### `serve`
 
 ```text
-ala serve [--host 127.0.0.1] [--port 8000] [--reload] [--open/--no-open]
+ala serve [--host 127.0.0.1] [--port 8000] [--reload] [--open/--no-open] [--rules ŚCIEŻKA]
 ```
 
 | Opcja | Domyślnie | Opis |
@@ -177,8 +180,21 @@ ala serve [--host 127.0.0.1] [--port 8000] [--reload] [--open/--no-open]
 | `--port` | 8000 | Port. |
 | `--reload` | wyłączone | Automatyczny restart po zmianie kodu (dla deweloperów). |
 | `--open` / `--no-open` | `--open` | Po ok. 1,5 s otwórz UI w domyślnej przeglądarce. |
+| `--rules ŚCIEŻKA` | – | Reguły YAML dla wszystkich sesji otwartych w UI (wgrane pliki i tryb na żywo). Serwer sprawdza je przy starcie i wypisuje ich liczbę. |
 
 Jeśli frontend nie jest zbudowany, pod `/` serwer zwraca krótką informację, jak go zbudować (`npm run build`) albo uruchomić tryb deweloperski (`npm run dev`, http://localhost:5173). API działa niezależnie od UI.
+
+### `rules`
+
+```text
+ala rules list [--rules ŚCIEŻKA]
+ala rules test PLIK_REGUŁ LOG... [--year ROK] [--limit N]
+```
+
+- **`rules list`**: tabela aktywnych reguł YAML (wbudowane, potem `ALA_RULES`, potem `--rules`): *Id*, *Type*, *Category*, *Severity*, *Output* (`finding`, `timeline:<tor>`), *Source* (`builtin` albo ścieżka pliku).
+- **`rules test`**: uruchamia **tylko** reguły z podanego pliku (albo folderu) na logach, bez reguł wbudowanych i bez analizatorów w Pythonie. Wypisuje `N rule(s) are valid.`, tabelę *Inputs*, findingi i tabelę *Per rule* (findingi, wystąpienia, zdarzenia osi czasu). Kody wyjścia: 0 – każda reguła coś znalazła, 1 – któraś nic nie znalazła (`No result from: …`), 2 – błąd w pliku reguł.
+
+Pisanie reguł: [RULES.md](RULES.md).
 
 ## 4. Raporty i CI
 
@@ -279,7 +295,7 @@ Nagłówek: tytuł (nazwy plików albo model i serial), rodzaj (*File analysis* 
 |---|---|
 | **Overview** | Karty (*Log entries*, *From*, *To*, *Duration*, *Boots*, *Findings*), liczniki wag, urządzenie (producent, model, Android, strefa czasowa, jądro, build). Dla sesji na żywo: stan, linie, usługi dumpsys i interwał, liczba zrzutów i ponownych połączeń, folder nagrania. Wykres *Lines per minute*; gdy są co najmniej 2 zrzuty: *Free RAM over time*, *Biggest processes over time* (6 procesów o najwyższym szczycie), *CPU over time*. Tabele *Top tags*, *Top error tags (E/F)*, *Chattiest processes*, *Levels*, *Boots*, *Inputs*. |
 | **Findings** | Przyciski wag (włącz/wyłącz), filtr tekstowy (tytuł, kategoria, proces, reguła). Karta findingu: opis, podpowiedź, linie dowodu (pierwsze 3 zakresy), *Related* (klik przenosi do powiązanego findingu), reguła, proces, *last seen*, **Show in log** – przechodzi do zakładki *Log* i podświetla pierwszą linię dowodu. Pierwsze 3 findingi `critical`/`high` są rozwinięte. |
-| **Timeline** | Tory *Boot & clock*, *System*, *Crashes & ANRs*, *Processes*, *Memory* (przyciski ukrywają tory). Kropki na osi; większe dla findingów `critical`/`high`; klik przenosi do findingu. Gdy zakres czasu przekracza 2 dni (skoki zegara), kropki są rozmieszczone po kolejności, nie po czasie (z informacją pod osią). Tabela zdarzeń (do 1000). |
+| **Timeline** | Tory *Boot & clock*, *System*, *Crashes & ANRs*, *Processes*, *Memory*, a z reguł YAML także *Power*, *Car*, *Bluetooth*, *Audio*, *Network*, *Thermal* i tory własnych reguł (przyciski ukrywają tory). Kropki na osi; większe dla findingów `critical`/`high`; klik przenosi do findingu. Gdy zakres czasu przekracza 2 dni (skoki zegara), kropki są rozmieszczone po kolejności, nie po czasie (z informacją pod osią). Tabela zdarzeń (do 1000). |
 | **Log** | Wirtualizowana przeglądarka (płynna przy milionach linii, strony po 200 wierszy pobierane w miarę przewijania): numer linii, czas, PID, TID, poziom, tag, treść; podpowiedź z nazwą procesu po najechaniu. Lista poziomów (*All levels*, *Debug+*, *Info+*, *Warning+*, *Error+*) i pole zapytania ([§6](#6-język-zapytań-przeglądarki-logów)); filtr działa po 300 ms bez pisania. W sesji na żywo opcja *Follow* (przewijanie na koniec; wyłącza się po przewinięciu w górę). Niedostępna, dopóki analiza pliku trwa. |
 | **dumpsys** (na żywo) / **Sections** (pliki) | Widoczna dla sesji na żywo i dla sesji z sekcjami (dumpsys, sekcje bugreportu, tombstone'y, ślady ANR). Lista sekcji (najnowsze na górze, plakietka *parsed* dla sparsowanych, nieudane zrzuty jako *failed*). Widok *Summary* dla meminfo (RAM, ZRAM, procesy, grupy OOM i kategorie), cpuinfo (load, CPU, I/O wait, procesy), gfxinfo (klatki, % zacinających się, percentyle), package (wersje, SDK, instalator; pakiety systemowe opcjonalnie), activity (wznowiona aktywność, fokus, lista LRU). Widok *Raw* z filtrem linii. |
 
@@ -387,6 +403,7 @@ Folder `ALA_HOME/sessions/<id>`: `logcat.txt`, `getprop.txt`, `dumpsys/*.txt`, `
 |---|---|---|
 | `ALA_HOME` | `~/.ala` (Windows: `%USERPROFILE%\.ala`) | Katalog danych; sesje w `ALA_HOME/sessions/`. Katalog jest tworzony automatycznie. |
 | `ALA_ADB` | `adb` z `PATH` | Pełna ścieżka do adb (np. `C:\Android\platform-tools\adb.exe`). Może też wskazywać skrypt, który udaje adb (testy ręczne bez urządzenia). |
+| `ALA_RULES` | – | Pliki lub foldery z własnymi regułami YAML, oddzielone `;` (Windows) albo `:` (Linux/macOS). Czytane przez `analyze`, `live`, `serve` i UI; `--rules` dopisuje się na końcu. Dobre miejsce na prywatne reguły projektu, trzymane poza repozytorium. |
 | `ALA_UI_DIR` | `frontend/dist` w repozytorium | Katalog ze zbudowanym frontendem (musi zawierać `index.html`); bez niego API działa, a pod `/` jest strona z instrukcją. |
 
 ## 9. Rozwiązywanie problemów
@@ -404,6 +421,8 @@ Folder `ALA_HOME/sessions/<id>`: `logcat.txt`, `getprop.txt`, `dumpsys/*.txt`, `
 | `invalid dumpsys service '…'` / `dumpsys interval must be at least 5 s` | Nazwa usługi z niedozwolonymi znakami (`;`, `$`, `|` itd.) albo interwał < 5 s. |
 | Zrzut dumpsys oznaczony *failed* | Usługa nie istnieje na urządzeniu albo dumpsys trwał > 120 s; komunikat jest w podpowiedzi przy pozycji. |
 | Plik ma notatkę `unrecognized file format`, a `ala analyze` kończy się kodem 2 | Sprawdź `ala detect plik`. Typowe przyczyny: format `-v raw`, plik z ucięciem/obcym nagłówkiem na początku (> 40% linii nie pasuje do formatu), pojedyncza usługa dumpsys bez znanej sygnatury, plik binarny. Zob. [FORMATS.md §4](FORMATS.md#4-jak-działa-detekcja). |
+| `…: rule <id>: …` przy starcie `analyze`, `live`, `serve` (kod 2) | Błąd w pliku reguł z `--rules` albo `ALA_RULES`: komunikat podaje plik, regułę i pole. Sprawdź plik poleceniem `ala rules test`. |
+| Wbudowana reguła daje w Twoim projekcie fałszywe alarmy | Wyłącz ją albo nadpisz we własnym pliku reguł (`- {id: <rule_id>, enabled: false}` albo reguła z tym samym `id`), [RULES.md](RULES.md#skąd-biorą-się-reguły). |
 | Daty w złym roku | Log bez roku: rok jest wnioskowany z daty modyfikacji pliku (dla plików z UI – z dnia przesłania). Użyj `--year` w CLI albo zbieraj logi z `-v year`. |
 | Oś czasu ułożona „po kolejności”, a nie po czasie | W logu są skoki zegara > 2 dni (RTC z 1970/2000); zob. finding `clock.jump`. |
 | Wykresy *Lines per minute* puste | Log bez znaczników czasu (`brief`, `tag`, `process`, zwykły `dmesg`). |

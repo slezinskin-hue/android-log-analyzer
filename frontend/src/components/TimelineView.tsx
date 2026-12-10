@@ -1,13 +1,31 @@
 import { useMemo, useState } from "react";
 import type { FindingData, TimelineEvent } from "../api";
 
-const LANE_ORDER = ["boot", "system", "crash", "process", "memory"];
+const LANE_ORDER = [
+  "boot",
+  "system",
+  "crash",
+  "process",
+  "memory",
+  "power",
+  "car",
+  "bluetooth",
+  "audio",
+  "network",
+  "thermal",
+];
 const LANE_LABELS: Record<string, string> = {
   boot: "Boot & clock",
   system: "System",
   crash: "Crashes & ANRs",
   process: "Processes",
   memory: "Memory",
+  power: "Power",
+  car: "Car",
+  bluetooth: "Bluetooth",
+  audio: "Audio",
+  network: "Network",
+  thermal: "Thermal",
 };
 const W = 900;
 const ROW = 22;

@@ -1,12 +1,13 @@
 # Dokumentacja Android Log Analyzer
 
-Dokumentacja opisuje kod w stanie gałęzi `feature/phase-4` (faza 4 z [PLAN.md](PLAN.md)). Rzeczy, które są dopiero w planach, są wyraźnie oznaczone jako *planowane* i odsyłają do planu.
+Dokumentacja opisuje kod w stanie gałęzi `feature/phase-5` (faza 5 z [PLAN.md](PLAN.md)). Rzeczy, które są dopiero w planach, są wyraźnie oznaczone jako *planowane* i odsyłają do planu.
 
 | Dokument | Zawartość |
 |---|---|
 | [USER_GUIDE.md](USER_GUIDE.md) | Instalacja, uruchomienie, wszystkie polecenia CLI, ekrany UI, język zapytań, raporty, kody wyjścia i CI, tryb na żywo (telefon, IVI po Wi-Fi), zmienne środowiskowe, rozwiązywanie problemów. |
 | [FORMATS.md](FORMATS.md) | Wszystkie obsługiwane wejścia (logcat, dumpsys, bugreport, dmesg, tombstone, ślady ANR), wykrywanie formatu, kodowania, archiwa, normalizacja czasu, bootów i PID-ów. |
-| [ANALYZERS.md](ANALYZERS.md) | Leksykon wszystkich reguł (`rule_id`): co wykrywają, progi i stałe, waga, sygnatura, podpowiedź, łączenie i korelacja findingów. |
+| [ANALYZERS.md](ANALYZERS.md) | Leksykon wszystkich reguł (`rule_id`), także wbudowanych reguł YAML i SELinux: co wykrywają, progi i stałe, waga, sygnatura, podpowiedź, łączenie i korelacja findingów. |
+| [RULES.md](RULES.md) | Format reguł YAML (pięć typów, grupowanie, szablony, oś czasu), własne i prywatne reguły (`--rules`, `ALA_RULES`), `ala rules test`. |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Potok przetwarzania od wejścia do UI, moduły i ich odpowiedzialność, model danych, schemat DuckDB, wątki trybu na żywo, foldery sesji. |
 | [API.md](API.md) | Każdy endpoint REST (`/api/...`): metoda, parametry, kształt odpowiedzi z przykładami, kody błędów. |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | Środowisko deweloperskie, struktura repozytorium, testy, lint, CI, fixtures i pliki golden, udawane adb, jak dodać analizator / parser dumpsys / nowy rodzaj wejścia, konwencje. |

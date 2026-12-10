@@ -1,0 +1,270 @@
+{
+  "format": "threadtime",
+  "entries": 44,
+  "boots": 2,
+  "findings": [
+    {
+      "rule_id": "bt.stack_restart",
+      "severity": "high",
+      "title": "Bluetooth stack died or was restarted",
+      "signature": "all",
+      "count": 1,
+      "process": null,
+      "evidence": [
+        "15-15"
+      ]
+    },
+    {
+      "rule_id": "audio.hal_error",
+      "severity": "high",
+      "title": "Audio HAL or policy error (APM_AudioPolicyManager)",
+      "signature": "APM_AudioPolicyManager",
+      "count": 1,
+      "process": null,
+      "evidence": [
+        "22-22"
+      ]
+    },
+    {
+      "rule_id": "audio.server_died",
+      "severity": "high",
+      "title": "Audio server died",
+      "signature": "all",
+      "count": 1,
+      "process": "com.example.media",
+      "evidence": [
+        "23-23"
+      ]
+    },
+    {
+      "rule_id": "car.service_restart",
+      "severity": "high",
+      "title": "CarService died or was restarted",
+      "signature": "all",
+      "count": 1,
+      "process": null,
+      "evidence": [
+        "26-26"
+      ]
+    },
+    {
+      "rule_id": "car.user_switch_failed",
+      "severity": "high",
+      "title": "User switch failed",
+      "signature": "all",
+      "count": 1,
+      "process": null,
+      "evidence": [
+        "27-27"
+      ]
+    },
+    {
+      "rule_id": "car.evs_error",
+      "severity": "high",
+      "title": "EVS / rear-view camera error (EvsManagerService)",
+      "signature": "EvsManagerService",
+      "count": 1,
+      "process": null,
+      "evidence": [
+        "28-28"
+      ]
+    },
+    {
+      "rule_id": "car.power.shutdown_stuck",
+      "severity": "high",
+      "title": "Car power: SHUTDOWN_PREPARE did not finish",
+      "signature": "all",
+      "count": 1,
+      "process": null,
+      "evidence": [
+        "40-40"
+      ]
+    },
+    {
+      "rule_id": "car.power.no_resume",
+      "severity": "high",
+      "title": "Car power: device restarted instead of resuming from suspend",
+      "signature": "all",
+      "count": 1,
+      "process": null,
+      "evidence": [
+        "41-41"
+      ]
+    },
+    {
+      "rule_id": "boot.reboot",
+      "severity": "high",
+      "title": "Device rebooted (1×)",
+      "signature": "reboot",
+      "count": 1,
+      "process": null,
+      "evidence": [
+        "21-41",
+        "42-42"
+      ]
+    },
+    {
+      "rule_id": "boot.incomplete",
+      "severity": "medium",
+      "title": "Boot #0 did not complete",
+      "signature": "boot0",
+      "count": 1,
+      "process": null,
+      "evidence": [
+        "2-2"
+      ]
+    },
+    {
+      "rule_id": "bt.profile_connect_failed",
+      "severity": "medium",
+      "title": "Bluetooth profile connection failed (A2dpSinkStateMachine)",
+      "signature": "A2dpSinkStateMachine",
+      "count": 1,
+      "process": "com.android.bluetooth",
+      "evidence": [
+        "10-10"
+      ]
+    },
+    {
+      "rule_id": "bt.profile_disconnects",
+      "severity": "medium",
+      "title": "Bluetooth profile keeps disconnecting (HeadsetClientStateMachine: 3 in 10 min)",
+      "signature": "HeadsetClientStateMachine",
+      "count": 3,
+      "process": "com.android.bluetooth",
+      "evidence": [
+        "11-13"
+      ]
+    },
+    {
+      "rule_id": "bt.bond_failed",
+      "severity": "medium",
+      "title": "Bluetooth pairing (bonding) failed",
+      "signature": "all",
+      "count": 1,
+      "process": "com.android.bluetooth",
+      "evidence": [
+        "14-14"
+      ]
+    },
+    {
+      "rule_id": "audio.write_blocked",
+      "severity": "medium",
+      "title": "Audio output stalled (AudioFlinger write blocked)",
+      "signature": "all",
+      "count": 1,
+      "process": null,
+      "evidence": [
+        "16-16"
+      ]
+    },
+    {
+      "rule_id": "audio.underrun",
+      "severity": "medium",
+      "title": "Audio underruns (5 within 1 min)",
+      "signature": "all",
+      "count": 5,
+      "process": "com.example.media",
+      "evidence": [
+        "17-21"
+      ]
+    },
+    {
+      "rule_id": "car.vhal.error",
+      "severity": "medium",
+      "title": "Vehicle HAL property error",
+      "signature": "0x11600207",
+      "count": 2,
+      "process": null,
+      "evidence": [
+        "24-25"
+      ]
+    },
+    {
+      "rule_id": "thermal.throttling",
+      "severity": "medium",
+      "title": "Thermal throttling",
+      "signature": "all",
+      "count": 1,
+      "process": null,
+      "evidence": [
+        "29-29"
+      ]
+    },
+    {
+      "rule_id": "wifi.disconnects",
+      "severity": "medium",
+      "title": "Wi-Fi keeps disconnecting (3 in 10 min)",
+      "signature": "all",
+      "count": 3,
+      "process": null,
+      "evidence": [
+        "31-33"
+      ]
+    },
+    {
+      "rule_id": "wifi.network_disabled",
+      "severity": "medium",
+      "title": "Wi-Fi network temporarily disabled (WRONG_KEY)",
+      "signature": "WRONG_KEY",
+      "count": 1,
+      "process": null,
+      "evidence": [
+        "34-34"
+      ]
+    },
+    {
+      "rule_id": "selinux.denial",
+      "severity": "medium",
+      "title": "SELinux denied {search} for untrusted_app on vendor_file:dir",
+      "signature": "untrusted_app|vendor_file|dir",
+      "count": 1,
+      "process": null,
+      "evidence": [
+        "35-35"
+      ]
+    },
+    {
+      "rule_id": "binder.transaction_failed",
+      "severity": "medium",
+      "title": "Failed binder transaction",
+      "signature": "all",
+      "count": 1,
+      "process": "com.example.nav",
+      "evidence": [
+        "38-38"
+      ]
+    },
+    {
+      "rule_id": "package.install_failed",
+      "severity": "medium",
+      "title": "Package installation failed (INSTALL_FAILED_UPDATE_INCOMPATIBLE)",
+      "signature": "INSTALL_FAILED_UPDATE_INCOMPATIBLE",
+      "count": 1,
+      "process": null,
+      "evidence": [
+        "39-39"
+      ]
+    },
+    {
+      "rule_id": "selinux.denial",
+      "severity": "low",
+      "title": "SELinux denied {open read} for hal_audio_default on sysfs:file",
+      "signature": "hal_audio_default|sysfs|file",
+      "count": 1,
+      "process": null,
+      "evidence": [
+        "37-37"
+      ]
+    },
+    {
+      "rule_id": "selinux.policy_proposal",
+      "severity": "info",
+      "title": "SELinux: 2 denied accesses, proposed policy rules",
+      "signature": "all",
+      "count": 2,
+      "process": null,
+      "evidence": []
+    }
+  ]
+}

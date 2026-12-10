@@ -1,0 +1,45 @@
+# Wi-Fi and IP connectivity.
+
+- id: wifi.disconnects
+  type: threshold
+  category: network
+  severity: medium
+  title: "Wi-Fi keeps disconnecting ({peak} in {window})"
+  timeline: network
+  match:
+    tag: [wpa_supplicant]
+    message: 'CTRL-EVENT-DISCONNECTED.*?reason=(?P<reason>\d+)'
+  count: ">=3"
+  window: 10m
+  hint: >-
+    The Wi-Fi link dropped several times. The reason code is in the lines (IEEE 802.11 reason
+    codes: 3 = left, 4 = inactivity, 8 = disassociated, 15 = 4-way handshake timeout).
+
+- id: wifi.assoc_reject
+  category: network
+  severity: medium
+  title: "Wi-Fi association rejected (status {status})"
+  group_by: [status]
+  match:
+    tag: [wpa_supplicant]
+    message: 'CTRL-EVENT-ASSOC-REJECT.*?status_code=(?P<status>\d+)'
+  hint: "The access point refused the association. Status 17 means the AP is full."
+
+- id: wifi.network_disabled
+  category: network
+  severity: medium
+  title: "Wi-Fi network temporarily disabled ({reason})"
+  group_by: [reason]
+  match:
+    tag: [wpa_supplicant]
+    message: 'CTRL-EVENT-SSID-TEMP-DISABLED.*?reason=(?P<reason>\S+)'
+  hint: "WRONG_KEY means a wrong password; AUTH_FAILED / CONN_FAILED point at the AP or range."
+
+- id: network.dhcp_failed
+  category: network
+  severity: medium
+  title: "IP provisioning (DHCP) failed"
+  match:
+    tag: [DhcpClient, IpClient, "DhcpClient*", "IpClient*"]
+    message: '(?i)dhcp.*(?:timeout|timed out|fail)|provisioning failure|onProvisioningFailure'
+  hint: "The device got no IP address. Check the DHCP server and the link quality."

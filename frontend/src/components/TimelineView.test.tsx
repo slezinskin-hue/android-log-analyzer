@@ -47,6 +47,17 @@ describe("TimelineView", () => {
     expect(onShow).toHaveBeenCalledWith("anr:x");
   });
 
+  it("names domain lanes from rules and keeps unknown lanes", () => {
+    const domain: TimelineEvent[] = [
+      { ts: "2026-12-10 10:00:00.000", ts_ns: 0, lane: "radio_custom", kind: "my.rule", label: "Tuner lost", finding_id: null },
+      { ts: "2026-12-10 10:00:01.000", ts_ns: S, lane: "bluetooth", kind: "bt.adapter_state", label: "Bluetooth adapter: ON", finding_id: null },
+      { ts: "2026-12-10 10:00:02.000", ts_ns: 2 * S, lane: "power", kind: "car.power.state", label: "Car power state: SUSPEND_ENTER", finding_id: null },
+    ];
+    render(<TimelineView events={domain} findings={[]} onShowFinding={vi.fn()} />);
+    const chips = screen.getAllByRole("button").map((b) => b.textContent);
+    expect(chips).toEqual(["Power: 1", "Bluetooth: 1", "radio_custom: 1"]);
+  });
+
   it("explains an empty timeline", () => {
     render(<TimelineView events={[]} findings={[]} onShowFinding={() => undefined} />);
     expect(screen.getByText(/No timed events/)).toBeTruthy();

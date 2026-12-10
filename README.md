@@ -2,7 +2,7 @@
 
 Narzędzie do kompleksowej analizy logów z urządzeń z Androidem. Wczytujesz **logcat**, **dumpsys** albo **bugreport**, a program sam rozpoznaje format, parsuje dane i pokazuje, co poszło nie tak: crashe, ANR-y, restarty, problemy z pamięcią, wydajnością, Bluetooth, audio, zasilaniem i inne.
 
-> **Status:** faza 4. Analiza logcata, dumpsys, bugreportu (`.zip`/`.txt`), dmesg, tombstone'ów i śladów ANR z pliku albo na żywo z urządzenia (adb), w przeglądarce i z linii poleceń, ze wspólną osią czasu i powiązaniami między problemami. Pełny plan: [docs/PLAN.md](docs/PLAN.md).
+> **Status:** faza 5. Analiza logcata, dumpsys, bugreportu (`.zip`/`.txt`), dmesg, tombstone'ów i śladów ANR z pliku albo na żywo z urządzenia (adb), w przeglądarce i z linii poleceń, ze wspólną osią czasu i powiązaniami między problemami. Moduły domenowe (Bluetooth, audio, Android Automotive, zasilanie, termika, Wi-Fi, SELinux) i własne reguły w YAML. Pełny plan: [docs/PLAN.md](docs/PLAN.md).
 >
 > Uruchomienie środowiska deweloperskiego: [CONTRIBUTING.md](CONTRIBUTING.md#środowisko).
 
@@ -25,7 +25,20 @@ python -m ala serve                               # http://127.0.0.1:8000
 - **Osobne pliki:** `dmesg` (także `dmesg -T`), tombstone, `traces.txt` / `anr_*`.
 - **Nowe analizy:** kernel panic, oops, soft/hard lockup, zawieszone zadania, OOM killer, błędy pamięci masowej, alarmy temperatury, ostrzeżenia `WARNING:`, crashe usług natywnych uruchamianych przez init. Crashe natywne z logcata i z tombstone'ów są łączone w jeden problem z pełnym backtrace'em.
 - **ANR + ślady wątków:** problem ANR pokazuje, co robił wątek main (stan, stos, na jaką blokadę czeka i kto ją trzyma), a podpowiedź zależy od stanu wątku. Zakleszczenia (cykl blokad z udziałem main) są osobnym problemem.
-- **Korelacja:** powiązane problemy (ANR ↔ zakleszczenie, pętla restartów ↔ crash, Watchdog ↔ restart frameworku, crash/ANR ↔ kille LMK tuż przed nim), kontekst „co było tuż przed restartem urządzenia”. Zakładka *Timeline* pokazuje wszystkie zdarzenia na torach (start, system, crashe/ANR, procesy, pamięć).
+- **Korelacja:** powiązane problemy (ANR ↔ zakleszczenie, pętla restartów ↔ crash, Watchdog ↔ restart frameworku, crash/ANR ↔ kille LMK tuż przed nim), kontekst „co było tuż przed restartem urządzenia”. Zakładka *Timeline* pokazuje wszystkie zdarzenia na torach (start, system, crashe/ANR, procesy, pamięć, a od fazy 5 także zasilanie, samochód, Bluetooth, audio, sieć i termika).
+
+## Moduły domenowe i własne reguły (faza 5)
+
+- **Reguły YAML:** analiza bez zmiany kodu. Pięć typów: pojedynczy wpis, N wystąpień w oknie czasu, sekwencja „A, a potem (nie) B w czasie T”, brak oczekiwanego wpisu, skok częstotliwości. Grupowanie po fragmentach komunikatu, szablony tytułów, zdarzenia na osi czasu. Format: [docs/RULES.md](docs/RULES.md).
+- **Wbudowane reguły (33):** Bluetooth (restart stosu, błędy HCI, parowanie, nieudane i zrywane połączenia profili, stan adaptera na osi czasu), audio (śmierć audioserver, blokady zapisu, underruny, błędy HAL), Android Automotive (stany zasilania na osi czasu, zawieszony `SHUTDOWN_PREPARE`, restart zamiast wybudzenia z uśpienia, błędy właściwości VHAL, restart CarService, przełączanie użytkownika, kamera EVS), zasilanie i termika, Wi-Fi i DHCP, binder, zacinanie UI, StrictMode, instalacje pakietów, gubione zdarzenia wejścia.
+- **SELinux:** odmowy `avc: denied` zgrupowane po domenie, typie i klasie (bez duplikatów z dmesg/logcata), z gotowymi propozycjami reguł w stylu `audit2allow`.
+- **Prywatne reguły projektu** trzymasz poza repozytorium i wskazujesz przez `--rules` albo `ALA_RULES`; mogą też wyłączać lub nadpisywać wbudowane.
+
+```powershell
+python -m ala analyze logcat.txt --rules D:\ivi-rules        # wbudowane + własne reguły
+python -m ala rules test D:\ivi-rules\radio.yaml sample.txt  # czy reguła łapie swój przypadek
+python -m ala rules list                                     # aktywne reguły
+```
 
 ## Dumpsys
 
@@ -81,8 +94,7 @@ Pełna dokumentacja jest w [docs/](docs/README.md): architektura, obsługiwane f
 
 Szczegóły i kolejność w [docs/PLAN.md](docs/PLAN.md):
 
-- **Moduły domenowe** — Bluetooth, Audio, Android Automotive (CarService, VHAL, zasilanie), SELinux, Wi-Fi, termika (faza 5).
-- **Własne reguły w YAML** — bez zmian w kodzie, także prywatne reguły projektu poza repozytorium (faza 5).
+- **Dumpsys usług domenowych** — `bluetooth_manager`, `audio`, `car_service`, `thermalservice` (dokończenie fazy 5).
 - **Porównanie dwóch logów**, JUnit XML, eksport do Jiry, anonimizacja, biblioteka Robot Framework (faza 6).
 - **Pakowanie do jednego `.exe`**, opcjonalne podsumowanie AI (faza 7).
 
@@ -98,7 +110,7 @@ frontend/   interfejs webowy
 docs/       dokumentacja i plan
 ```
 
-Katalog `rules/` na własne reguły YAML dojdzie w fazie 5.
+Wbudowane reguły YAML są w `backend/ala/rules/builtin/`; własne trzymaj poza repozytorium.
 
 ## Współtworzenie
 

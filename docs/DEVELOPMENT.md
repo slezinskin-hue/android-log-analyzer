@@ -10,7 +10,7 @@ Spis treści:
 4. [CI](#4-ci)
 5. [Fixtures i pliki golden](#5-fixtures-i-pliki-golden)
 6. [Udawane adb](#6-udawane-adb)
-7. [Jak dodać analizator](#7-jak-dodać-analizator)
+7. [Jak dodać analizator](#7-jak-dodać-analizator) (najpierw sprawdź, czy wystarczy [reguła YAML](RULES.md))
 8. [Jak dodać parser dumpsys](#8-jak-dodać-parser-dumpsys)
 9. [Jak dodać nowy rodzaj wejścia](#9-jak-dodać-nowy-rodzaj-wejścia)
 10. [Konwencje](#10-konwencje)
@@ -26,11 +26,11 @@ Wymagania: Python 3.12+, Node.js 22+ (CI używa Pythona 3.12 i Node 22).
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1                # Linux/macOS: source .venv/bin/activate
-pip install -e ".[dev]"                   # pytest, pytest-cov, hypothesis, httpx, ruff, mypy
+pip install -e ".[dev]"                   # pytest, pytest-cov, hypothesis, httpx, ruff, mypy, types-PyYAML
 python -m ala serve --reload --no-open    # API (+ zbudowany UI) na http://127.0.0.1:8000
 ```
 
-Zależności runtime (`backend/pyproject.toml`): `typer`, `rich`, `fastapi`, `uvicorn[standard]`, `duckdb`, `pyarrow`, `jinja2`, `python-multipart`. Wersja pakietu jest w `backend/ala/__init__.py` (`__version__`, budowanie przez `hatchling`). Skrypt `ala` wskazuje na `ala.cli:app`.
+Zależności runtime (`backend/pyproject.toml`): `typer`, `rich`, `fastapi`, `uvicorn[standard]`, `duckdb`, `pyarrow`, `jinja2`, `python-multipart`, `pyyaml`. Wersja pakietu jest w `backend/ala/__init__.py` (`__version__`, budowanie przez `hatchling`). Skrypt `ala` wskazuje na `ala.cli:app`.
 
 **Frontend** (katalog `frontend/`):
 
@@ -67,7 +67,7 @@ android-log-analyzer/
 │   │   ├── report/                 data.py, render.py, templates/report.html.j2
 │   │   ├── api/                    app.py, sessions.py
 │   │   ├── live/                   adb.py, session.py
-│   │   ├── rules/                  (pusty – silnik reguł YAML planowany)
+│   │   ├── rules/                  spec.py, engine.py, builtin/*.yaml (reguły wbudowane)
 │   │   ├── query.py, trends.py, timefmt.py, workspace.py
 │   └── tests/
 │       ├── conftest.py             fixture run_log, FIXTURES
@@ -81,7 +81,7 @@ android-log-analyzer/
 └── docs/                           ta dokumentacja i PLAN.md
 ```
 
-Katalog `rules/` w katalogu głównym, wspominany w README i PLAN.md, jeszcze nie istnieje (*planowany*).
+Katalogu `rules/` w katalogu głównym nie ma: wbudowane reguły są w pakiecie (`backend/ala/rules/builtin/`), a reguły projektowe trzyma się poza repozytorium i wskazuje przez `--rules` / `ALA_RULES` ([RULES.md](RULES.md)).
 
 ## 3. Testy, lint i typy
 
@@ -113,6 +113,8 @@ Bez aktywacji venv: `.venv\Scripts\python -m pytest -q`. Testy nie wymagają urz
 | `test_model.py` | model danych |
 | `test_golden.py` | wyniki end-to-end dla `fixtures/logcat/*.txt` |
 | `test_fixtures.py` | strażnik prywatności biblioteki fixtures |
+| `test_rules.py` | silnik reguł YAML: walidacja, pięć typów reguł, globy tagów, oś czasu, powtarzalność `finalize`, nadpisywanie i wyłączanie reguł, `ALA_RULES` |
+| `test_domains.py` | wbudowane reguły domenowe na logu AAOS, SELinux (duplikaty, tryb permissive, propozycje polityki), `ala rules list/test`, `analyze --rules` |
 
 ### Frontend (z `frontend/`)
 
@@ -193,6 +195,9 @@ Użycie w testach API: `create_app(SessionManager(root=tmp_path, adb_factory=lam
 Do ręcznych prób bez urządzenia można wskazać przez `ALA_ADB` własny skrypt, który odpowiada jak adb (`devices -l`, `-s S shell getprop`, `-s S logcat …`, `-s S shell dumpsys …`). Na Windows `ALA_ADB` musi wskazywać plik wykonywalny (np. `.exe` albo `.bat`/`.cmd`), bo jest uruchamiany przez `subprocess` bez powłoki.
 
 ## 7. Jak dodać analizator
+
+**Najpierw reguła YAML.** Jeśli problem da się opisać jako „wpis o takim tagu i treści” (ewentualnie N razy w oknie, sekwencja A→B, brak oczekiwanego wpisu, skok częstotliwości), dodaj regułę do `backend/ala/rules/builtin/<domena>.yaml` ([RULES.md](RULES.md)), linię wyzwalającą do fixture'a (np. `logcat/threadtime_aaos.txt`) i oczekiwany `rule_id` do `tests/test_domains.py`; odśwież pliki golden. Własny analizator w Pythonie jest potrzebny, gdy trzeba składać wieloliniowe struktury (stos wywołań), czytać dumpsys / tombstone'y / ślady ANR albo liczyć coś, czego reguły nie wyrażą (jak SELinux: suma uprawnień i propozycja polityki).
+
 
 1. **Plik** `backend/ala/analyzers/<nazwa>.py` z klasą dziedziczącą po `BaseAnalyzer`:
 

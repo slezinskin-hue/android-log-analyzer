@@ -138,7 +138,7 @@ Analiza jest **jednoprzebiegowa i strumieniowa**: plik logcata nie jest wczytywa
 | `ala.trends` | `backend/ala/trends.py` | Serie czasowe pamięci i CPU z kolejnych zrzutów meminfo/cpuinfo (wykresy w *Overview*). |
 | `ala.timefmt` | `backend/ala/timefmt.py` | Arytmetyka dat bez stref czasowych (`wall_to_ns`), formatowanie czasu i czasu trwania. |
 | `ala.workspace` | `backend/ala/workspace.py` | Katalog danych (`ALA_HOME` lub `~/.ala`) i tworzenie folderów sesji. |
-| `ala.rules` | `backend/ala/rules/__init__.py` | Pusty pakiet; silnik reguł YAML jest *planowany* (faza 5, [PLAN.md §5.5](PLAN.md#55-silnik-reguł-rozszerzalność-bez-kodu)). |
+| `ala.rules` | `backend/ala/rules/spec.py`, `engine.py`, `builtin/*.yaml` | Silnik reguł YAML: wczytywanie i walidacja (`load_rules`: wbudowane, `ALA_RULES`, `--rules`), `RuleAnalyzer` wykonujący wszystkie reguły w jednym przebiegu, wbudowane reguły domenowe. Format: [RULES.md](RULES.md). |
 
 ## 4. Model danych (`ala/model`)
 
@@ -152,7 +152,7 @@ Wszystkie typy to `dataclass` (`slots=True`), współdzielone przez parsery, ana
 | `Severity` (`IntEnum`) | `INFO=0`, `LOW=1`, `MEDIUM=2`, `HIGH=3`, `CRITICAL=4` | Porównywalne (`severity >= Severity.HIGH`); `Severity.parse("high")`. |
 | `SourceKind` (`StrEnum`) | `logcat`, `dumpsys`, `bugreport`, `kernel`, `tombstone`, `anr_traces`, `props` | `props` istnieje w modelu, ale detekcja nie zwraca go dla osobnych plików (getprop jest czytany tylko z bugreportu i w trybie na żywo). |
 | `LogBuffer` (`StrEnum`) | `main`, `system`, `crash`, `events`, `radio`, `kernel`, `security`, `stats`, `unknown` | Ustawiany z linii `--------- beginning of <buffer>`; wpisy z `dmesg` mają `kernel`. |
-| `Category` (`StrEnum`) | `crash`, `native_crash`, `anr`, `system`, `boot`, `process`, `memory`, `performance`, `binder`, `strict_mode`, `logging`, `bluetooth`, `audio`, `car`, `power`, `thermal`, `network`, `selinux`, `package`, `input_display`, `other` | Obecne reguły używają: `crash`, `native_crash`, `anr`, `system`, `boot`, `process`, `memory`, `performance`, `logging`, `thermal`. Pozostałe są przygotowane pod moduły domenowe (*planowane*, faza 5). |
+| `Category` (`StrEnum`) | `crash`, `native_crash`, `anr`, `system`, `boot`, `process`, `memory`, `performance`, `binder`, `strict_mode`, `logging`, `bluetooth`, `audio`, `car`, `power`, `thermal`, `network`, `selinux`, `package`, `input_display`, `other` | Wbudowane analizatory i reguły YAML używają wszystkich kategorii; `other` jest przeznaczona dla własnych reguł bez lepiej pasującej kategorii. |
 
 ### 4.2 Wpisy (`backend/ala/model/entries.py`)
 
@@ -269,6 +269,8 @@ Wbudowane analizatory (`default_analyzers()` w `backend/ala/analyzers/__init__.p
 | `LoggingAnalyzer` | `logd.py` | `chatty` | `logging.dropped`, `logging.chatty`, `logging.storm` |
 | `DumpsysAnalyzer` | `dumpsys.py` | brak wpisów | `dumpsys.meminfo.low_free_ram`, `dumpsys.meminfo.growth`, `dumpsys.cpuinfo.high_cpu`, `dumpsys.cpuinfo.iowait`, `dumpsys.gfxinfo.jank` |
 | `KernelAnalyzer` | `kernel.py` | `kernel`, `init` | `kernel.*`, `init.service_crash` |
+| `SelinuxAnalyzer` | `selinux.py` | `None` (każdy wpis; szybki test `"avc:" in message`) | `selinux.denial`, `selinux.policy_proposal` |
+| `RuleAnalyzer` | `ala/rules/engine.py` | suma dokładnych tagów reguł, albo `None`, gdy któraś reguła ma wzorzec tagu lub nie ma tagu | reguły YAML (wbudowane + `ALA_RULES` + `--rules`) |
 
 ## 7. Raporty, API i UI
 
@@ -388,9 +390,9 @@ CLI `ala analyze` nie tworzy folderu sesji (baza w pamięci, chyba że podano `-
 
 ## 10. Różnice względem planu
 
-Poniższe elementy z [PLAN.md](PLAN.md) **nie są jeszcze zaimplementowane** (stan kodu w gałęzi `feature/phase-4`):
+Poniższe elementy z [PLAN.md](PLAN.md) **nie są jeszcze zaimplementowane** (stan kodu w gałęzi `feature/phase-5`):
 
-- silnik reguł YAML i katalog `rules/` (faza 5), moduły domenowe (Bluetooth, audio, Car/VHAL, zasilanie, SELinux, Wi-Fi),
+- analiza zrzutów dumpsys usług domenowych (`bluetooth_manager`, `audio`, `car_service`, `thermalservice` …) – reguły YAML widzą tylko logcat i dmesg (faza 5 zrealizowana częściowo),
 - health score, porównanie dwóch logów (`ala compare`), JUnit XML, Markdown, eksport do Jiry, anonimizacja (`ala anonymize`), biblioteka Robot Framework (faza 6),
 - WebSocket z postępem (postęp jest odpytywany przez REST), archiwa `.7z` i `.tar.gz`, format logcata `raw`,
 - pakowanie do `.exe`, podsumowanie AI (faza 7).

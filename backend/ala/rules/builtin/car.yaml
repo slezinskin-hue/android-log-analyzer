@@ -1,0 +1,98 @@
+# Android Automotive (AAOS): car power management, VHAL, CarService, users, EVS.
+
+- id: car.power.state
+  category: car
+  severity: info
+  title: "Car power state: {state}"
+  finding: false
+  timeline: power
+  match:
+    tag: [CarPowerManagementService, CAR.POWER]
+    message: '(?:setCurrentState|onApPowerStateChange|[Ss]tate changed?(?: to)?|new state)\b.*?\b(?P<state>WAIT_FOR_VHAL|SHUTDOWN_PREPARE|SHUTDOWN_CANCELLED|SHUTDOWN_ENTER|SUSPEND_ENTER|SUSPEND_EXIT|HIBERNATION_ENTER|HIBERNATION_EXIT|ON)\b'
+
+- id: car.power.shutdown_stuck
+  type: sequence
+  category: car
+  severity: high
+  title: "Car power: SHUTDOWN_PREPARE did not finish"
+  timeline: power
+  steps:
+    - tag: [CarPowerManagementService, CAR.POWER]
+      message: '\bSHUTDOWN_PREPARE\b'
+    - tag: [CarPowerManagementService, CAR.POWER]
+      message: '\b(?:SHUTDOWN_ENTER|SUSPEND_ENTER|HIBERNATION_ENTER|SHUTDOWN_CANCELLED|WAIT_FOR_VHAL)\b|setCurrentState.*\bON\b'
+      within: 15m
+      expect: absent
+  hint: >-
+    The head unit entered SHUTDOWN_PREPARE but did not reach shutdown, suspend or ON again in
+    15 min (or restarted instead). Look for power policy listeners or garage-mode jobs that
+    did not complete, and for VHAL not acknowledging the state.
+
+- id: car.power.no_resume
+  type: sequence
+  category: car
+  severity: high
+  title: "Car power: device restarted instead of resuming from suspend"
+  timeline: power
+  steps:
+    - tag: [CarPowerManagementService, CAR.POWER]
+      message: '\bSUSPEND_ENTER\b'
+    - tag: [CarPowerManagementService, CAR.POWER]
+      message: '\bSUSPEND_EXIT\b'
+      within: 24h
+      expect: absent
+  hint: >-
+    After SUSPEND_ENTER the log continues with a new boot and no SUSPEND_EXIT: suspend-to-RAM
+    failed or the system was reset while suspended. Check kernel suspend messages and the
+    vehicle power supply.
+
+- id: car.service_restart
+  category: car
+  severity: high
+  title: "CarService died or was restarted"
+  timeline: car
+  match:
+    tag: [CarServiceHelper, CarServiceHelperService, ICarImpl, CAR.SERVICE]
+    message: '(?i)car ?service (?:has )?(?:died|crashed|disconnected)|binderDied|restart(?:ing)? car ?service'
+  hint: >-
+    The car service (com.android.car) went away; car apps lose their connection. Look for a
+    crash of com.android.car or a VHAL problem just before.
+
+- id: car.vhal.error
+  category: car
+  severity: medium
+  title: "Vehicle HAL property error"
+  group_by: [prop]
+  match:
+    tag: [CarPropertyService, CAR.PROPERTY, VehicleHal, VehicleStub, "VehicleHal*",
+          "android.hardware.automotive.vehicle*", "DefaultVehicleHal*", "AidlVehicleHal*", "HidlVehicleHal*"]
+    level: ">=W"
+    message: '(?i)(?=.*(?:fail|error|timeout|timed out|not.available|try.again))(?:.*?\bprop(?:erty)?(?:\s*id)?\s*[=:]?\s*(?P<prop>0x[0-9a-f]+|[0-9]{6,}))?'
+  description: "Property: {prop}."
+  hint: >-
+    Getting or setting a vehicle property failed. Decode the property id (VehicleProperty),
+    then check the VHAL implementation and the vehicle network behind it.
+
+- id: car.user_switch_failed
+  category: car
+  severity: high
+  title: "User switch failed"
+  timeline: car
+  match:
+    tag: [CarUserService, CAR.USER, UserHalService, CarUserManager]
+    message: '(?i)(?:switch(?:ing)?\s*user|userSwitch|switchUser).*(?:fail|timeout|timed out|error|INVALID)'
+  hint: >-
+    A user switch did not complete. Check the user HAL response and what the new user's apps
+    did during the switch.
+
+- id: car.evs_error
+  category: car
+  severity: high
+  title: "EVS / rear-view camera error ({tag})"
+  group_by: [tag]
+  match:
+    tag: [CarEvsService, EvsApp, EvsEnumerator, "EvsManager*", "evsmanager*", "android.hardware.automotive.evs*"]
+    level: ">=E"
+  hint: >-
+    The Extended View System (rear-view camera) reported an error. Check the camera stream
+    and the EVS HAL; this can be safety relevant.

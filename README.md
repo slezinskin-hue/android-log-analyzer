@@ -2,11 +2,35 @@
 
 Narzędzie do kompleksowej analizy logów z urządzeń z Androidem. Wczytujesz **logcat**, **dumpsys** albo **bugreport**, a program sam rozpoznaje format, parsuje dane i pokazuje, co poszło nie tak: crashe, ANR-y, restarty, problemy z pamięcią, wydajnością, Bluetooth, audio, zasilaniem i inne.
 
-> **Status:** faza 1. Analiza logcata działa z linii poleceń i daje raport HTML/JSON. Interfejs webowy, dumpsys i bugreport pojawią się w kolejnych fazach. Pełny plan: [docs/PLAN.md](docs/PLAN.md).
+> **Status:** faza 2. Analiza logcata z pliku albo na żywo z podłączonego urządzenia (adb), w przeglądarce i z linii poleceń. Parsowanie dumpsys i bugreportu pojawi się w kolejnych fazach. Pełny plan: [docs/PLAN.md](docs/PLAN.md).
 >
 > Uruchomienie środowiska deweloperskiego: [CONTRIBUTING.md](CONTRIBUTING.md#środowisko).
 
-## Co już działa (faza 1)
+## Interfejs w przeglądarce
+
+```powershell
+cd frontend; npm ci; npm run build; cd ..        # raz, po każdej zmianie frontendu
+python -m ala serve                               # http://127.0.0.1:8000
+```
+
+- **Otwórz plik:** przeciągnij logcat (także `.zip`, `.gz`, kilka plików naraz) i dostajesz przegląd, listę problemów z liniami logu oraz przeglądarkę logów.
+- **Urządzenie na żywo:** wybierz urządzenie z listy `adb devices` (albo połącz się po Wi-Fi podając IP), ustaw zrzuty dumpsys i interwał, kliknij *Start live analysis*. Problemy pojawiają się chwilę po wystąpieniu, log przewija się na bieżąco, zrzuty dumpsys są w osobnej zakładce.
+- **Przeglądarka logów:** płynna przy milionach linii, filtr po poziomie i język zapytań, np. `level:E tag:Bt* -tag:chatty "timeout" proc:com.example.* /fail(ed|ure)/`. *Show in log* przy problemie przenosi do jego linii.
+- **Tylko odczyt:** narzędzie wykonuje wyłącznie `logcat` (bez `-c`), `dumpsys`, `getprop`. Lista dozwolonych poleceń jest w kodzie i w testach, więc bezpiecznie działa na współdzielonym stanowisku.
+- Sesje (nagrany `logcat.txt`, zrzuty `dumpsys/`, `getprop.txt`, baza DuckDB) zapisują się w `%USERPROFILE%\.ala\sessions` (zmienna `ALA_HOME` zmienia katalog) i można je otworzyć ponownie po restarcie.
+
+## Tryb na żywo z linii poleceń
+
+```powershell
+python -m ala devices                                  # urządzenia widoczne dla adb
+python -m ala devices --connect 192.168.1.20           # adb connect (Wi-Fi), potem lista
+python -m ala live --serial <serial>                   # problemy na bieżąco, Ctrl+C kończy
+python -m ala live -s <serial> --dumpsys meminfo,cpuinfo,car_service --interval 120
+```
+
+Po zakończeniu w katalogu sesji powstaje `report.html`. Własną ścieżkę do adb ustawia zmienna `ALA_ADB`.
+
+## Analiza plików z linii poleceń (faza 1)
 
 ```powershell
 python -m ala analyze logcat.txt                       # lista problemów w konsoli

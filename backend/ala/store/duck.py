@@ -113,68 +113,116 @@ class Store:
         )
 
     # -- queries -----------------------------------------------------------------------
+    # Reads go through a fresh cursor so they can run on API threads while a live session
+    # keeps writing through ``self.con``.
+
+    def _rows(self, sql: str, params: list[Any] | None = None) -> list[tuple[Any, ...]]:
+        cur = self.con.cursor()
+        try:
+            return cur.execute(sql, params or []).fetchall()
+        finally:
+            cur.close()
 
     def count(self) -> int:
-        return self._scalar("SELECT count(*) FROM log")
+        return int(self._rows("SELECT count(*) FROM log")[0][0])
 
     def level_counts(self) -> dict[Level, int]:
-        rows = self.con.execute("SELECT level, count(*) FROM log GROUP BY level").fetchall()
+        rows = self._rows("SELECT level, count(*) FROM log GROUP BY level")
         return {Level(lvl): n for lvl, n in sorted(rows)}
 
     def top_tags(self, limit: int = 15, min_level: Level | None = None) -> list[tuple[str, int]]:
         where = "WHERE level >= ?" if min_level is not None else ""
         params: list[Any] = [int(min_level)] if min_level is not None else []
-        rows = self.con.execute(
+        rows = self._rows(
             f"SELECT tag, count(*) AS n FROM log {where} GROUP BY tag ORDER BY n DESC, tag LIMIT ?",
             [*params, limit],
-        ).fetchall()
+        )
         return [(tag, n) for tag, n in rows]
 
     def top_processes(self, limit: int = 15) -> list[tuple[str, int]]:
-        rows = self.con.execute(
+        rows = self._rows(
             """
             SELECT coalesce(process, 'pid ' || pid::VARCHAR, '?') AS p, count(*) AS n
             FROM log GROUP BY p ORDER BY n DESC, p LIMIT ?
             """,
             [limit],
-        ).fetchall()
+        )
         return [(p, n) for p, n in rows]
 
     def per_minute(self) -> list[MinuteBucket]:
-        rows = self.con.execute(
+        rows = self._rows(
             """
             SELECT ts_ns // 60000000000 AS minute, count(*),
                    count(*) FILTER (WHERE level >= ?)
             FROM log WHERE ts_ns IS NOT NULL GROUP BY minute ORDER BY minute
             """,
             [int(Level.ERROR)],
-        ).fetchall()
+        )
         return [MinuteBucket(m, t, e) for m, t, e in rows]
 
     def top_tags_between(self, start_ns: int, end_ns: int, limit: int = 3) -> list[tuple[str, int]]:
-        rows = self.con.execute(
+        rows = self._rows(
             """
             SELECT tag, count(*) AS n FROM log WHERE ts_ns >= ? AND ts_ns < ?
             GROUP BY tag ORDER BY n DESC, tag LIMIT ?
             """,
             [start_ns, end_ns, limit],
-        ).fetchall()
+        )
         return [(tag, n) for tag, n in rows]
 
     def lines(self, source_file: str, start: int, end: int, limit: int = 200) -> list[StoredLine]:
-        rows = self.con.execute(
+        rows = self._rows(
             """
             SELECT line_no, ts_raw, pid, tid, level, tag, message FROM log
             WHERE source_file = ? AND line_no BETWEEN ? AND ?
             ORDER BY line_no LIMIT ?
             """,
             [source_file, start, end, limit],
-        ).fetchall()
+        )
         return [StoredLine(r[0], r[1], r[2], r[3], Level(r[4]), r[5], r[6]) for r in rows]
 
-    def _scalar(self, sql: str) -> int:
-        rows = self.con.execute(sql).fetchall()  # fetchall: leaves no pending result behind
-        return int(rows[0][0]) if rows else 0
+    # -- filtered log access (``where`` comes from ``ala.query.compile_query``) -----------
+
+    def query_logs(
+        self, where: str, params: list[Any], offset: int, limit: int
+    ) -> list[dict[str, Any]]:
+        rows = self._rows(
+            f"SELECT {', '.join(LOG_COLUMNS)} FROM log WHERE {where} ORDER BY id LIMIT ? OFFSET ?",
+            [*params, limit, offset],
+        )
+        return [dict(zip(LOG_COLUMNS, r, strict=True)) for r in rows]
+
+    def count_logs(self, where: str, params: list[Any]) -> int:
+        return int(self._rows(f"SELECT count(*) FROM log WHERE {where}", params)[0][0])
+
+    def locate(self, where: str, params: list[Any], source_file: str, line_no: int) -> int | None:
+        """Position (in the filtered, id-ordered list) of the first row at or after a line."""
+        found = self._rows(
+            "SELECT min(id) FROM log WHERE source_file = ? AND line_no >= ?",
+            [source_file, line_no],
+        )
+        target = found[0][0] if found else None
+        if target is None:
+            return None
+        return self.count_logs(f"({where}) AND id < ?", [*params, target])
+
+
+LOG_COLUMNS = (
+    "id",
+    "line_no",
+    "ts_raw",
+    "ts_ns",
+    "boot_id",
+    "buffer",
+    "level",
+    "pid",
+    "tid",
+    "uid",
+    "process",
+    "tag",
+    "message",
+    "source_file",
+)
 
 
 class LogWriter:

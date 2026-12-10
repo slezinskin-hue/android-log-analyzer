@@ -175,7 +175,7 @@ class NativeCrashAnalyzer(BaseAnalyzer):
         finding = Finding(
             rule_id=self.id,
             category=Category.NATIVE_CRASH,
-            severity=Severity.CRITICAL if is_critical_process(name) else Severity.HIGH,
+            severity=(Severity.CRITICAL if is_critical_process(name, dump.pid) else Severity.HIGH),
             title=title,
             signature=signature,
             description="\n".join(lines),

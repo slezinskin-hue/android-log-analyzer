@@ -24,7 +24,7 @@ python -m venv .venv
 .venv\Scripts\Activate.ps1        # Linux/macOS: source .venv/bin/activate
 pip install -e ".[dev]"
 ruff check . ; ruff format --check . ; mypy ala ; pytest
-python -m ala serve --reload      # API na http://127.0.0.1:8000
+python -m ala serve --reload      # API (i zbudowany UI) na http://127.0.0.1:8000
 ```
 
 Narzędzie uruchamiaj przez `python -m ala`. Plik `ala.exe` w `.venv\Scripts` to automatycznie wygenerowany przez pip launcher; niektóre antywirusy (np. Norton) błędnie oznaczają go jako podejrzany.
@@ -33,9 +33,13 @@ Narzędzie uruchamiaj przez `python -m ala`. Plik `ala.exe` w `.venv\Scripts` to
 
 ```powershell
 npm ci
-npm run dev                       # UI na http://localhost:5173 (proxy /api → backend)
+npm run dev                       # UI na http://localhost:5173 z hot reload (proxy /api → backend)
 npm run lint ; npm run typecheck ; npm test ; npm run build
 ```
+
+Zmienne środowiskowe: `ALA_HOME` (katalog sesji, domyślnie `~/.ala`), `ALA_ADB` (ścieżka do adb), `ALA_UI_DIR` (zbudowany frontend; domyślnie `frontend/dist`).
+
+Tryb na żywo bez urządzenia: testy używają udawanego adb (`backend/tests/fakes.py`). Do ręcznych prób można wskazać przez `ALA_ADB` własny skrypt, który odpowiada jak adb.
 
 ## Nowe reguły analizy
 

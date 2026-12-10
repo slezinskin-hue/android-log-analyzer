@@ -27,6 +27,7 @@ class DeviceInfo:
     manufacturer: str | None = None
     model: str | None = None
     kernel_version: str | None = None
+    timezone: str | None = None
 
 
 @dataclass(slots=True)

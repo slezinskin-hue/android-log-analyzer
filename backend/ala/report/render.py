@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 from datetime import datetime
 from pathlib import Path
@@ -10,26 +11,32 @@ from typing import Any
 from jinja2 import Environment, PackageLoader, select_autoescape
 
 from ala.engine import AnalysisResult
-from ala.report.data import report_data
-from ala.store import MinuteBucket
+from ala.report.data import add_lines, report_data
+from ala.store import MinuteBucket, Store
 
 CHART_W, CHART_H = 900, 160
 
 
 def to_json(result: AnalysisResult) -> str:
-    return json.dumps(report_data(result, with_lines=True), ensure_ascii=False, indent=2)
+    data = report_data(result.session, result.store, with_lines=True)
+    return json.dumps(data, ensure_ascii=False, indent=2)
 
 
 def to_html(result: AnalysisResult) -> str:
+    return render_html(report_data(result.session, result.store), result.store)
+
+
+def render_html(data: dict[str, Any], store: Store) -> str:
+    """Render report data (as from ``report_data``) to HTML, adding evidence lines and chart."""
     env = Environment(
         loader=PackageLoader("ala.report", "templates"),
         autoescape=select_autoescape(["html", "j2"]),
         trim_blocks=True,
         lstrip_blocks=True,
     )
-    data = report_data(result, with_lines=True)
+    data = add_lines(copy.deepcopy(data), store)
     data["generated_at"] = datetime.now().strftime("%Y-%m-%d %H:%M")
-    data["chart"] = rate_chart(result.store.per_minute())
+    data["chart"] = rate_chart(store.per_minute())
     return env.get_template("report.html.j2").render(**data)
 
 

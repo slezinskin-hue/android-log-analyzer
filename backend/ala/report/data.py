@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import Any
 
 from ala import __version__
-from ala.engine import AnalysisResult
 from ala.model import Finding, Level, Session
 from ala.store import Store
 from ala.timefmt import format_duration, format_ts
@@ -37,40 +36,43 @@ def finding_data(f: Finding, session: Session) -> dict[str, Any]:
     }
 
 
-def evidence_lines(f: Finding, store: Store, limit: int = EVIDENCE_LINES) -> list[str]:
+def evidence_lines(
+    evidence: list[dict[str, Any]], store: Store, limit: int = EVIDENCE_LINES
+) -> list[str]:
     """The log lines behind a finding, with ``…`` between non-adjacent ranges."""
     out: list[str] = []
-    for ev in f.evidence:
+    for ev in evidence:
         if len(out) >= limit:
             break
         if out:
             out.append("…")
-        rows = store.lines(ev.source_file, ev.start_line, ev.end_line, limit - len(out))
+        rows = store.lines(ev["source_file"], ev["start_line"], ev["end_line"], limit - len(out))
         out.extend(f"{r.line_no:>7}  {r.render()}" for r in rows)
     return out
 
 
-def report_data(result: AnalysisResult, *, with_lines: bool = False) -> dict[str, Any]:
-    session, store = result.session, result.store
+def add_lines(data: dict[str, Any], store: Store) -> dict[str, Any]:
+    """Attach evidence lines to every finding of a report (in place, returns ``data``)."""
+    for item in data["findings"]:
+        item["lines"] = evidence_lines(item["evidence"], store)
+    return data
+
+
+def report_data(session: Session, store: Store, *, with_lines: bool = False) -> dict[str, Any]:
     clock = session.clock
     severities: dict[str, int] = {}
     for f in session.findings:
         key = f.severity.name.lower()
         severities[key] = severities.get(key, 0) + 1
 
-    findings = []
-    for f in session.findings:
-        item = finding_data(f, session)
-        if with_lines:
-            item["lines"] = evidence_lines(f, store)
-        findings.append(item)
+    findings = [finding_data(f, session) for f in session.findings]
 
     duration = (
         session.end_ts_ns - session.start_ts_ns
         if session.start_ts_ns is not None and session.end_ts_ns is not None
         else None
     )
-    return {
+    data: dict[str, Any] = {
         "tool": {"name": "android-log-analyzer", "version": __version__},
         "session": {
             "id": session.id,
@@ -82,6 +84,11 @@ def report_data(result: AnalysisResult, *, with_lines: bool = False) -> dict[str
             "boots": session.boot_count,
             "device": {
                 "build_fingerprint": session.device.build_fingerprint,
+                "manufacturer": session.device.manufacturer,
+                "model": session.device.model,
+                "android_version": session.device.android_version,
+                "sdk_int": session.device.sdk_int,
+                "timezone": session.device.timezone,
             },
         },
         "inputs": [
@@ -133,3 +140,4 @@ def report_data(result: AnalysisResult, *, with_lines: bool = False) -> dict[str
             for ev in session.timeline
         ],
     }
+    return add_lines(data, store) if with_lines else data

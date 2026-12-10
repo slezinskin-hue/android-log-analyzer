@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
-import { fetchHealth } from "./api";
+import { api } from "./api";
+import { Home } from "./components/Home";
+import { SessionView } from "./components/SessionView";
+import { useRoute } from "./route";
 
 type BackendState =
   | { kind: "checking" }
@@ -7,11 +10,13 @@ type BackendState =
   | { kind: "offline" };
 
 export function App() {
+  const route = useRoute();
   const [backend, setBackend] = useState<BackendState>({ kind: "checking" });
 
   useEffect(() => {
     const ctrl = new AbortController();
-    fetchHealth(ctrl.signal)
+    api
+      .health(ctrl.signal)
       .then((h) => setBackend({ kind: "online", version: h.version }))
       .catch(() => {
         if (!ctrl.signal.aborted) setBackend({ kind: "offline" });
@@ -22,13 +27,20 @@ export function App() {
   return (
     <div className="app">
       <header className="app-header">
-        <h1>Android Log Analyzer</h1>
+        <a className="brand" href="#/">
+          Android Log Analyzer
+        </a>
         <BackendBadge state={backend} />
       </header>
-      <main className="dropzone" aria-label="Load files">
-        <p className="dropzone-title">Drop a logcat, dumpsys or bugreport file here</p>
-        <p className="dropzone-note">Loading and analyzing files will arrive in upcoming phases.</p>
-      </main>
+      {backend.kind === "offline" ? (
+        <div className="notice error">
+          The backend is not running. Start it with <code>python -m ala serve</code>.
+        </div>
+      ) : route.page === "session" ? (
+        <SessionView key={route.id} id={route.id} tab={route.tab} />
+      ) : (
+        <Home />
+      )}
     </div>
   );
 }

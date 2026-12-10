@@ -1,0 +1,33 @@
+import { useEffect, useState } from "react";
+
+export type Tab = "overview" | "findings" | "log" | "dumpsys";
+export const TABS: Tab[] = ["overview", "findings", "log", "dumpsys"];
+
+export type Route = { page: "home" } | { page: "session"; id: string; tab: Tab };
+
+export function parseHash(hash: string): Route {
+  const parts = hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+  if (parts[0] === "session" && parts[1]) {
+    const tab = (TABS as string[]).includes(parts[2] ?? "") ? (parts[2] as Tab) : "overview";
+    return { page: "session", id: decodeURIComponent(parts[1]), tab };
+  }
+  return { page: "home" };
+}
+
+export function sessionHref(id: string, tab: Tab = "overview"): string {
+  return `#/session/${encodeURIComponent(id)}/${tab}`;
+}
+
+export function navigate(href: string): void {
+  window.location.hash = href;
+}
+
+export function useRoute(): Route {
+  const [route, setRoute] = useState(() => parseHash(window.location.hash));
+  useEffect(() => {
+    const onChange = () => setRoute(parseHash(window.location.hash));
+    window.addEventListener("hashchange", onChange);
+    return () => window.removeEventListener("hashchange", onChange);
+  }, []);
+  return route;
+}

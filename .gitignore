@@ -1,0 +1,61 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.python-version
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+*.spec.bak
+
+# ---- Node / frontend ----
+node_modules/
+frontend/dist/
+.vite/
+*.tsbuildinfo
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+playwright-report/
+test-results/
+
+# ---- Dane analizy (sesje, bazy DuckDB, raporty) ----
+.ala/
+sessions/
+*.duckdb
+*.duckdb.wal
+reports/
+out/
+
+# ---- Logi z urządzeń: NIE commitować surowych logów (dane osobowe!) ----
+# Zanonimizowane pliki testowe trzymamy tylko w backend/tests/fixtures/
+*.log
+logcat*.txt
+dumpsys*.txt
+bugreport*.zip
+bugreport*.txt
+!backend/tests/fixtures/**
+
+# ---- IDE / system ----
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- Sekrety i lokalne ustawienia ----
+.env
+.env.*
+!.env.example
+.claude/settings.local.json

@@ -1,0 +1,20 @@
+# Normalizacja końców linii w repozytorium (LF), checkout zależny od systemu
+* text=auto eol=lf
+
+# Skrypty Windows muszą mieć CRLF
+*.ps1  text eol=crlf
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+
+# Pliki testowe z logami: zachować bajt w bajt (parsery testują m.in. CRLF, ANSI, kodowania)
+backend/tests/fixtures/** -text -diff linguist-vendored
+backend/tests/golden/**   linguist-generated
+
+# Binaria
+*.png  binary
+*.jpg  binary
+*.ico  binary
+*.zip  binary
+*.gz   binary
+*.7z   binary
+*.duckdb binary

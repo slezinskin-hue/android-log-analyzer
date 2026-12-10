@@ -1,0 +1,55 @@
+name: Błąd
+description: Narzędzie źle sparsowało log, pominęło problem lub zgłosiło fałszywy alarm
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ⚠️ **Nie wklejaj surowych logów.** Logi zawierają dane osobowe (MAC, numery telefonów, kontakty, VIN). Wklej tylko niezbędny, zanonimizowany fragment.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Obszar
+      options:
+        - Parser logcat
+        - Parser dumpsys
+        - Bugreport / dmesg / tombstone / ANR
+        - Analizator / reguła
+        - UI
+        - CLI / raport
+        - Inne
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Rodzaj problemu
+      options:
+        - Błąd parsowania / zły format
+        - Pominięty problem (false negative)
+        - Fałszywy alarm (false positive)
+        - Crash / wyjątek narzędzia
+        - Wydajność
+        - Inne
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Co się stało, a czego oczekiwano?
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: Zanonimizowany fragment logu
+      render: text
+  - type: input
+    id: source
+    attributes:
+      label: Źródło logu
+      placeholder: np. Android 14, AAOS, logcat -v threadtime -b all
+  - type: input
+    id: version
+    attributes:
+      label: Wersja narzędzia (ala --version)

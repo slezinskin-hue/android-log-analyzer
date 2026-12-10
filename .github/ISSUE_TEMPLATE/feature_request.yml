@@ -1,0 +1,32 @@
+name: Propozycja funkcji / nowej analizy
+description: Nowa reguła, analizator, parser usługi dumpsys albo funkcja UI
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: type
+    attributes:
+      label: Typ
+      options:
+        - Nowa reguła / wzorzec w logach
+        - Nowy analizator (moduł domenowy)
+        - Parser usługi dumpsys
+        - Funkcja UI
+        - CLI / raport / integracja CI
+        - Inne
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Jaki problem ma wykrywać / rozwiązywać?
+    validations:
+      required: true
+  - type: textarea
+    id: pattern
+    attributes:
+      label: Przykładowe linie logu (zanonimizowane), tagi, wzorce
+      render: text
+  - type: textarea
+    id: hint
+    attributes:
+      label: Prawdopodobna przyczyna / co powinna podpowiadać wskazówka

@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import os
 from datetime import datetime
 from pathlib import Path
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 import typer
 from rich.console import Console
@@ -13,6 +14,9 @@ from rich.table import Table
 from ala import __version__
 from ala.live.session import DEFAULT_DUMPSYS as DEFAULT_DUMPSYS_SERVICES
 from ala.model import Finding, InputFile, Severity, SourceKind
+
+if TYPE_CHECKING:
+    from ala.rules import Rule
 
 app = typer.Typer(
     name="ala",
@@ -33,6 +37,14 @@ SEVERITY_STYLE = {
 EXIT_FINDINGS = 1
 EXIT_NO_INPUT = 2
 
+RulesOption = Annotated[
+    list[Path] | None,
+    typer.Option(
+        "--rules",
+        help="Extra YAML rule file or folder (repeatable). Also read from ALA_RULES.",
+    ),
+]
+
 
 def _version_callback(value: bool) -> None:
     if value:
@@ -50,6 +62,21 @@ def main(
     ] = False,
 ) -> None:
     """Android Log Analyzer."""
+
+
+def _use_rules(paths: list[Path] | None) -> list[Rule]:
+    """Add ``--rules`` to ``ALA_RULES`` (so the web server sees them too) and load all rules."""
+    from ala.rules import ENV_RULES, RuleError, load_rules
+
+    if paths:
+        existing = os.environ.get(ENV_RULES, "")
+        os.environ[ENV_RULES] = os.pathsep.join(
+            [*([existing] if existing else []), *(str(p.resolve()) for p in paths)]
+        )
+    try:
+        return load_rules()
+    except RuleError as exc:
+        raise typer.BadParameter(str(exc), param_hint="--rules/ALA_RULES") from None
 
 
 def _parse_severity(value: str | None) -> Severity | None:
@@ -86,8 +113,10 @@ def analyze(
         ),
     ] = None,
     limit: Annotated[int, typer.Option(help="Findings to list in the console.")] = 25,
+    rules: RulesOption = None,
 ) -> None:
     """Analyze log files and print the problems found."""
+    from ala.analyzers import default_analyzers
     from ala.engine import analyze as run_analysis
     from ala.report import write_report
 
@@ -104,11 +133,13 @@ def analyze(
             f"{db} already exists; choose a new file so old data is not mixed in",
             param_hint="--db",
         )
+    rule_set = _use_rules(rules)
     with console.status("Analyzing…") as status:
         result = run_analysis(
             paths,
             year=year,
             db_path=db,
+            analyzers=default_analyzers(rule_set),
             progress=lambda name, n: status.update(f"Analyzing {name}: {n:,} lines…"),
         )
     try:
@@ -229,12 +260,15 @@ def live(
     duration: Annotated[
         float | None, typer.Option(help="Stop after this many seconds (default: until Ctrl+C).")
     ] = None,
+    rules: RulesOption = None,
 ) -> None:
     """Analyze a connected device live (read-only); findings are printed as they appear."""
+    from ala.analyzers import default_analyzers
     from ala.live import Adb, AdbError, LiveOptions, LiveSession
     from ala.report import render_html
     from ala.workspace import new_session_dir
 
+    rule_set = _use_rules(rules)
     adb = Adb()
     try:
         if connect:
@@ -269,7 +303,15 @@ def live(
             f"{f.title}" + (f" [dim]({f.count}x)[/dim]" if f.count > 1 else "")
         )
 
-    session = LiveSession(adb, serial, folder, session_id, options, on_finding=show)
+    session = LiveSession(
+        adb,
+        serial,
+        folder,
+        session_id,
+        options,
+        analyzers=default_analyzers(rule_set),
+        on_finding=show,
+    )
     console.print(f"Live session [bold]{session_id}[/bold] on {serial}. Press Ctrl+C to stop.")
     console.print(f"Recording to {folder}")
     session.start()
@@ -311,6 +353,7 @@ def serve(
     open_browser: Annotated[
         bool, typer.Option("--open/--no-open", help="Open the web UI in the browser.")
     ] = True,
+    rules: RulesOption = None,
 ) -> None:
     """Start the local web UI / API server."""
     import threading
@@ -318,8 +361,96 @@ def serve(
 
     import uvicorn
 
+    rule_set = _use_rules(rules)
+    console.print(f"{len(rule_set)} YAML rules loaded.")
     if open_browser:
         url = f"http://{'127.0.0.1' if host in ('0.0.0.0', '::') else host}:{port}/"
         threading.Timer(1.5, webbrowser.open, [url]).start()
 
     uvicorn.run("ala.api.app:create_app", factory=True, host=host, port=port, reload=reload)
+
+
+rules_app = typer.Typer(
+    help="List and test YAML analysis rules (format: docs/RULES.md).", no_args_is_help=True
+)
+app.add_typer(rules_app, name="rules")
+
+
+@rules_app.command("list")
+def rules_list(rules: RulesOption = None) -> None:
+    """Show the active rules: built-in ones, then ALA_RULES and --rules (later ones win)."""
+    rule_set = _use_rules(rules)
+    table = Table(title=f"Rules ({len(rule_set)})", title_justify="left", show_edge=False)
+    for col in ("Id", "Type", "Category", "Severity", "Output", "Source"):
+        table.add_column(col, overflow="fold")
+    for r in rule_set:
+        style = SEVERITY_STYLE[r.severity]
+        parts = (["finding"] if r.finding else []) + (
+            [f"timeline:{r.timeline}"] if r.timeline else []
+        )
+        output = " + ".join(parts)
+        table.add_row(
+            r.id,
+            r.type,
+            r.category.value,
+            f"[{style}]{r.severity.name.lower()}[/{style}]",
+            output,
+            r.source,
+        )
+    console.print(table)
+
+
+@rules_app.command("test")
+def rules_test(
+    rule_file: Annotated[
+        Path, typer.Argument(exists=True, help="YAML rule file (or folder) to test.")
+    ],
+    paths: Annotated[
+        list[Path], typer.Argument(exists=True, help="Log files the rules should run on.")
+    ],
+    year: Annotated[
+        int | None, typer.Option(help="Year of the log, if timestamps have none.")
+    ] = None,
+    limit: Annotated[int, typer.Option(help="Findings to list in the console.")] = 50,
+) -> None:
+    """Run only the given rules on logs and show what each one found.
+
+    Exit code 1 if a rule found nothing, so the command can guard a rule in CI.
+    """
+    from ala.engine import analyze as run_analysis
+    from ala.rules import RuleAnalyzer, RuleError, load_rule_file
+    from ala.rules.spec import rule_files
+
+    try:
+        rule_set = [r for f in rule_files([rule_file]) for r in load_rule_file(f)]
+    except RuleError as exc:
+        err.print(f"[red]{exc}[/red]")
+        raise typer.Exit(EXIT_NO_INPUT) from None
+    if not rule_set:
+        err.print(f"[red]{rule_file}: no rules[/red]")
+        raise typer.Exit(EXIT_NO_INPUT)
+    console.print(f"{len(rule_set)} rule(s) are valid.")
+    result = run_analysis(paths, year=year, analyzers=[RuleAnalyzer(rule_set)])
+    try:
+        session = result.session
+        _print_inputs(session.inputs)
+        _print_findings(session.findings, limit)
+        events: dict[str, int] = {}
+        for ev in session.timeline:
+            events[ev.kind] = events.get(ev.kind, 0) + 1
+        table = Table(title="Per rule", title_justify="left", show_edge=False)
+        for col in ("Rule", "Findings", "Occurrences", "Timeline events"):
+            table.add_column(col, justify="left" if col == "Rule" else "right")
+        silent = []
+        for r in rule_set:
+            mine = [f for f in session.findings if f.rule_id == r.id]
+            n_events = events.get(r.id, 0)
+            if not mine and not n_events:
+                silent.append(r.id)
+            table.add_row(r.id, str(len(mine)), str(sum(f.count for f in mine)), str(n_events))
+        console.print(table)
+    finally:
+        result.close()
+    if silent:
+        err.print(f"[yellow]No result from: {', '.join(silent)}[/yellow]")
+        raise typer.Exit(EXIT_FINDINGS)

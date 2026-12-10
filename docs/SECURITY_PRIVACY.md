@@ -76,6 +76,10 @@ Na stanowisku z IVI `logcat -c` skasowałby logi potrzebne innym testom, `-G` zm
 - **Zapytania do logów** są kompilowane do SQL z parametrami (`backend/ala/query.py`); wartości z zapytania nie są wklejane do SQL (test `test_values_are_parameters_not_sql`).
 - **Planowane:** opcjonalne podsumowanie AI (faza 7) ma być domyślnie wyłączone i działać tylko na zanonimizowanych danych, za wyraźną zgodą ([PLAN.md §8](PLAN.md#8-prywatność-i-anonimizacja)). Obecny kod nie zawiera żadnej integracji z modelami językowymi.
 
+### Własne reguły YAML
+
+Reguły specyficzne dla firmy albo urządzenia (nazwy pakietów, tagi, znane błędy) nie trafiają do publicznego repozytorium: trzymaj je w osobnym, prywatnym katalogu i wskazuj przez `--rules` albo `ALA_RULES` ([RULES.md](RULES.md)). Reguły są tylko czytane (YAML przez `yaml.safe_load`, bez wykonywania kodu), a ich wyrażenia regularne działają lokalnie na Twoich logach. Uważaj na wyrażenia z zagnieżdżonymi kwantyfikatorami (np. `(a+)+`): na długiej linii mogą bardzo spowolnić analizę.
+
 ## 4. Strażnik prywatności fixtures
 
 Test `backend/tests/test_fixtures.py` sprawdza każdy plik w `backend/tests/fixtures/` (rekurencyjnie, oprócz `README.md`), czytany jako UTF-8:

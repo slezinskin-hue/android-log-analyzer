@@ -1,12 +1,13 @@
 # Analizatory i reguły
 
-Leksykon wszystkich reguł, które może zgłosić kod (`backend/ala/analyzers/`), oraz opis korelacji (`backend/ala/correlate/`). Teksty findingów (tytuły, opisy, podpowiedzi) są w aplikacji po angielsku; tutaj streszczone po polsku, z oryginalnymi fragmentami tam, gdzie to pomaga.
+Leksykon wszystkich reguł, które może zgłosić kod (`backend/ala/analyzers/`), wbudowanych reguł YAML (`backend/ala/rules/builtin/`) oraz opis korelacji (`backend/ala/correlate/`). Teksty findingów (tytuły, opisy, podpowiedzi) są w aplikacji po angielsku; tutaj streszczone po polsku, z oryginalnymi fragmentami tam, gdzie to pomaga.
 
 Spis treści:
 
 - [Wspólne zasady](#wspólne-zasady)
 - [Indeks reguł](#indeks-reguł)
-- Reguły: [`crash.java`](#crashjava) · [`crash.native`](#crashnative) · [`anr`](#anr) · [`anr.deadlock`](#anrdeadlock) · [`system.watchdog`, `system.framework_restart`](#systemwatchdog-systemframework_restart) · [`memory.lmk`](#memorylmk) · [`process.restart_loop`](#processrestart_loop) · [`process.service_restart`](#processservice_restart) · [`boot.reboot`, `boot.incomplete`, `clock.jump`](#bootreboot-bootincomplete-clockjump) · [`logging.*`](#loggingdropped-loggingchatty-loggingstorm) · [`dumpsys.*`](#dumpsys) · [`kernel.*`, `init.service_crash`](#kernel-initservice_crash)
+- Reguły: [`crash.java`](#crashjava) · [`crash.native`](#crashnative) · [`anr`](#anr) · [`anr.deadlock`](#anrdeadlock) · [`system.watchdog`, `system.framework_restart`](#systemwatchdog-systemframework_restart) · [`memory.lmk`](#memorylmk) · [`process.restart_loop`](#processrestart_loop) · [`process.service_restart`](#processservice_restart) · [`boot.reboot`, `boot.incomplete`, `clock.jump`](#bootreboot-bootincomplete-clockjump) · [`logging.*`](#loggingdropped-loggingchatty-loggingstorm) · [`dumpsys.*`](#dumpsys) · [`kernel.*`, `init.service_crash`](#kernel-initservice_crash) · [`selinux.*`](#selinux)
+- [Wbudowane reguły YAML](#wbudowane-reguły-yaml)
 - [Korelacja (`ala.correlate`)](#korelacja-alacorrelate)
 - [Oś czasu](#oś-czasu)
 
@@ -62,8 +63,10 @@ Spis treści:
 | `kernel.thermal` | `thermal` | `high` | `KernelAnalyzer` | jw. |
 | `kernel.storage` | `system` | `medium` | `KernelAnalyzer` | jw. |
 | `init.service_crash` | `process` | `medium` | `KernelAnalyzer` | logcat `init`, dmesg z prefiksem `init:` |
+| `selinux.denial` | `selinux` | `medium` / `low` | `SelinuxAnalyzer` (`selinux.py`) | `avc: denied` w logcacie (dowolny tag) i dmesg |
+| `selinux.policy_proposal` | `selinux` | `info` | `SelinuxAnalyzer` (`selinux.py`) | jw., gdy są co najmniej 2 różne odmowy |
 
-Moduł korelacji nie tworzy własnych reguł; dodaje tylko powiązania i kontekst ([niżej](#korelacja-alacorrelate)).
+Do tego dochodzi 33 [wbudowanych reguł YAML](#wbudowane-reguły-yaml) (Bluetooth, audio, Car/VHAL, zasilanie, termika, Wi-Fi, binder, wydajność UI, StrictMode, pakiety, wejście), wykonywanych przez `RuleAnalyzer`. Moduł korelacji nie tworzy własnych reguł; dodaje tylko powiązania i kontekst ([niżej](#korelacja-alacorrelate)).
 
 ---
 
@@ -282,6 +285,67 @@ Wspólne dla tych reguł:
 - **Oś czasu**: reguły z wagą ≥ `high` emitują zdarzenie na torze `system` (`kind = rule_id`), ale tylko gdy wpis ma czas. Zwykły `dmesg` nie ma czasu ściennego ([FORMATS.md §8](FORMATS.md#8-dmesg--kmsg)), więc findingi z niego nie trafiają na oś czasu.
 - `init.service_crash` działa też na linie `init` z logcata (np. `init: Service 'vendor.x' (pid 900) exited with status 1`).
 
+## `selinux.*`
+
+`SelinuxAnalyzer` (`backend/ala/analyzers/selinux.py`) ogląda każdy wpis (szybki test `"avc:" in message`), bo odmowy SELinux trafiają do logcata pod tagami `auditd`, `SELinux`, a także pod tagiem samego procesu (`type=1400 audit(...)`), oraz do dmesg.
+
+- **Wzorzec:** `avc: denied { <uprawnienia> } … scontext=… tcontext=… tclass=…`, opcjonalnie `permissive=0|1`. Linie `avc: granted` są pomijane.
+- **Grupowanie i sygnatura:** `<typ źródła>|<typ celu>|<klasa>`, gdzie typ to trzecia część kontekstu (`u:r:untrusted_app:s0:c512` → `untrusted_app`). Uprawnienia z kolejnych odmów są sumowane.
+- **Duplikaty:** ta sama odmowa z tym samym numerem seryjnym audytu (`audit(…:91)`) i tymi samymi kontekstami, klasą i uprawnieniami liczy się raz, choć bugreport ma ją w dmesg, pod `auditd` i pod tagiem aplikacji.
+- **Waga:** `medium`, gdy choć jedna odmowa była w trybie wymuszającym (`permissive=0` albo brak pola), `low`, gdy wszystkie tylko zalogowane (`permissive=1`).
+- **Tytuł:** `SELinux denied {open read} for hal_audio_default on sysfs:file`. Opis podaje tryb i do 5 przykładów pól `comm`, `name`, `path`, `interface`, `service`.
+- **Podpowiedź:** reguła w stylu `audit2allow`, np. `allow untrusted_app vendor_file:dir search;`, z ostrzeżeniem, że lepszy bywa węższy typ, makro albo poprawka w kodzie, i że trzeba sprawdzić reguły `neverallow`.
+- **`selinux.policy_proposal`** (`info`, sygnatura `all`): gdy jest co najmniej 2 różnych odmów, wszystkie proponowane reguły `allow` w jednej podpowiedzi, posortowane po domenie źródłowej – gotowe do przejrzenia jak wynik `audit2allow`.
+
+## Wbudowane reguły YAML
+
+Pliki `backend/ala/rules/builtin/*.yaml`, format opisany w [RULES.md](RULES.md). Wynik „oś” oznacza zdarzenia na torze osi czasu; reguły tylko z osią (`finding: false`) zapisują stany i nie pojawiają się na liście problemów. Wzorce treści są celowo luźne, bo komunikaty różnią się między wersjami Androida i producentami; regułę, która w Twoim projekcie daje fałszywe alarmy, wyłącz lub nadpisz własnym plikiem (`enabled: false` albo ta sama `id`).
+
+| `rule_id` | Typ | Kategoria | Waga | Wynik | Tagi | Plik |
+|---|---|---|---|---|---|---|
+| `audio.server_died` | `match` | `audio` | `high` | finding + oś `audio` | `AudioRecord`, `AudioService`, `AudioSystem`, `AudioTrack` | `audio.yaml` |
+| `audio.write_blocked` | `match` | `audio` | `medium` | finding | `AudioFlinger` | `audio.yaml` |
+| `audio.underrun` | `threshold` (>= 5 / 60 s) | `audio` | `medium` | finding | `AudioFlinger`, `AudioTrack`, `AudioTrackShared` | `audio.yaml` |
+| `audio.hal_error` | `match` | `audio` | `high` | finding | `APM_AudioPolicyManager`, `AudioFlinger`, `AudioPolicyManager`, `AudioPolicyService`, `audio_hw*`, `AudioHAL*`, `audiohal*`, `android.hardware.audio*` | `audio.yaml` |
+| `bt.adapter_state` | `match` | `bluetooth` | `info` | oś `bluetooth` | `AdapterState`, `BluetoothAdapterState`, `BluetoothManagerService` | `bluetooth.yaml` |
+| `bt.stack_restart` | `match` | `bluetooth` | `high` | finding + oś `bluetooth` | `BluetoothManagerService` | `bluetooth.yaml` |
+| `bt.hci_error` | `match` | `bluetooth` | `high` | finding | `bluetooth`, `bt_hci*`, `bt_btif*`, `bt_stack*`, `BluetoothHci*`, `android.hardware.bluetooth*` | `bluetooth.yaml` |
+| `bt.bond_failed` | `match` | `bluetooth` | `medium` | finding | `BluetoothBondStateMachine`, `BondStateMachine` | `bluetooth.yaml` |
+| `bt.profile_connect_failed` | `match` | `bluetooth` | `medium` | finding + oś `bluetooth` | `A2dpSinkStateMachine`, `A2dpStateMachine`, `AvrcpControllerStateMachine`, `HeadsetClientStateMachine`, `HeadsetStateMachine`, `HidHostStateMachine`, `MapClientStateMachine`, `PbapClientStateMachine` | `bluetooth.yaml` |
+| `bt.profile_disconnects` | `threshold` (>= 3 / 600 s) | `bluetooth` | `medium` | finding | `A2dpSinkStateMachine`, `A2dpStateMachine`, `AvrcpControllerStateMachine`, `HeadsetClientStateMachine`, `HeadsetStateMachine`, `MapClientStateMachine`, `PbapClientStateMachine` | `bluetooth.yaml` |
+| `car.power.state` | `match` | `car` | `info` | oś `power` | `CAR.POWER`, `CarPowerManagementService` | `car.yaml` |
+| `car.power.shutdown_stuck` | `sequence` | `car` | `high` | finding + oś `power` | `CAR.POWER`, `CarPowerManagementService` | `car.yaml` |
+| `car.power.no_resume` | `sequence` | `car` | `high` | finding + oś `power` | `CAR.POWER`, `CarPowerManagementService` | `car.yaml` |
+| `car.service_restart` | `match` | `car` | `high` | finding + oś `car` | `CAR.SERVICE`, `CarServiceHelper`, `CarServiceHelperService`, `ICarImpl` | `car.yaml` |
+| `car.vhal.error` | `match` | `car` | `medium` | finding | `CAR.PROPERTY`, `CarPropertyService`, `VehicleHal`, `VehicleStub`, `VehicleHal*`, `android.hardware.automotive.vehicle*`, `DefaultVehicleHal*`, `AidlVehicleHal*`, `HidlVehicleHal*` | `car.yaml` |
+| `car.user_switch_failed` | `match` | `car` | `high` | finding + oś `car` | `CAR.USER`, `CarUserManager`, `CarUserService`, `UserHalService` | `car.yaml` |
+| `car.evs_error` | `match` | `car` | `high` | finding | `CarEvsService`, `EvsApp`, `EvsEnumerator`, `EvsManager*`, `evsmanager*`, `android.hardware.automotive.evs*` | `car.yaml` |
+| `binder.transaction_failed` | `match` | `binder` | `medium` | finding | `Binder`, `IPCThreadState`, `JavaBinder` | `framework.yaml` |
+| `perf.skipped_frames` | `match` | `performance` | `low` | finding | `Choreographer` | `framework.yaml` |
+| `perf.davey` | `match` | `performance` | `low` | finding | `OpenGLRenderer` | `framework.yaml` |
+| `perf.slow_looper` | `match` | `performance` | `low` | finding | `Looper` | `framework.yaml` |
+| `strictmode.violation` | `match` | `strict_mode` | `low` | finding | `StrictMode` | `framework.yaml` |
+| `package.install_failed` | `match` | `package` | `medium` | finding | `InstallPackageHelper`, `PackageInstaller`, `PackageInstallerSession`, `PackageManager` | `framework.yaml` |
+| `input.dropped_events` | `threshold` (>= 10 / 60 s) | `input_display` | `low` | finding | `InputDispatcher` | `framework.yaml` |
+| `wifi.disconnects` | `threshold` (>= 3 / 600 s) | `network` | `medium` | finding + oś `network` | `wpa_supplicant` | `network.yaml` |
+| `wifi.assoc_reject` | `match` | `network` | `medium` | finding | `wpa_supplicant` | `network.yaml` |
+| `wifi.network_disabled` | `match` | `network` | `medium` | finding | `wpa_supplicant` | `network.yaml` |
+| `network.dhcp_failed` | `match` | `network` | `medium` | finding | `DhcpClient`, `IpClient`, `DhcpClient*`, `IpClient*` | `network.yaml` |
+| `power.sleep` | `match` | `power` | `info` | oś `power` | `PowerManagerService` | `power.yaml` |
+| `power.wake` | `match` | `power` | `info` | oś `power` | `PowerManagerService` | `power.yaml` |
+| `power.suspend_failed` | `match` | `power` | `medium` | finding + oś `power` | `kernel` | `power.yaml` |
+| `thermal.throttling` | `match` | `thermal` | `medium` | finding + oś `thermal` | `ThermalManagerService`, `thermal-engine`, `thermald`, `android.hardware.thermal*`, `thermal-hal*`, `ThermalHAL*`, `thermal_hal*`, `vendor.thermal*` | `power.yaml` |
+| `thermal.shutdown` | `match` | `thermal` | `critical` | finding + oś `thermal` | `PowerManagerService`, `ThermalManagerService`, `thermal-engine`, `thermald`, `android.hardware.thermal*`, `thermal-hal*`, `ThermalHAL*`, `thermal_hal*`, `vendor.thermal*` | `power.yaml` |
+
+Najważniejsze zachowania:
+
+- **`car.power.shutdown_stuck`**: po `SHUTDOWN_PREPARE` w ciągu 15 min nie było `SHUTDOWN_ENTER`, `SUSPEND_ENTER`, `HIBERNATION_ENTER`, `SHUTDOWN_CANCELLED`, `WAIT_FOR_VHAL` ani powrotu do `ON` (albo w międzyczasie nastąpił restart).
+- **`car.power.no_resume`**: po `SUSPEND_ENTER` log ciągnie się nowym bootem bez `SUSPEND_EXIT` (do 24 h); gdy log po prostu się kończy (urządzenie nadal uśpione), reguła milczy.
+- **`car.vhal.error`**: grupuje po identyfikatorze właściwości, jeśli da się go wyciągnąć z linii (`propertyId=0x11600207`, `prop: 289408000`); bez niego grupa `?`.
+- **`bt.profile_connect_failed`**, **`bt.profile_disconnects`**: przejścia `CONNECTING->DISCONNECTED` i `CONNECTED->DISCONNECTED` w maszynach stanów profili (A2DP, HFP, AVRCP, PBAP, MAP); osobny finding dla każdej maszyny (tagu).
+- **`audio.write_blocked`**: `write blocked for N msecs` z `N ≥ 100`; **`perf.skipped_frames`**: `Skipped N frames` z `N ≥ 30`; **`perf.davey`**: `≥ 700 ms`; **`perf.slow_looper`**: `≥ 500 ms`.
+- **`wifi.*`**: zdarzenia `wpa_supplicant` (`CTRL-EVENT-DISCONNECTED`, `CTRL-EVENT-ASSOC-REJECT`, `CTRL-EVENT-SSID-TEMP-DISABLED`); kody przyczyn w podpowiedziach.
+
 ---
 
 ## Korelacja (`ala.correlate`)
@@ -312,5 +376,6 @@ Zdarzenia (`TimelineEvent`) emitują analizatory w `finalize`; potok sortuje je 
 | `crash` | `java_crash`, `native_crash`, `anr` | analizatory crashy i ANR | tak |
 | `process` | `restart_loop` | `ProcessAnalyzer` | tak |
 | `memory` | `lmk_kill` | `LmkAnalyzer`, każdy kill | nie |
+| `power`, `car`, `bluetooth`, `audio`, `network`, `thermal` | `rule_id` reguły YAML | reguły z `timeline:` (tabela wyżej), do 300 zdarzeń na regułę | tak, gdy reguła dała dokładnie jeden finding |
 
-W UI tory mają etykiety *Boot & clock*, *System*, *Crashes & ANRs*, *Processes*, *Memory* (`frontend/src/components/TimelineView.tsx`). Findingi bez czasu (dumpsys, zwykły dmesg) nie mają zdarzeń.
+W UI tory mają etykiety *Boot & clock*, *System*, *Crashes & ANRs*, *Processes*, *Memory*, *Power*, *Car*, *Bluetooth*, *Audio*, *Network*, *Thermal*; tor o innej nazwie (z własnej reguły) pokazuje się pod surową nazwą (`frontend/src/components/TimelineView.tsx`). Findingi bez czasu (dumpsys, zwykły dmesg) nie mają zdarzeń.

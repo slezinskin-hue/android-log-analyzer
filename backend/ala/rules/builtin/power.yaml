@@ -1,0 +1,57 @@
+# Power management and thermal (framework side; kernel thermal is in the kernel analyzer).
+
+- id: power.sleep
+  category: power
+  severity: info
+  title: "Going to sleep ({reason})"
+  finding: false
+  timeline: power
+  match:
+    tag: [PowerManagerService]
+    message: '(?i)going to sleep due to (?P<reason>[\w-]+)'
+
+- id: power.wake
+  category: power
+  severity: info
+  title: "Waking up ({reason})"
+  finding: false
+  timeline: power
+  match:
+    tag: [PowerManagerService]
+    message: '(?i)waking up from \w+.*?reason=(?P<reason>\w+)'
+
+- id: power.suspend_failed
+  category: power
+  severity: medium
+  title: "Kernel suspend failed"
+  timeline: power
+  match:
+    tag: [kernel]
+    message: '(?i)PM: (?:Some devices failed to suspend|Device \S+ failed to suspend|suspend.*failed)|Freezing of tasks failed|Error: returning -\d+ value from suspend'
+  hint: >-
+    A driver or task refused to suspend, so the system stayed awake (battery drain) or retried.
+    The device or task named in the line is the one to look at.
+
+- id: thermal.throttling
+  category: thermal
+  severity: medium
+  title: "Thermal throttling"
+  timeline: thermal
+  match:
+    tag: [ThermalManagerService, "android.hardware.thermal*", "thermal-hal*", "ThermalHAL*",
+          "thermal_hal*", "vendor.thermal*", thermal-engine, thermald]
+    message: '(?i)throttl|status(?: changed)?(?: to)?:?\s*(?:SEVERE|CRITICAL|EMERGENCY|SHUTDOWN)\b'
+  hint: >-
+    The system lowered performance to cool down; expect slow UI and dropped frames meanwhile.
+    Check the sensor values and the cooling of the unit.
+
+- id: thermal.shutdown
+  category: thermal
+  severity: critical
+  title: "Thermal shutdown"
+  timeline: thermal
+  match:
+    tag: [ThermalManagerService, "android.hardware.thermal*", "thermal-hal*", "ThermalHAL*",
+          "thermal_hal*", "vendor.thermal*", thermal-engine, thermald, PowerManagerService]
+    message: '(?i)thermal.*shut ?down|shut ?down.*(?:thermal|temperature|overheat)'
+  hint: "The unit shut down because it was too hot."

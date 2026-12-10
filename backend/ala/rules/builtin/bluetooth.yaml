@@ -1,0 +1,80 @@
+# Bluetooth (AOSP com.android.bluetooth). Tags and wording differ between Android
+# versions, so the patterns are deliberately loose.
+
+- id: bt.adapter_state
+  type: match
+  category: bluetooth
+  severity: info
+  title: "Bluetooth adapter: {state}"
+  finding: false
+  timeline: bluetooth
+  match:
+    tag: [BluetoothManagerService, AdapterState, BluetoothAdapterState]
+    message: '(?i)(?:state ?change|bluetoothStateChangeHandler|adapter state).*?(?:->|>|\bto)\s*(?P<state>BLE_TURNING_ON|BLE_TURNING_OFF|BLE_ON|TURNING_ON|TURNING_OFF|ON|OFF)\b'
+
+- id: bt.stack_restart
+  category: bluetooth
+  severity: high
+  title: "Bluetooth stack died or was restarted"
+  timeline: bluetooth
+  match:
+    tag: [BluetoothManagerService]
+    message: '(?i)bluetooth (?:service|process) (?:died|disconnected|crashed)|binderDied|MESSAGE_BLUETOOTH_SERVICE_DISCONNECTED|recoverBluetoothServiceFromError|restart(?:ing)? bluetooth'
+  hint: >-
+    com.android.bluetooth went away and BluetoothManagerService restarted it. Look just before
+    this point for a crash of com.android.bluetooth (Java or native) and for HCI/controller errors.
+
+- id: bt.hci_error
+  category: bluetooth
+  severity: high
+  title: "Bluetooth controller (HCI) errors"
+  match:
+    tag: ["bt_hci*", "bt_btif*", "bt_stack*", "bluetooth", "BluetoothHci*", "android.hardware.bluetooth*"]
+    message: '(?i)command (?:timed out|timeout)|hci.*timeout|hardware error|firmware.*(?:fail|crash)|controller.*(?:reset|not respond)'
+  hint: >-
+    The Bluetooth chip or its HAL stopped answering. This often ends in a stack restart. Check
+    the controller firmware, the UART/USB link and the vendor HAL logs.
+
+- id: bt.bond_failed
+  category: bluetooth
+  severity: medium
+  title: "Bluetooth pairing (bonding) failed"
+  match:
+    tag: [BondStateMachine, BluetoothBondStateMachine]
+    message: '(?i)bondStateChangeCallback.*?\bstatus:?\s*(?P<status>[1-9]\d*)'
+  description: "Last bond status code: {status}."
+  hint: >-
+    Pairing ended with an error status. Common causes: the user rejected the pairing on the
+    phone, a PIN/passkey mismatch, a timeout, or a stale bond on one side (remove the device on
+    both sides and pair again).
+
+- id: bt.profile_connect_failed
+  category: bluetooth
+  severity: medium
+  title: "Bluetooth profile connection failed ({tag})"
+  group_by: [tag]
+  timeline: bluetooth
+  match:
+    tag: [A2dpStateMachine, A2dpSinkStateMachine, HeadsetStateMachine, HeadsetClientStateMachine,
+          AvrcpControllerStateMachine, PbapClientStateMachine, MapClientStateMachine, HidHostStateMachine]
+    message: '(?i)CONNECTING\s*->\s*DISCONNECTED'
+  hint: >-
+    The profile went from CONNECTING straight back to DISCONNECTED. Check whether the phone
+    rejected the connection (e.g. the profile is disabled for this car on the phone) and look
+    at the entries just before for timeouts or SDP errors.
+
+- id: bt.profile_disconnects
+  type: threshold
+  category: bluetooth
+  severity: medium
+  title: "Bluetooth profile keeps disconnecting ({tag}: {peak} in {window})"
+  group_by: [tag]
+  match:
+    tag: [A2dpStateMachine, A2dpSinkStateMachine, HeadsetStateMachine, HeadsetClientStateMachine,
+          AvrcpControllerStateMachine, PbapClientStateMachine, MapClientStateMachine]
+    message: '(?i)\bCONNECTED\s*->\s*DISCONNECTED'
+  count: ">=3"
+  window: 10m
+  hint: >-
+    An established profile connection dropped several times in a short time. Typical causes:
+    radio range or interference, the phone switching between devices, or a link-loss timeout.

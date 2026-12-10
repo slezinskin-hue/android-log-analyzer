@@ -1,0 +1,54 @@
+# Audio: AudioFlinger, audio policy and the audio HAL.
+
+- id: audio.server_died
+  category: audio
+  severity: high
+  title: "Audio server died"
+  timeline: audio
+  match:
+    tag: [AudioSystem, AudioService, AudioTrack, AudioRecord]
+    message: '(?i)AudioFlinger server died|audio ?server (?:has )?died'
+  hint: >-
+    audioserver restarted, so every playing stream was cut. Look for a native crash of
+    audioserver or of the audio HAL process just before this point.
+
+- id: audio.write_blocked
+  category: audio
+  severity: medium
+  title: "Audio output stalled (AudioFlinger write blocked)"
+  match:
+    tag: [AudioFlinger]
+    message: 'write blocked for (?P<ms>\d+) msecs'
+    where: {ms: ">=100"}
+  description: "Seen {count} time(s); the HAL write call blocked for 100 ms or more."
+  hint: >-
+    The audio HAL took too long to accept data, which is heard as a gap or glitch. Check the
+    HAL / DSP and the audio bus (A2B, TDM), and CPU load at the same time.
+
+- id: audio.underrun
+  type: threshold
+  category: audio
+  severity: medium
+  title: "Audio underruns ({peak} within {window})"
+  match:
+    tag: [AudioTrack, AudioTrackShared, AudioFlinger]
+    message: '(?i)underrun'
+  count: ">=5"
+  window: 60s
+  hint: >-
+    The app did not deliver audio data fast enough (audible clicks or gaps). Look for CPU
+    pressure, a blocked app thread or too small buffers.
+
+- id: audio.hal_error
+  category: audio
+  severity: high
+  title: "Audio HAL or policy error ({tag})"
+  group_by: [tag]
+  match:
+    tag: [AudioFlinger, APM_AudioPolicyManager, AudioPolicyManager, AudioPolicyService,
+          "audio_hw*", "AudioHAL*", "audiohal*", "android.hardware.audio*"]
+    level: ">=E"
+    message: '(?i)fail|error|cannot|unable'
+  hint: >-
+    Opening or using an audio stream or device failed. Compare with the audio policy
+    configuration (devices, mix ports) and check the HAL logs around this point.

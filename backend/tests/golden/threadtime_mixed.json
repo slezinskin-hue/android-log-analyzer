@@ -26,6 +26,28 @@
       ]
     },
     {
+      "rule_id": "selinux.denial",
+      "severity": "medium",
+      "title": "SELinux denied {read} for mediacodec on vendor_file:file",
+      "signature": "mediacodec|vendor_file|file",
+      "count": 1,
+      "process": null,
+      "evidence": [
+        "12-12"
+      ]
+    },
+    {
+      "rule_id": "perf.skipped_frames",
+      "severity": "low",
+      "title": "UI thread skipped frames in com.example.launcher",
+      "signature": "com.example.launcher",
+      "count": 1,
+      "process": "com.example.launcher",
+      "evidence": [
+        "11-11"
+      ]
+    },
+    {
       "rule_id": "memory.lmk",
       "severity": "low",
       "title": "LMK killed cached processes (1 distinct)",

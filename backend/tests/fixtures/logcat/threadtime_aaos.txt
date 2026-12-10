@@ -1,0 +1,45 @@
+--------- beginning of main
+12-10 09:00:00.000     1     1 I init    : init first stage started!
+12-10 09:00:01.500     1     1 I init    : init second stage started!
+12-10 09:00:04.000   600   600 I boot_progress_start: 4000
+12-10 09:00:15.000  1000  1020 I ActivityManager: Start proc 1500:com.android.bluetooth/1002 for service {com.android.bluetooth/com.android.bluetooth.btservice.AdapterService}
+12-10 09:00:15.200  1000  1020 I ActivityManager: Start proc 2100:com.example.media/u0a80 for activity {com.example.media/com.example.media.PlayerActivity}
+12-10 09:00:15.400  1000  1020 I ActivityManager: Start proc 2200:com.example.nav/u0a81 for activity {com.example.nav/com.example.nav.MapActivity}
+12-10 09:00:21.000  1000  1120 I BluetoothManagerService: bluetoothStateChangeHandler: OFF > TURNING_ON
+12-10 09:00:22.000  1000  1120 I BluetoothManagerService: bluetoothStateChangeHandler: TURNING_ON > ON
+12-10 09:01:00.000  1500  1560 I A2dpSinkStateMachine: Connection state XX:XX:XX:XX:AB:01: CONNECTING->DISCONNECTED
+12-10 09:02:00.000  1500  1570 I HeadsetClientStateMachine: Connection state XX:XX:XX:XX:AB:01: CONNECTED->DISCONNECTED
+12-10 09:04:00.000  1500  1570 I HeadsetClientStateMachine: Connection state XX:XX:XX:XX:AB:01: CONNECTED->DISCONNECTED
+12-10 09:06:00.000  1500  1570 I HeadsetClientStateMachine: Connection state XX:XX:XX:XX:AB:01: CONNECTED->DISCONNECTED
+12-10 09:07:00.000  1500  1580 I BluetoothBondStateMachine: bondStateChangeCallback: status: 9 address: XX:XX:XX:XX:AB:02 newState: 0 hciReason: 19
+12-10 09:08:00.000  1000  1120 W BluetoothManagerService: MESSAGE_BLUETOOTH_SERVICE_DISCONNECTED(1)
+12-10 09:10:00.000   700   720 W AudioFlinger: write blocked for 245 msecs, 1 delayed writes, thread 0x7a0001
+12-10 09:10:01.000  2100  2150 W AudioTrack: restartIfDisabled(4): releaseBuffer() track 0x7a00 disabled due to previous underrun, restarting
+12-10 09:10:05.000  2100  2150 W AudioTrack: restartIfDisabled(4): releaseBuffer() track 0x7a00 disabled due to previous underrun, restarting
+12-10 09:10:09.000  2100  2150 W AudioTrack: restartIfDisabled(4): releaseBuffer() track 0x7a00 disabled due to previous underrun, restarting
+12-10 09:10:13.000  2100  2150 W AudioTrack: restartIfDisabled(4): releaseBuffer() track 0x7a00 disabled due to previous underrun, restarting
+12-10 09:10:17.000  2100  2150 W AudioTrack: restartIfDisabled(4): releaseBuffer() track 0x7a00 disabled due to previous underrun, restarting
+12-10 09:11:00.000   700   720 E APM_AudioPolicyManager: openOutputStream() error -22 opening output for device 0x80
+12-10 09:12:00.000  2100  2100 E AudioSystem: AudioFlinger server died!
+12-10 09:15:00.000  1000  1130 W CarPropertyService: getProperty failed, propertyId=0x11600207 status=NOT_AVAILABLE
+12-10 09:15:30.000  1000  1130 W CarPropertyService: getProperty failed, propertyId=0x11600207 status=NOT_AVAILABLE
+12-10 09:16:00.000  1000  1020 W CarServiceHelperService: Car service has crashed
+12-10 09:17:00.000  1000  1140 E CarUserService: switchUser(11) failed: HAL timeout
+12-10 09:18:00.000   900   910 E EvsManagerService: Failed to open camera /dev/video0
+12-10 09:19:00.000  1000  1150 W ThermalManagerService: Thermal status changed to SEVERE
+12-10 09:20:00.000  1000  1160 I PowerManagerService: Going to sleep due to power_button (uid 1000)...
+12-10 09:21:00.000   950   950 I wpa_supplicant: wlan0: CTRL-EVENT-DISCONNECTED bssid=XX:XX:XX:XX:CD:02 reason=3
+12-10 09:23:00.000   950   950 I wpa_supplicant: wlan0: CTRL-EVENT-DISCONNECTED bssid=XX:XX:XX:XX:CD:02 reason=4
+12-10 09:25:00.000   950   950 I wpa_supplicant: wlan0: CTRL-EVENT-DISCONNECTED bssid=XX:XX:XX:XX:CD:02 reason=4
+12-10 09:26:00.000   950   950 I wpa_supplicant: wlan0: CTRL-EVENT-SSID-TEMP-DISABLED id=0 ssid="example" auth_failures=1 duration=10 reason=WRONG_KEY
+12-10 09:27:00.000  2200  2200 W com.example.nav: type=1400 audit(0.0:91): avc: denied { search } for name="vendor" dev="dm-3" ino=12 scontext=u:r:untrusted_app:s0:c512,c768 tcontext=u:object_r:vendor_file:s0 tclass=dir permissive=0 app=com.example.nav
+12-10 09:27:00.001   500   500 I auditd  : type=1400 audit(0.0:91): avc: denied { search } for comm="example.nav" name="vendor" dev="dm-3" ino=12 scontext=u:r:untrusted_app:s0:c512,c768 tcontext=u:object_r:vendor_file:s0 tclass=dir permissive=0
+12-10 09:27:30.000   500   500 I auditd  : type=1400 audit(0.0:92): avc: denied { read open } for comm="audio-hal" path="/sys/devices/demo/volume" dev="sysfs" ino=40 scontext=u:r:hal_audio_default:s0 tcontext=u:object_r:sysfs:s0 tclass=file permissive=1
+12-10 09:28:00.000  2200  2200 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 1100000)
+12-10 09:29:00.000  1000  1170 W PackageManager: Package com.example.update: INSTALL_FAILED_UPDATE_INCOMPATIBLE: signatures do not match
+12-10 10:00:00.000  1000  1180 I CarPowerManagementService: setCurrentState SHUTDOWN_PREPARE
+12-10 10:20:00.000  1000  1180 I CarPowerManagementService: setCurrentState SUSPEND_ENTER
+12-10 10:30:00.000     1     1 I init    : init first stage started!
+12-10 10:30:01.500     1     1 I init    : init second stage started!
+12-10 10:30:04.000   600   600 I boot_progress_start: 4000
+12-10 10:30:20.000  1000  1180 I CarPowerManagementService: setCurrentState ON

@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log Analysis Report</title>
+<style>
+:root {
+  --bg: #f6f7f9; --surface: #fff; --text: #1c1d21; --muted: #676a73; --border: #dcdee3;
+  --code-bg: #f1f2f5;
+  --critical: #b42318; --high: #d1530a; --medium: #b88a00; --low: #3b6fb6; --info: #6b7280;
+  --accent: #2f6fdb; --err-line: #d14343;
+  color-scheme: light dark;
+  font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121316; --surface: #1b1c20; --text: #e9eaee; --muted: #9a9ca5; --border: #31333a;
+    --code-bg: #16171a;
+    --critical: #ff6b5e; --high: #ff9447; --medium: #e5c04a; --low: #7aa7f0; --info: #a0a4ad;
+    --accent: #7aa7f0; --err-line: #ff7b7b;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.45; }
+main { max-width: 1200px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 1.6rem; margin: 0 0 4px; }
+h2 { font-size: 1.2rem; margin: 32px 0 12px; }
+.muted { color: var(--muted); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 20px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.card .label { font-size: .8rem; color: var(--muted); }
+.card .value { font-size: 1.25rem; font-weight: 600; margin-top: 2px; overflow-wrap: anywhere; }
+.sev { display: inline-block; min-width: 72px; text-align: center; font-size: .75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .03em; border-radius: 999px; padding: 2px 8px;
+  border: 1px solid currentColor; }
+.sev-critical { color: var(--critical); } .sev-high { color: var(--high); }
+.sev-medium { color: var(--medium); } .sev-low { color: var(--low); } .sev-info { color: var(--info); }
+.sevbar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+details.finding { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; }
+details.finding > summary { cursor: pointer; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; list-style: none; }
+details.finding > summary::-webkit-details-marker { display: none; }
+details.finding[open] > summary { border-bottom: 1px solid var(--border); }
+.title { font-weight: 600; flex: 1 1 320px; overflow-wrap: anywhere; }
+.meta { font-size: .85rem; color: var(--muted); }
+.count { font-weight: 700; }
+.body { padding: 12px 14px; }
+.body p { margin: 0 0 10px; }
+.hint { border-left: 3px solid var(--accent); padding: 6px 10px; background: var(--code-bg); border-radius: 4px; margin-bottom: 10px; }
+pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px; padding: 10px; overflow-x: auto;
+  font: 12px/1.45 ui-monospace, "Cascadia Mono", Consolas, monospace; margin: 0 0 10px; white-space: pre; }
+pre.desc { white-space: pre-wrap; font-family: inherit; font-size: .9rem; }
+table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; font-size: .9rem; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: .8rem; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.table-wrap { overflow-x: auto; }
+svg.chart { width: 100%; height: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+.legend { font-size: .85rem; color: var(--muted); margin-top: 6px; }
+.legend b.total { color: var(--accent); } .legend b.errors { color: var(--err-line); }
+.empty { padding: 16px; background: var(--surface); border: 1px dashed var(--border); border-radius: 10px; }
+footer { margin-top: 40px; font-size: .8rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Log Analysis Report</h1>
+<div class="muted">Android Log Analyzer {{ tool.version }} · generated {{ generated_at }} · session {{ session.id }}</div>
+
+<div class="cards">
+  <div class="card"><div class="label">Inputs</div><div class="value">{{ inputs|length }}</div></div>
+  <div class="card"><div class="label">Log entries</div><div class="value">{{ "{:,}".format(session.entries) }}</div></div>
+  <div class="card"><div class="label">From</div><div class="value">{{ session.start_ts }}</div></div>
+  <div class="card"><div class="label">To</div><div class="value">{{ session.end_ts }}</div></div>
+  <div class="card"><div class="label">Duration</div><div class="value">{{ session.duration or "-" }}</div></div>
+  <div class="card"><div class="label">Boots</div><div class="value">{{ session.boots }}</div></div>
+  <div class="card"><div class="label">Findings</div><div class="value">{{ summary.findings }}</div></div>
+</div>
+<div class="sevbar">
+{% for sev in ["critical", "high", "medium", "low", "info"] %}
+  <span class="sev sev-{{ sev }}">{{ sev }}: {{ summary.by_severity.get(sev, 0) }}</span>
+{% endfor %}
+</div>
+{% if session.device.build_fingerprint %}
+<p class="muted">Build: {{ session.device.build_fingerprint }}</p>
+{% endif %}
+
+<h2>Findings</h2>
+{% if findings %}
+{% for f in findings %}
+<details class="finding"{% if f.severity in ("critical", "high") and loop.index <= 10 %} open{% endif %}>
+  <summary>
+    <span class="sev sev-{{ f.severity }}">{{ f.severity }}</span>
+    <span class="title">{{ f.title }}</span>
+    <span class="meta">{{ f.category }}{% if f.count > 1 %} · <span class="count">{{ f.count }}×</span>{% endif %}{% if f.first_ts %} · {{ f.first_ts }}{% endif %}</span>
+  </summary>
+  <div class="body">
+    {% if f.description %}<pre class="desc">{{ f.description }}</pre>{% endif %}
+    {% if f.hint %}<div class="hint">{{ f.hint }}</div>{% endif %}
+    {% if f.lines %}<pre>{{ f.lines|join("\n") }}</pre>{% endif %}
+    <div class="meta">Rule {{ f.rule_id }}{% if f.process %} · process {{ f.process }}{% endif %}{% if f.last_ts and f.last_ts != f.first_ts %} · last seen {{ f.last_ts }}{% endif %}{% if f.evidence %} · {{ f.evidence[0].source_file }}:{{ f.evidence[0].start_line }}{% endif %}</div>
+  </div>
+</details>
+{% endfor %}
+{% else %}
+<div class="empty">No problems found.</div>
+{% endif %}
+
+<h2>Lines per minute</h2>
+{% if chart %}
+<svg class="chart" viewBox="0 0 {{ chart.width }} {{ chart.height }}" preserveAspectRatio="none" role="img" aria-label="Log lines per minute">
+  <polyline fill="none" stroke="var(--accent)" stroke-width="1.5" points="{{ chart.total }}"/>
+  <polyline fill="none" stroke="var(--err-line)" stroke-width="1.5" points="{{ chart.errors }}"/>
+</svg>
+<div class="legend"><b class="total">—</b> all lines · <b class="errors">—</b> errors (E/F) · peak {{ chart.peak }} lines/min · {{ chart.minutes }} minutes with entries (gaps are not to scale)</div>
+{% else %}
+<div class="empty">Not enough timestamped data for a chart.</div>
+{% endif %}
+
+<h2>Statistics</h2>
+<div class="grid2">
+  <div class="table-wrap"><table>
+    <tr><th>Level</th><th class="num">Lines</th></tr>
+    {% for lvl, n in stats.levels.items() %}<tr><td>{{ lvl }}</td><td class="num">{{ n }}</td></tr>{% endfor %}
+  </table></div>
+  <div class="table-wrap"><table>
+    <tr><th>Top tags</th><th class="num">Lines</th></tr>
+    {% for tag, n in stats.top_tags %}<tr><td>{{ tag }}</td><td class="num">{{ n }}</td></tr>{% endfor %}
+  </table></div>
+  <div class="table-wrap"><table>
+    <tr><th>Top error tags (E/F)</th><th class="num">Lines</th></tr>
+    {% for tag, n in stats.top_error_tags %}<tr><td>{{ tag }}</td><td class="num">{{ n }}</td></tr>{% else %}<tr><td colspan="2" class="muted">none</td></tr>{% endfor %}
+  </table></div>
+  <div class="table-wrap"><table>
+    <tr><th>Chattiest processes</th><th class="num">Lines</th></tr>
+    {% for p, n in stats.top_processes %}<tr><td>{{ p }}</td><td class="num">{{ n }}</td></tr>{% endfor %}
+  </table></div>
+</div>
+
+<h2>Boots</h2>
+<div class="table-wrap"><table>
+  <tr><th>#</th><th>From</th><th>To</th><th class="num">Entries</th><th>Boot in log</th><th class="num">Screen on after</th><th>File:line</th></tr>
+  {% for b in boots %}
+  <tr><td>{{ b.boot_id }}</td><td>{{ b.start_ts }}</td><td>{{ b.end_ts }}</td><td class="num">{{ b.entries }}</td>
+      <td>{{ "yes" if b.started_in_log else "no (log starts mid-run)" }}</td>
+      <td class="num">{{ "%.1f s"|format(b.enable_screen_ms / 1000) if b.enable_screen_ms is not none else "-" }}</td>
+      <td>{{ b.source_file }}:{{ b.first_line }}</td></tr>
+  {% endfor %}
+</table></div>
+
+<h2>Inputs</h2>
+<div class="table-wrap"><table>
+  <tr><th>File</th><th>Kind</th><th>Format</th><th>Encoding</th><th class="num">Lines</th><th class="num">Parsed</th><th class="num">Continuations</th><th class="num">Skipped</th><th>Notes</th></tr>
+  {% for i in inputs %}
+  <tr><td>{{ i.path }}</td><td>{{ i.kind or "?" }}</td><td>{{ i.format or "-" }}</td><td>{{ i.encoding or "-" }}</td>
+      <td class="num">{{ i.lines_total }}</td><td class="num">{{ i.lines_parsed }}</td><td class="num">{{ i.lines_continuation }}</td><td class="num">{{ i.lines_skipped }}</td>
+      <td>{{ i.note or "" }}</td></tr>
+  {% endfor %}
+</table></div>
+
+<footer>Timestamps are shown as recorded by the device (no time zone conversion).</footer>
+</main>
+</body>
+</html>

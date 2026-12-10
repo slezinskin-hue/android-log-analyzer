@@ -1,0 +1,18 @@
+{
+  "format": "long",
+  "entries": 7,
+  "boots": 1,
+  "findings": [
+    {
+      "rule_id": "crash.java",
+      "severity": "high",
+      "title": "Crash com.example.longfmt: IllegalArgumentException",
+      "signature": "com.example.longfmt|java.lang.IllegalArgumentException|java.lang.IllegalArgumentException|com.example.longfmt.Main.onCreate",
+      "count": 1,
+      "process": "com.example.longfmt",
+      "evidence": [
+        "6-10"
+      ]
+    }
+  ]
+}

@@ -24,9 +24,26 @@ Nie chodzi o „lepszy grep”: wartością jest **wiedza o Androidzie zapisana 
 | **dumpsys** | pełny `adb shell dumpsys` (dzielony po `DUMP OF SERVICE x:`) lub pojedyncza usługa (`dumpsys meminfo`, `dumpsys activity` …) |
 | **bugreport** | `bugreport-*.zip` / `.txt`: logcat, `dumpsys`, `dmesg`, `getprop`, ślady ANR, tombstone'y, procrank, `/proc/*` |
 | **dodatkowo** | `dmesg` / kmsg, `traces.txt` (ANR), tombstone'y, `getprop`, archiwa `.zip`/`.gz`/`.7z`/`.tar.gz` z wieloma plikami |
-| **na żywo** (późniejsza faza) | `adb logcat` strumieniowo z podłączonego urządzenia, analiza przyrostowa |
+| **na żywo** (faza 2) | podpięte urządzenie przez adb (USB lub Wi-Fi): strumień logcata analizowany na bieżąco i okresowe zrzuty dumpsys (szczegóły w 2.1) |
 
 **Auto-detekcja:** pierwsze ~500 linii jest punktowanych przez detektory poszczególnych formatów; wygrywa najwyższy wynik, a użytkownik może go ręcznie nadpisać.
+
+### 2.1 Tryb na żywo (adb)
+
+Dwa równorzędne tryby pracy: **plik** (wczytujesz logcat/dumpsys/bugreport) albo **urządzenie** (podpinasz telefon lub IVI przez adb i obserwujesz na bieżąco). Docelowym urządzeniem jest IVI; do rozwoju wystarczy dowolny telefon z Androidem.
+
+- **Wybór urządzenia**: lista z `adb devices -l` (serial, model, USB/Wi-Fi), połączenie po Wi-Fi (`adb connect <ip>:5555`). Nigdy nie wybieramy urządzenia „po cichu”, bo przy stanowisku może być podpięty jeszcze telefon do testów BT.
+- **Tylko odczyt**: narzędzie wykonuje wyłącznie polecenia czytające (`logcat` bez `-c`, `dumpsys`, `getprop`, `dmesg`, `dumpsys dropbox --print`). Nie zmienia stanu urządzenia: bez `logcat -c`, `am`, `pm`, `settings put`, restartów. Lista dozwolonych poleceń jest w kodzie i testach.
+- **Strumień logcata**: `adb -s <serial> logcat -b all -v threadtime -v year` (rok w logu, bez zgadywania), opcjonalnie od wybranego momentu (`-T`). Te same parsery i analizatory co dla plików, ale z wynikami przyrostowymi: problem pojawia się w UI chwilę po wystąpieniu.
+- **Okresowe zrzuty dumpsys**: konfigurowalna lista usług i interwał (np. `meminfo`, `cpuinfo`, `activity processes`, `car_service`, `bluetooth_manager`, `media.audio_flinger`, `thermalservice`), plus `getprop` na starcie. Zrzuty są zapisywane z czasem, a od fazy 3 parsowane (trendy pamięci, CPU, temperatury).
+- **Nagrywanie sesji**: surowy logcat i zrzuty zapisują się do katalogu sesji, więc nagranie można potem otworzyć w trybie plikowym, porównać albo dołączyć do zgłoszenia.
+- **Odporność**: zerwane połączenie (reboot IVI, utrata Wi-Fi) → automatyczne ponowne połączenie, a w logu znacznik przerwy. Restart urządzenia jest wykrywany jak w trybie plikowym.
+- **Czas urządzenia**: pokazujemy czas z logu urządzenia i jego strefę (`persist.sys.timezone`), bo zegar IVI i komputera przy stanowisku mogą się różnić.
+- **CLI**: `ala live --serial <s>` wypisuje problemy w konsoli na bieżąco, `ala devices` pokazuje urządzenia; w UI widok „Urządzenie na żywo” z przewijanym logiem, listą problemów i wykresami.
+
+### 2.2 Reguły i wiedza specyficzna dla projektu
+
+Repozytorium jest publiczne, więc nie trafia do niego nic specyficznego dla firmy ani konkretnego urządzenia (nazwy pakietów, tagi, adresy, numery seryjne, znane błędy). Takie reguły i konfiguracja (lista usług dumpsys, adres IVI) leżą w osobnym, prywatnym katalogu wskazywanym opcją `--rules` / zmienną środowiskową.
 
 ---
 
@@ -310,12 +327,12 @@ Logi (szczególnie z Bluetooth i synchronizacji telefonu) zawierają dane osobow
 |---|---|---|
 | **0. Fundament** | repo, struktura, CI, model danych, zbiór przykładowych logów | szkielet gotowy do pracy |
 | **1. MVP silnika** | ingest + auto-detekcja, parser logcatu (wszystkie formaty), normalizacja czasu/bootów/PID, DuckDB, analizatory: crash, native crash, ANR, LMK, restarty, statystyki; CLI `analyze` → HTML/JSON | pierwsza użyteczna analiza z linii poleceń |
-| **2. UI** | FastAPI, dashboard, lista problemów, przeglądarka logów z filtrami i językiem zapytań | interaktywna praca z logiem |
+| **2. UI + tryb na żywo** | FastAPI, dashboard, lista problemów, przeglądarka logów z filtrami i językiem zapytań; adb: lista urządzeń, strumień logcata z analizą przyrostową, okresowe zrzuty dumpsys, nagrywanie sesji, `ala live` / `ala devices` | praca z plikiem albo z podpiętym urządzeniem |
 | **3. Dumpsys** | splitter, parsery: meminfo, cpuinfo, activity, package, gfxinfo + parser ogólny; eksplorator dumpsys | analiza dumpsys |
 | **4. Bugreport i kernel** | bugreport.zip, getprop, dmesg, tombstone'y, traces.txt; łączona oś czasu i korelacja | pełny obraz z jednego pliku |
 | **5. Domeny + reguły** | silnik reguł YAML (5 typów), moduły: Bluetooth, Audio, Car/VHAL, Power, Thermal, SELinux, Wi-Fi; dumpsys dla tych usług | „wiedza ekspercka” w narzędziu |
 | **6. Porównanie i CI** | `compare`, `--fail-on`, JUnit XML, eksport do Jiry, anonimizacja, biblioteka Robot Framework | wpięcie w proces testowy |
-| **7. Rozszerzenia** | tryb na żywo (adb), opcjonalne podsumowanie AI, pakowanie `.exe`, ewentualny parser w Rust | wygoda i skala |
+| **7. Rozszerzenia** | opcjonalne podsumowanie AI, pakowanie `.exe`, ewentualny parser w Rust | wygoda i skala |
 
 Fazy 1–2 dają już realnie przydatne narzędzie; każda kolejna dokłada niezależny moduł.
 

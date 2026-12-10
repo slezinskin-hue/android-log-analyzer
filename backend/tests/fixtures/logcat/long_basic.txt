@@ -1,0 +1,14 @@
+--------- beginning of main
+[ 12-10 11:00:00.000   800:  830 I/ActivityManager ]
+Start proc 1200:com.example.longfmt/u0a80 for activity {com.example.longfmt/com.example.longfmt.Main}
+
+[ 12-10 11:00:05.250  1200: 1200 E/AndroidRuntime ]
+FATAL EXCEPTION: main
+Process: com.example.longfmt, PID: 1200
+java.lang.IllegalArgumentException: bad value
+	at com.example.longfmt.Main.onCreate(Main.java:12)
+	at android.app.Activity.performCreate(Activity.java:8000)
+
+[ 12-10 11:00:05.300   800:  830 I/ActivityManager ]
+Process com.example.longfmt (pid 1200) has died: fg  TOP
+

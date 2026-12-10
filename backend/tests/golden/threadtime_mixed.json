@@ -1,0 +1,51 @@
+{
+  "format": "threadtime",
+  "entries": 29,
+  "boots": 1,
+  "findings": [
+    {
+      "rule_id": "crash.java",
+      "severity": "high",
+      "title": "Crash com.example.media: FileNotFoundException",
+      "signature": "com.example.media|java.lang.IllegalStateException|java.io.FileNotFoundException|com.example.media.Player.start;com.example.media.PlayerService.onStartCommand",
+      "count": 1,
+      "process": "com.example.media",
+      "evidence": [
+        "15-22"
+      ]
+    },
+    {
+      "rule_id": "anr",
+      "severity": "high",
+      "title": "ANR in com.example.launcher: Input dispatching timed out",
+      "signature": "com.example.launcher|Input dispatching timed out",
+      "count": 1,
+      "process": "com.example.launcher",
+      "evidence": [
+        "27-30"
+      ]
+    },
+    {
+      "rule_id": "memory.lmk",
+      "severity": "low",
+      "title": "LMK killed cached processes (1 distinct)",
+      "signature": "*|cached",
+      "count": 1,
+      "process": null,
+      "evidence": [
+        "31-31"
+      ]
+    },
+    {
+      "rule_id": "logging.chatty",
+      "severity": "info",
+      "title": "logd collapsed 14 repeated lines (chatty)",
+      "signature": "identical",
+      "count": 1,
+      "process": null,
+      "evidence": [
+        "32-32"
+      ]
+    }
+  ]
+}

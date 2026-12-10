@@ -25,9 +25,9 @@ export function App() {
         <h1>Android Log Analyzer</h1>
         <BackendBadge state={backend} />
       </header>
-      <main className="dropzone" aria-label="Wczytywanie plików">
-        <p className="dropzone-title">Upuść tutaj logcat, dumpsys albo bugreport</p>
-        <p className="dropzone-note">Wczytywanie i analiza plików pojawią się w kolejnych fazach.</p>
+      <main className="dropzone" aria-label="Load files">
+        <p className="dropzone-title">Drop a logcat, dumpsys or bugreport file here</p>
+        <p className="dropzone-note">Loading and analyzing files will arrive in upcoming phases.</p>
       </main>
     </div>
   );
@@ -36,13 +36,13 @@ export function App() {
 function BackendBadge({ state }: { state: BackendState }) {
   switch (state.kind) {
     case "checking":
-      return <span className="badge">Łączenie z backendem…</span>;
+      return <span className="badge">Connecting to backend…</span>;
     case "online":
       return <span className="badge badge-ok">Backend {state.version}</span>;
     case "offline":
       return (
         <span className="badge badge-err">
-          Backend niedostępny — uruchom <code>ala serve</code>
+          Backend unavailable — run <code>ala serve</code>
         </span>
       );
   }

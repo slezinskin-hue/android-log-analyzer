@@ -22,6 +22,6 @@ describe("App", () => {
   it("shows offline badge when backend is unreachable", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
     render(<App />);
-    expect(await screen.findByText(/Backend niedostępny/)).toBeTruthy();
+    expect(await screen.findByText(/Backend unavailable/)).toBeTruthy();
   });
 });

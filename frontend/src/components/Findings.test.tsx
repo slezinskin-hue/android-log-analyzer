@@ -50,6 +50,22 @@ describe("Findings", () => {
     expect(onShow).toHaveBeenCalledWith({ source_file: "logcat.txt", start_line: 10, end_line: 11 });
   });
 
+  it("copies a finding as Jira text", async () => {
+    const fetchMock = mockFetch({
+      "/api/sessions/s1/lines": { rows: [] },
+      "/api/sessions/s1/export": "h3. [HIGH] Crash",
+    });
+    const writeText = vi.fn(async () => undefined);
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    render(<Findings id="s1" findings={FINDINGS} onShowInLog={vi.fn()} />);
+    fireEvent.click(screen.getByText("Copy for Jira"));
+    expect(await screen.findByText("Copied for Jira")).toBeTruthy();
+    expect(writeText).toHaveBeenCalledWith("h3. [HIGH] Crash");
+    const url = String(fetchMock.mock.calls.find((c) => String(c[0]).includes("/export"))?.[0]);
+    expect(url).toContain("format=jira");
+    expect(url).toContain(`finding=${encodeURIComponent(FINDINGS[0]!.id)}`);
+  });
+
   it("filters by severity and text", () => {
     mockFetch({ "/api/sessions/s1/lines": { rows: [] } });
     render(<Findings id="s1" findings={FINDINGS} onShowInLog={() => undefined} />);

@@ -874,3 +874,8 @@ button.lane-chip.off {
 .table td.mono {
   white-space: nowrap;
 }
+.finding-body .actions {
+  display: inline-flex;
+  gap: 12px;
+  align-items: center;
+}

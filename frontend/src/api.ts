@@ -374,7 +374,9 @@ export const api = {
   dumpsysText: (id: string, index: number) => request<string>(`${s(id)}/dumpsys/${index}`),
   dumpsysParsed: (id: string, index: number) => request<DumpsysParsed>(`${s(id)}/dumpsys/${index}/parsed`),
   trends: (id: string) => request<Trends>(`${s(id)}/trends`),
-  reportUrl: (id: string) => `${s(id)}/report.html`,
+  reportUrl: (id: string, anonymize = false) => `${s(id)}/report.html${anonymize ? "?anonymize=true" : ""}`,
+  exportFinding: (id: string, findingId: string, format: "jira" | "markdown") =>
+    request<string>(`${s(id)}/export?${new URLSearchParams({ finding: findingId, format })}`),
 };
 
 /** Kept for the backend badge in the header. */

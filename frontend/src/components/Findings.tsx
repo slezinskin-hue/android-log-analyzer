@@ -110,6 +110,17 @@ function FindingCard({
       .catch(() => setLines([]));
   }, [open, lines, id, f.evidence]);
 
+  const [copied, setCopied] = useState<string | null>(null);
+  const copy = async (format: "jira" | "markdown") => {
+    try {
+      const text = await api.exportFinding(id, f.id, format);
+      await navigator.clipboard.writeText(text);
+      setCopied(format === "jira" ? "Copied for Jira" : "Copied as Markdown");
+    } catch (e) {
+      setCopied(`Copy failed: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  };
+
   const first = f.evidence[0];
   return (
     <article ref={card} className={`finding${open ? " open" : ""}${focus !== null ? " focused" : ""}`}>
@@ -152,11 +163,25 @@ function FindingCard({
               {f.process && ` · process ${f.process}`}
               {f.last_ts && f.last_ts !== f.first_ts && ` · last seen ${f.last_ts}`}
             </span>
-            {first && (
-              <button type="button" className="link" onClick={() => onShowInLog(first)}>
-                Show in log
+            <span className="actions">
+              {copied && <span role="status">{copied}</span>}
+              <button
+                type="button"
+                className="link"
+                onClick={() => void copy("jira")}
+                title="Jira wiki markup with the log lines"
+              >
+                Copy for Jira
               </button>
-            )}
+              <button type="button" className="link" onClick={() => void copy("markdown")}>
+                Copy as Markdown
+              </button>
+              {first && (
+                <button type="button" className="link" onClick={() => onShowInLog(first)}>
+                  Show in log
+                </button>
+              )}
+            </span>
           </div>
         </div>
       )}

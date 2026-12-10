@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api, SEVERITIES, type Evidence, type FindingData, type LogRow, type Severity } from "../api";
 import { levelChar } from "../format";
 
@@ -6,9 +6,11 @@ interface Props {
   id: string;
   findings: FindingData[];
   onShowInLog: (ev: Evidence) => void;
+  focus?: { id: string; nonce: number } | null;
+  onFocus?: (findingId: string) => void;
 }
 
-export function Findings({ id, findings, onShowInLog }: Props) {
+export function Findings({ id, findings, onShowInLog, focus = null, onFocus }: Props) {
   const [shown, setShown] = useState<Set<Severity>>(() => new Set(SEVERITIES));
   const [text, setText] = useState("");
 
@@ -18,6 +20,7 @@ export function Findings({ id, findings, onShowInLog }: Props) {
     return c;
   }, [findings]);
 
+  const titles = useMemo(() => new Map(findings.map((f) => [f.id, f.title])), [findings]);
   const needle = text.trim().toLowerCase();
   const visible = findings.filter(
     (f) =>
@@ -63,6 +66,9 @@ export function Findings({ id, findings, onShowInLog }: Props) {
           finding={f}
           defaultOpen={i < 3 && (f.severity === "critical" || f.severity === "high")}
           onShowInLog={onShowInLog}
+          focus={focus?.id === f.id ? focus.nonce : null}
+          titles={titles}
+          onFocus={onFocus}
         />
       ))}
       {!visible.length && <div className="empty">No findings match the filter.</div>}
@@ -75,13 +81,26 @@ function FindingCard({
   finding: f,
   defaultOpen,
   onShowInLog,
+  focus,
+  titles,
+  onFocus,
 }: {
   id: string;
   finding: FindingData;
   defaultOpen: boolean;
   onShowInLog: (ev: Evidence) => void;
+  focus: number | null;
+  titles: Map<string, string>;
+  onFocus?: (findingId: string) => void;
 }) {
   const [open, setOpen] = useState(defaultOpen);
+  const card = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (focus === null) return;
+    setOpen(true);
+    card.current?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+  }, [focus]);
   const [lines, setLines] = useState<LogRow[][] | null>(null);
 
   useEffect(() => {
@@ -93,7 +112,7 @@ function FindingCard({
 
   const first = f.evidence[0];
   return (
-    <article className={`finding${open ? " open" : ""}`}>
+    <article ref={card} className={`finding${open ? " open" : ""}${focus !== null ? " focused" : ""}`}>
       <button type="button" className="finding-head" onClick={() => setOpen(!open)} aria-expanded={open}>
         <span className={`sev sev-${f.severity}`}>{f.severity}</span>
         <span className="finding-title">{f.title}</span>
@@ -108,7 +127,7 @@ function FindingCard({
           {f.description && <pre className="desc">{f.description}</pre>}
           {f.hint && <div className="hint">{f.hint}</div>}
           {lines === null && f.evidence.length > 0 && <p className="muted small">Loading log lines…</p>}
-          {lines?.map((rows, i) => (
+          {lines?.filter((rows) => rows.length > 0).map((rows, i) => (
             <pre key={i} className="evidence">
               {rows.map((r) => (
                 <div key={r.id} className={`lvl-${levelChar(r.level)}`}>
@@ -117,6 +136,16 @@ function FindingCard({
               ))}
             </pre>
           ))}
+          {f.related && f.related.length > 0 && (
+            <div className="related small">
+              <span className="muted">Related:</span>
+              {f.related.map((rid) => (
+                <button key={rid} type="button" className="chip-link" onClick={() => onFocus?.(rid)}>
+                  {titles.get(rid) ?? rid}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="row small muted">
             <span>
               Rule {f.rule_id}

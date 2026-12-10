@@ -38,6 +38,12 @@ export function Overview({ id, status, report }: Props) {
             .filter(Boolean)
             .join(" · ")}
           {device.timezone && ` · device time zone ${device.timezone}`}
+          {device.kernel_version && (
+            <>
+              <br />
+              Kernel: {device.kernel_version}
+            </>
+          )}
           {device.build_fingerprint && (
             <>
               <br />

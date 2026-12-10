@@ -19,12 +19,14 @@ from pathlib import Path
 from typing import Any, TextIO
 
 from ala.analyzers import AnalysisContext, Analyzer, default_analyzers
+from ala.correlate import correlate
 from ala.engine import merge_findings
-from ala.live.adb import AdbError, AdbLike, LineStream, parse_getprop
+from ala.live.adb import AdbError, AdbLike, LineStream, ReadOnlyViolationError, ensure_read_only
 from ala.model import DumpsysSection, Finding, InputFile, Session, SourceKind
 from ala.normalize import Normalizer
 from ala.parsers.dumpsys import parse_section
 from ala.parsers.logcat import LogcatParser, ParseStats
+from ala.parsers.props import parse_getprop
 from ala.report.data import report_data
 from ala.store import Store
 
@@ -47,6 +49,10 @@ class LiveOptions:
         for svc in self.dumpsys_services:
             if not _SERVICE.match(svc):
                 raise ValueError(f"invalid dumpsys service {svc!r}")
+            try:
+                ensure_read_only(["shell", "dumpsys", *svc.split()])
+            except ReadOnlyViolationError as exc:
+                raise ValueError(str(exc)) from None
         if self.dumpsys_interval_s < 5:
             raise ValueError("dumpsys interval must be at least 5 s")
 
@@ -189,10 +195,12 @@ class LiveSession:
             connections += 1
             self.state = "streaming"
             self.error = None
+            got = 0
             try:
                 for raw in stream:
                     if self._stop.is_set():
                         break
+                    got += 1
                     self._handle(raw.rstrip("\r\n"), replay)
             except (OSError, ValueError) as exc:  # pipe closed while stopping
                 if not self._stop.is_set():
@@ -202,6 +210,11 @@ class LiveSession:
                 self._stream = None
             if self._stop.is_set():
                 break
+            if got == 0:
+                self.error = (
+                    "logcat ended without output: is the device connected and authorized? "
+                    "(adb devices)"
+                )
             self.gaps.append(Gap(_now(), self.lines, "logcat stream ended (device disconnected?)"))
             self.state = "reconnecting"
             self._stop.wait(self.options.reconnect_delay_s)
@@ -269,6 +282,7 @@ class LiveSession:
             findings.extend(a.finalize(ctx))
         s.findings = merge_findings(findings)
         s.timeline = sorted(ctx.timeline, key=lambda ev: ev.ts_ns)
+        correlate(s)
         self._dirty = False
         self._last_findings = time.monotonic()
 

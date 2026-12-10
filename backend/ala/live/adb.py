@@ -1,9 +1,15 @@
 """A deliberately read-only adb client.
 
 The tool is used on shared test benches, so it must never change device state. Every command
-goes through ``ensure_read_only``: only ``logcat`` (without clear/resize/prune options) and
-``shell`` running ``dumpsys``, ``getprop`` or ``dmesg`` are allowed, with arguments restricted
-to safe characters because ``adb shell`` hands them to the device shell unquoted.
+goes through ``ensure_read_only``, an allow-list:
+
+* ``logcat`` with only ``-b``/``-v``/``-T`` (each with a value) and ``-d``/``-D``;
+* ``shell dumpsys <service>`` with only the dump-selecting words in ``DUMPSYS_SAFE_ARGS``
+  (many services *act* on extra arguments, e.g. ``battery unplug`` or ``gfxinfo <pkg> reset``);
+* ``shell getprop [name]`` and ``shell dmesg [-T]`` (``dmesg -c`` would clear the buffer).
+
+Arguments are restricted to safe characters because ``adb shell`` hands them to the device
+shell unquoted.
 """
 
 from __future__ import annotations
@@ -16,16 +22,42 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Protocol
 
+from ala.parsers.props import parse_getprop as parse_getprop
+
 DEFAULT_TIMEOUT_S = 60
 ADB_MISSING = "adb not found: install Android platform-tools or add adb to PATH"
 
 _SAFE_ARG = re.compile(r"^[A-Za-z0-9_.,:/=+-]+$")
+_SERVICE_NAME = re.compile(r"^[A-Za-z0-9_.@/-]+$")
 _SAFE_ADDRESS = re.compile(r"^[A-Za-z0-9_.-]+(?::\d{1,5})?$")
 _SHELL_READ_COMMANDS = frozenset({"dumpsys", "getprop", "dmesg"})
 _LOGCAT_FORBIDDEN = frozenset(
     {"-c", "--clear", "-G", "--buffer-size", "-P", "--prune", "-f", "--file", "-r", "-n"}
 )
-_LOGCAT_ALLOWED = frozenset({"-b", "-v", "-T", "-d", "-D"})
+_LOGCAT_WITH_VALUE = frozenset({"-b", "-v", "-T"})
+_LOGCAT_FLAGS = frozenset({"-d", "-D"})
+# Words that only choose what a service dumps. Anything else (e.g. "unplug", "reset",
+# "set", "force-idle", a package name followed by a command) is refused.
+DUMPSYS_SAFE_ARGS = frozenset(
+    {
+        "processes",
+        "activities",
+        "services",
+        "broadcasts",
+        "providers",
+        "recents",
+        "lru",
+        "oom",
+        "lmk",
+        "intents",
+        "permissions",
+        "packages",
+        "-a",
+        "-c",
+        "--checkin",
+    }
+)
+_DMESG_SAFE_ARGS = frozenset({"-T"})
 
 
 class AdbError(RuntimeError):
@@ -42,22 +74,45 @@ def ensure_read_only(args: list[str]) -> None:
         raise ReadOnlyViolationError("empty adb command")
     command, rest = args[0], args[1:]
     if command == "logcat":
-        for i, arg in enumerate(rest):
+        i = 0
+        while i < len(rest):
+            arg = rest[i]
             if arg in _LOGCAT_FORBIDDEN:
                 raise ReadOnlyViolationError(f"logcat {arg} would change the device log buffer")
-            if arg.startswith("-") and arg not in _LOGCAT_ALLOWED:
-                raise ReadOnlyViolationError(f"logcat option {arg} is not on the read-only list")
-            if not arg.startswith("-") and (i == 0 or rest[i - 1] not in _LOGCAT_ALLOWED):
-                raise ReadOnlyViolationError(f"unexpected logcat argument {arg!r}")
+            if arg in _LOGCAT_WITH_VALUE:
+                if i + 1 >= len(rest) or not _SAFE_ARG.match(rest[i + 1].replace(" ", "")):
+                    raise ReadOnlyViolationError(f"logcat {arg} needs a plain value")
+                i += 2
+                continue
+            if arg not in _LOGCAT_FLAGS:
+                raise ReadOnlyViolationError(
+                    f"logcat argument {arg!r} is not on the read-only list"
+                )
+            i += 1
         return
     if command == "shell":
         if not rest or rest[0] not in _SHELL_READ_COMMANDS:
             raise ReadOnlyViolationError(
                 f"only {sorted(_SHELL_READ_COMMANDS)} may run in adb shell"
             )
-        for arg in rest[1:]:
+        tool, params = rest[0], rest[1:]
+        for arg in params:
             if not _SAFE_ARG.match(arg):
                 raise ReadOnlyViolationError(f"unsafe shell argument {arg!r}")
+        if tool == "dumpsys":
+            if not params or not _SERVICE_NAME.match(params[0]):
+                raise ReadOnlyViolationError("dumpsys needs a service name")
+            extra = [a for a in params[1:] if a not in DUMPSYS_SAFE_ARGS]
+            if extra:
+                raise ReadOnlyViolationError(
+                    f"dumpsys {params[0]} {' '.join(extra)}: arguments other than "
+                    f"{', '.join(sorted(DUMPSYS_SAFE_ARGS))} may change the device"
+                )
+        elif tool == "dmesg":
+            if any(a not in _DMESG_SAFE_ARGS for a in params):
+                raise ReadOnlyViolationError("dmesg options other than -T are not allowed")
+        elif tool == "getprop" and len(params) > 1:
+            raise ReadOnlyViolationError("getprop takes at most one property name")
         return
     raise ReadOnlyViolationError(f"adb {command} is not allowed (read-only tool)")
 
@@ -98,14 +153,6 @@ def parse_devices(output: str) -> list[Device]:
             )
         )
     return devices
-
-
-def parse_getprop(output: str) -> dict[str, str]:
-    """Parse ``getprop`` output: ``[key]: [value]`` per line."""
-    props: dict[str, str] = {}
-    for m in re.finditer(r"^\[([^\]]+)\]: \[(.*)\]\s*$", output, re.M):
-        props[m[1]] = m[2]
-    return props
 
 
 class LineStream(Protocol):

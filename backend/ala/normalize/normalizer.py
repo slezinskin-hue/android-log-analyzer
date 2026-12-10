@@ -70,10 +70,16 @@ class Normalizer:
 
     # -- files ---------------------------------------------------------------------------
 
-    def start_file(self, mtime: float | None) -> None:
-        """Called before each input. The first file's mtime anchors year inference."""
+    def start_file(self, mtime: float | None, reference: datetime | None = None) -> None:
+        """Called before each input. The first file anchors year inference: ``reference``
+        (e.g. the bugreport's dumpstate time) if given, else the file's mtime."""
         if self._ref_date is None:
-            when = datetime.fromtimestamp(mtime, UTC) if mtime is not None else datetime.now(UTC)
+            if reference is not None:
+                when = reference
+            elif mtime is not None:
+                when = datetime.fromtimestamp(mtime, UTC)
+            else:
+                when = datetime.now(UTC)
             self._ref_date = (when.year, when.month, when.day)
 
     # -- entries -------------------------------------------------------------------------

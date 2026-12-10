@@ -1,0 +1,414 @@
+# Podręcznik użytkownika
+
+Jak zainstalować i uruchomić Android Log Analyzer, jak analizować pliki i urządzenia na żywo, jak czytać wyniki. Formaty wejścia opisuje [FORMATS.md](FORMATS.md), znaczenie poszczególnych reguł [ANALYZERS.md](ANALYZERS.md).
+
+Spis treści:
+
+1. [Instalacja](#1-instalacja)
+2. [Uruchomienie](#2-uruchomienie)
+3. [Polecenia CLI](#3-polecenia-cli)
+4. [Raporty i CI](#4-raporty-i-ci)
+5. [Interfejs w przeglądarce](#5-interfejs-w-przeglądarce)
+6. [Język zapytań przeglądarki logów](#6-język-zapytań-przeglądarki-logów)
+7. [Tryb na żywo](#7-tryb-na-żywo)
+8. [Zmienne środowiskowe](#8-zmienne-środowiskowe)
+9. [Rozwiązywanie problemów](#9-rozwiązywanie-problemów)
+
+---
+
+## 1. Instalacja
+
+Wymagania: **Python 3.12+**, **Node.js 22+** (tylko do zbudowania interfejsu), dla trybu na żywo **adb** z Android SDK Platform-Tools.
+
+Backend (z katalogu `backend/`):
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1          # Linux/macOS: source .venv/bin/activate
+pip install -e .                    # albo pip install -e ".[dev]" dla narzędzi deweloperskich
+```
+
+Frontend (z katalogu `frontend/`, raz i po każdej zmianie frontendu):
+
+```powershell
+npm ci
+npm run build                       # wynik w frontend/dist
+```
+
+Backend sam znajduje zbudowany interfejs w `frontend/dist`, licząc ścieżkę względem kodu źródłowego (`backend/ala/api/app.py`). Przy instalacji innej niż `pip install -e` (np. pakiet w `site-packages`) wskaż katalog zmienną `ALA_UI_DIR`.
+
+## 2. Uruchomienie
+
+Zalecany sposób to `python -m ala` (z aktywnym `.venv`). Polecenie `ala` działa tak samo, ale na Windows jest to wygenerowany przez pip plik `ala.exe`, który niektóre antywirusy błędnie oznaczają jako podejrzany ([§9](#9-rozwiązywanie-problemów)).
+
+```powershell
+python -m ala --help
+python -m ala --version             # ala 0.1.0.dev0
+python -m ala serve                 # UI + API na http://127.0.0.1:8000, otwiera przeglądarkę
+python -m ala analyze logcat.txt    # analiza w konsoli
+```
+
+Bez argumentów `ala` pokazuje pomoc.
+
+## 3. Polecenia CLI
+
+Definicje: `backend/ala/cli.py`.
+
+| Polecenie | Do czego |
+|---|---|
+| [`analyze`](#analyze) | analiza plików, lista problemów w konsoli, raport HTML/JSON, kod wyjścia dla CI |
+| [`detect`](#detect) | jaki to plik: rodzaj, format, kodowanie |
+| [`devices`](#devices) | urządzenia widoczne dla adb, opcjonalnie `adb connect` |
+| [`live`](#live) | analiza podłączonego urządzenia na żywo, w konsoli |
+| [`serve`](#serve) | lokalny serwer interfejsu i API |
+
+Opcja globalna: `--version` / `-V` (wypisuje wersję i kończy).
+
+### `analyze`
+
+```text
+ala analyze [OPCJE] ŚCIEŻKA...
+```
+
+| Argument / opcja | Domyślnie | Opis |
+|---|---|---|
+| `ŚCIEŻKA...` | wymagane | Pliki, katalogi, archiwa `.zip`/`.gz`. Muszą istnieć (inaczej błąd użycia, kod 2). Kilka plików jest analizowanych jako jedna sesja (np. `logcat.0 … logcat.N`, bugreport + osobne tombstone'y). |
+| `--output`, `-o PLIK` | – | Zapisz raport. Format z rozszerzenia (`.html`, `.htm`, `.json`) albo z `--format`. |
+| `--format`, `-f FORMAT` | z rozszerzenia, a bez niego `html` | `html` albo `json`. |
+| `--year ROK` | wnioskowany | Rok dla logów bez roku w znacznikach czasu ([FORMATS.md §11.1](FORMATS.md#111-czas-i-rok)). |
+| `--db PLIK` | baza w pamięci | Zachowaj sparsowane dane w pliku DuckDB (do własnych zapytań SQL). Plik nie może istnieć (inaczej błąd parametru i kod 2), żeby stare dane nie mieszały się z nowymi. |
+| `--fail-on WAGA` | – | Kod wyjścia 1, jeśli jest finding o wadze co najmniej `WAGA` (`critical`, `high`, `medium`, `low`, `info`, wielkość liter bez znaczenia). Nieznana wartość → błąd użycia (kod 2). |
+| `--limit N` | 25 | Ile findingów wypisać w konsoli (raport zawiera wszystkie). |
+
+Wynik w konsoli: tabela *Inputs* (plik, format, liczba sparsowanych linii, notatka) i tabela *Findings* (waga, kategoria, tytuł, licznik). Przykład dla pliku testowego:
+
+```text
+> python -m ala analyze tests/fixtures/logcat/threadtime_mixed.txt --year 2026 --fail-on high
+Inputs
+ File                                       │ Format     │ Lines │ Notes
+────────────────────────────────────────────┼────────────┼───────┼───────
+ tests\fixtures\logcat\threadtime_mixed.txt │ threadtime │    29 │
+Findings (4)
+ Severity │ Category │ Finding                                                  │ Count
+──────────┼──────────┼──────────────────────────────────────────────────────────┼───────
+ high     │ crash    │ Crash com.example.media: FileNotFoundException           │     1
+ high     │ anr      │ ANR in com.example.launcher: Input dispatching timed out │     1
+ low      │ memory   │ LMK killed cached processes (1 distinct)                 │     1
+ info     │ logging  │ logd collapsed 14 repeated lines (chatty)                │     1
+> echo $LASTEXITCODE
+1
+```
+
+Bugreport z osobnymi tombstone'ami i śladem ANR:
+
+```text
+> python -m ala analyze tests/fixtures/bugreport -o wynik.json
+Inputs
+ File                                                 │ Format    │ Lines │ Notes
+──────────────────────────────────────────────────────┼───────────┼───────┼──────────────────────────────────────
+ tests\fixtures\bugreport\anr_2026-12-10-10-00-30-700 │ traces    │    25 │ ANR traces of com.example.nav
+ tests\fixtures\bugreport\bugreport-demo.txt          │ bugreport │    15 │ bugreport: 1 anr, 2 dumpsys, 1 kernel, 2 logcat, 1 other, 1 props
+ tests\fixtures\bugreport\tombstone_00                │ tombstone │    17 │ native crash of com.example.audio (SIGSEGV)
+ …
+Findings (10)
+ critical │ native_crash │ Native crash android.hardware.camera.provider@2.7-service: SIGABRT in camera.demo.so (Pipeline::configure(int))
+ high     │ anr          │ ANR in com.example.nav: Input dispatching timed out
+ high     │ anr          │ Deadlock in com.example.nav: main ↔ TileLoader
+ …
+JSON report: wynik.json
+```
+
+Kolumna *Lines* pokazuje linie sparsowane jako wpisy logu (dla bugreportu: linie sekcji logcata).
+
+### `detect`
+
+```text
+ala detect ŚCIEŻKA...
+```
+
+Dla każdego wejścia (po rozwinięciu katalogów i archiwów) wypisuje: *File*, *Kind* (`logcat`, `dumpsys`, `bugreport`, `kernel`, `tombstone`, `anr_traces` albo `?`), *Format* (np. `threadtime`, `long`, `meminfo`, `full`, `traces`), *Encoding* i *Confidence* (udział pasujących linii). Przydatne, gdy plik jest raportowany jako `unrecognized file format`. Reguły detekcji: [FORMATS.md §4](FORMATS.md#4-jak-działa-detekcja).
+
+### `devices`
+
+```text
+ala devices [--connect HOST[:PORT]]
+```
+
+Wypisuje urządzenia z `adb devices -l`: *Serial*, *State* (`device`, `unauthorized`, `offline` …), *Model*, *Transport* (`usb` albo `network`, gdy serial ma postać `host:port`). `--connect` najpierw wykonuje `adb connect HOST[:PORT]` (port domyślny 5555) i wypisuje odpowiedź adb. Gdy adb jest niedostępne albo `connect` się nie uda – komunikat i kod 2.
+
+### `live`
+
+```text
+ala live [--serial S] [--connect HOST[:PORT]] [--dumpsys LISTA] [--interval SEK] [--duration SEK]
+```
+
+| Opcja | Domyślnie | Opis |
+|---|---|---|
+| `--serial`, `-s` | jedyne gotowe urządzenie | Serial z `ala devices`. Gdy podłączonych gotowych urządzeń jest kilka, trzeba go podać (narzędzie nigdy nie wybiera urządzenia „po cichu”, jeśli jest wybór). |
+| `--connect` | – | Najpierw `adb connect`; jeśli nie podano `--serial`, serialem staje się `HOST:PORT` (port 5555, gdy nie podano). |
+| `--dumpsys` | `meminfo,cpuinfo` | Lista usług dumpsys oddzielona przecinkami (np. `meminfo,cpuinfo,activity processes,car_service`); `''` wyłącza zrzuty. Nazwa usługi: litery, cyfry, `_ . -`; po spacji dozwolone są tylko argumenty wybierające zrzut (`processes`, `activities`, `services`, `packages`, `-a` … – pełna lista w [SECURITY_PRIVACY.md §1.2](SECURITY_PRIVACY.md#12-ensure_read_only)), np. `battery unplug` jest odrzucane. |
+| `--interval` | 60 | Sekundy między zrzutami dumpsys; minimum 5. |
+| `--duration` | do Ctrl+C | Zatrzymaj po tylu sekundach. |
+
+Przebieg: tworzony jest folder sesji w `ALA_HOME` ([ARCHITECTURE.md §9](ARCHITECTURE.md#9-sesje-i-foldery-sesji-ala_home)), nowe i „urosłe” findingi są wypisywane z godziną, wagą i licznikiem. Po Ctrl+C (albo `--duration`) w folderze sesji powstaje `report.html`, a w konsoli podsumowanie:
+
+```text
+Live session 20261210-101500-live-3fa2 on R58M12ABCDE. Press Ctrl+C to stop.
+Recording to C:\Users\<użytkownik>\.ala\sessions\20261210-101500-live-3fa2
+10:15:07 high     Crash com.example.app: NullPointerException
+10:16:40 high     Crash com.example.app: NullPointerException (2x)
+Stopped: 48,512 lines, 3 findings, 4 dumpsys snapshots.
+HTML report: C:\Users\<użytkownik>\.ala\sessions\20261210-101500-live-3fa2\report.html
+```
+
+(Przykład ilustracyjny – format linii zgodny z kodem, wartości przykładowe.)
+
+Sesję nagraną z CLI można później otworzyć w UI (lista *Recent sessions*). Szczegóły trybu na żywo: [§7](#7-tryb-na-żywo).
+
+### `serve`
+
+```text
+ala serve [--host 127.0.0.1] [--port 8000] [--reload] [--open/--no-open]
+```
+
+| Opcja | Domyślnie | Opis |
+|---|---|---|
+| `--host` | `127.0.0.1` | Interfejs sieciowy. Zostaw domyślny: API nie ma uwierzytelniania ([SECURITY_PRIVACY.md](SECURITY_PRIVACY.md#3-praca-lokalna)). |
+| `--port` | 8000 | Port. |
+| `--reload` | wyłączone | Automatyczny restart po zmianie kodu (dla deweloperów). |
+| `--open` / `--no-open` | `--open` | Po ok. 1,5 s otwórz UI w domyślnej przeglądarce. |
+
+Jeśli frontend nie jest zbudowany, pod `/` serwer zwraca krótką informację, jak go zbudować (`npm run build`) albo uruchomić tryb deweloperski (`npm run dev`, http://localhost:5173). API działa niezależnie od UI.
+
+## 4. Raporty i CI
+
+### Raport HTML
+
+`-o raport.html` (albo przycisk *HTML report* w UI, albo `report.html` po `ala live`) tworzy **jeden samodzielny plik** (style w środku, bez skryptów i zewnętrznych zasobów), który można dołączyć do zgłoszenia. Zawartość:
+
+- nagłówek: wersja narzędzia, czas wygenerowania, id sesji; karty *Inputs*, *Log entries*, *From*, *To*, *Duration*, *Boots*, *Findings*; liczniki wag; odcisk builda,
+- **Findings**: każdy finding jako rozwijany blok (pierwsze 10 o wadze `critical`/`high` są rozwinięte) z opisem, podpowiedzią, liniami dowodu (do 40), powiązanymi findingami (*Related*), regułą, procesem, „last seen” i pierwszym miejscem w pliku,
+- **Timeline** (do 300 zdarzeń), **Lines per minute** (wykres wszystkich linii i błędów E/F; przerwy w czasie nie są w skali),
+- **Statistics**: poziomy, najczęstsze tagi, tagi błędów (E/F), najbardziej gadatliwe procesy (po 15),
+- **Boots** (od–do, liczba wpisów, czy start jest w logu, *Screen on after*, plik:linia), **Inputs** (rodzaj, format, kodowanie, linie: wszystkie, sparsowane, kontynuacje, pominięte, notatki).
+
+Uwaga: raport zawiera fragmenty logu (linie dowodu), więc dotyczą go te same zasady prywatności co samego logu ([SECURITY_PRIVACY.md](SECURITY_PRIVACY.md)).
+
+### Raport JSON
+
+`-o wynik.json` (albo `-f json`). Struktura (taka sama jak `report` w API, plus pole `lines` w findingach):
+
+```json
+{
+  "tool": {"name": "android-log-analyzer", "version": "0.1.0.dev0"},
+  "session": {
+    "id": "b6a38605faf0", "clock": "wall",
+    "start_ts": "2026-12-10 09:59:55.000", "end_ts": "2026-12-10 10:04:00.000",
+    "duration": "4 min 05 s", "entries": 20, "boots": 1,
+    "device": {"build_fingerprint": "example/demo_ivi/demo:14/…", "manufacturer": "Example",
+               "model": "Demo IVI", "android_version": "14", "sdk_int": 34,
+               "timezone": "Europe/Warsaw", "kernel_version": "Linux version 5.15.0-example …"}
+  },
+  "inputs": [{"path": "…/bugreport-demo.txt", "kind": "bugreport", "format": "bugreport",
+              "encoding": "utf-8", "size_bytes": 6302, "lines_total": 106, "lines_parsed": 15,
+              "lines_continuation": 0, "lines_skipped": 4,
+              "note": "bugreport: 1 anr, 2 dumpsys, 1 kernel, 2 logcat, 1 other, 1 props"}],
+  "boots": [{"boot_id": 0, "started_in_log": true, "start_ts": "…", "end_ts": "…", "entries": 20,
+             "enable_screen_ms": 25000, "boot_completed": false, "source_file": "…", "first_line": 21}],
+  "summary": {"findings": 10, "by_severity": {"critical": 1, "high": 5, "medium": 2, "low": 2}},
+  "findings": [{
+    "id": "anr:com.example.nav|Input dispatching timed out", "rule_id": "anr",
+    "category": "anr", "severity": "high", "title": "ANR in com.example.nav: Input dispatching timed out",
+    "description": "Process: com.example.nav (PID 1600)\n…", "hint": "The main thread is blocked on a lock …",
+    "signature": "com.example.nav|Input dispatching timed out", "count": 1, "process": "com.example.nav",
+    "first_ts_ns": 1796896830600000000, "last_ts_ns": 1796896830600000000,
+    "first_ts": "2026-12-10 10:00:30.600", "last_ts": "2026-12-10 10:00:30.600",
+    "evidence": [{"source_file": "…/bugreport-demo.txt", "start_line": 30, "end_line": 32}],
+    "related": ["anr.deadlock:com.example.nav|TileLoader|main", "memory.lmk:*|cached"],
+    "lines": ["     30  12-10 10:00:30.600   800   833 E ActivityManager: ANR in com.example.nav …", "…"]
+  }],
+  "stats": {"levels": {"info": 13, "warn": 1, "error": 5, "fatal": 1},
+            "top_tags": [["ActivityManager", 4]], "top_error_tags": [], "top_processes": []},
+  "timeline": [{"ts": "2026-12-10 09:59:55.000", "ts_ns": 1796896795000000000, "lane": "boot",
+                "kind": "boot_start", "label": "Boot #0", "finding_id": null}]
+}
+```
+
+`ts_ns` to nanosekundy, ale zegar urządzenia jest w nich zapisany „jak UTC”, bez konwersji strefy ([FORMATS.md §11.1](FORMATS.md#111-czas-i-rok)). `id` findingu (`rule_id:signature`) jest stabilny między uruchomieniami na tym samym logu, więc nadaje się do porównań i list wyjątków w CI.
+
+Nieznane rozszerzenie pliku wyjściowego (np. `-o raport.txt`) jest odrzucane **przed** analizą jako błąd parametru `unknown report format 'txt': use .html or .json (or --format)`, z kodem wyjścia 2 – podaj `.html`/`.json` albo `--format`.
+
+### Kody wyjścia
+
+| Kod | Kiedy |
+|---|---|
+| 0 | Analiza się udała i (jeśli podano `--fail-on`) nie ma findingów o wadze ≥ progu. |
+| 1 | `--fail-on`: jest finding o wadze ≥ progu (`EXIT_FINDINGS`). Również nieobsłużony wyjątek (np. nieznany format raportu). |
+| 2 | Żadne wejście nie zostało rozpoznane (`None of the inputs is a log file this tool understands.`, `EXIT_NO_INPUT`); błąd adb w `devices`/`live` (brak adb, brak urządzenia, kilka urządzeń bez `--serial`, nieudany `connect`); błąd użycia (nieistniejąca ścieżka, zła wartość opcji – zwraca Typer/Click). |
+
+### Użycie w CI
+
+```bash
+# Jenkins / GitHub Actions: zbierz log po teście i przerwij przy problemach high lub gorszych
+adb -s "$SERIAL" logcat -d -b all -v threadtime -v year > logcat.txt
+python -m ala analyze logcat.txt --fail-on high -o ala-report.html
+# kod 1 → są findingi >= high; kod 2 → plik nierozpoznany; raport HTML jako artefakt buildu
+```
+
+- Raport jest zapisywany przed sprawdzeniem `--fail-on`, więc jest dostępny także przy kodzie 1.
+- Do automatycznych porównań używaj raportu JSON i pól `rule_id`, `severity`, `id`.
+- JUnit XML, Markdown, eksport do Jiry, `ala compare` i biblioteka Robot Framework są *planowane* (faza 6, [PLAN.md §7](PLAN.md#7-cli-i-integracja-z-ci)).
+
+## 5. Interfejs w przeglądarce
+
+Uruchom `python -m ala serve` i otwórz http://127.0.0.1:8000. Plakietka w prawym górnym rogu pokazuje stan backendu (*Backend 0.1.0.dev0*, *Connecting to backend…* albo *Backend unavailable — run ala serve*).
+
+### Ekran startowy
+
+| Panel | Działanie |
+|---|---|
+| **Open log file** | Przeciągnij pliki albo kliknij, by wybrać (`.txt`, `.log`, `.gz`, `.zip`; kilka plików naraz, np. `logcat.0 … logcat.N`, analizowane razem). Pliki są kopiowane do folderu sesji i analizowane w tle; od razu otwiera się widok sesji. |
+| **Live device** | Lista urządzeń z `adb devices` (przycisk *Refresh*); niegotowe (np. `unauthorized`) są wyszarzone ze stanem. Pole *Wi-Fi: IP address[:port]* + *Connect* wykonuje `adb connect`. *dumpsys snapshots* (domyślnie `meminfo, cpuinfo`) i *every* (30 s, 1, 2, 5, 10 min). *Start live analysis* zaczyna sesję. Gdy jest dokładnie jedno gotowe urządzenie, jest wybrane automatycznie. |
+| **Recent sessions** | Do 20 ostatnich sesji (z pamięci serwera i z dysku): id, źródło (pliki albo model + serial), stan, liczba linii, findingów. Kliknięcie otwiera sesję. |
+
+### Widok sesji
+
+Nagłówek: tytuł (nazwy plików albo model i serial), rodzaj (*File analysis* / *Live session*), stan, liczba linii, dla sesji na żywo linie/s, liczba findingów, przycisk *Stop* (aktywna sesja na żywo) i *HTML report* (otwiera raport w nowej karcie). Aktywne sesje są odpytywane co sekundę; raport odświeża się, gdy zmieni się jego wersja. Adres zakładki ma postać `#/session/<id>/<zakładka>`, więc można go zapisać.
+
+| Zakładka | Zawartość |
+|---|---|
+| **Overview** | Karty (*Log entries*, *From*, *To*, *Duration*, *Boots*, *Findings*), liczniki wag, urządzenie (producent, model, Android, strefa czasowa, jądro, build). Dla sesji na żywo: stan, linie, usługi dumpsys i interwał, liczba zrzutów i ponownych połączeń, folder nagrania. Wykres *Lines per minute*; gdy są co najmniej 2 zrzuty: *Free RAM over time*, *Biggest processes over time* (6 procesów o najwyższym szczycie), *CPU over time*. Tabele *Top tags*, *Top error tags (E/F)*, *Chattiest processes*, *Levels*, *Boots*, *Inputs*. |
+| **Findings** | Przyciski wag (włącz/wyłącz), filtr tekstowy (tytuł, kategoria, proces, reguła). Karta findingu: opis, podpowiedź, linie dowodu (pierwsze 3 zakresy), *Related* (klik przenosi do powiązanego findingu), reguła, proces, *last seen*, **Show in log** – przechodzi do zakładki *Log* i podświetla pierwszą linię dowodu. Pierwsze 3 findingi `critical`/`high` są rozwinięte. |
+| **Timeline** | Tory *Boot & clock*, *System*, *Crashes & ANRs*, *Processes*, *Memory* (przyciski ukrywają tory). Kropki na osi; większe dla findingów `critical`/`high`; klik przenosi do findingu. Gdy zakres czasu przekracza 2 dni (skoki zegara), kropki są rozmieszczone po kolejności, nie po czasie (z informacją pod osią). Tabela zdarzeń (do 1000). |
+| **Log** | Wirtualizowana przeglądarka (płynna przy milionach linii, strony po 200 wierszy pobierane w miarę przewijania): numer linii, czas, PID, TID, poziom, tag, treść; podpowiedź z nazwą procesu po najechaniu. Lista poziomów (*All levels*, *Debug+*, *Info+*, *Warning+*, *Error+*) i pole zapytania ([§6](#6-język-zapytań-przeglądarki-logów)); filtr działa po 300 ms bez pisania. W sesji na żywo opcja *Follow* (przewijanie na koniec; wyłącza się po przewinięciu w górę). Niedostępna, dopóki analiza pliku trwa. |
+| **dumpsys** (na żywo) / **Sections** (pliki) | Widoczna dla sesji na żywo i dla sesji z sekcjami (dumpsys, sekcje bugreportu, tombstone'y, ślady ANR). Lista sekcji (najnowsze na górze, plakietka *parsed* dla sparsowanych, nieudane zrzuty jako *failed*). Widok *Summary* dla meminfo (RAM, ZRAM, procesy, grupy OOM i kategorie), cpuinfo (load, CPU, I/O wait, procesy), gfxinfo (klatki, % zacinających się, percentyle), package (wersje, SDK, instalator; pakiety systemowe opcjonalnie), activity (wznowiona aktywność, fokus, lista LRU). Widok *Raw* z filtrem linii. |
+
+## 6. Język zapytań przeglądarki logów
+
+Kod: `backend/ala/query.py` (kompilacja do SQL `WHERE` z parametrami – wartości nigdy nie są wklejane do SQL).
+
+**Zasady ogólne:**
+
+- Wyrażenie to ciąg **termów oddzielonych spacjami, łączonych przez AND**. Nie ma OR ani nawiasów (alternatywę można zapisać wyrażeniem regularnym).
+- `-` przed termem neguje go (`-tag:chatty`). Myślnik, po którym jest spacja, nie neguje.
+- Wartości ze spacjami w cudzysłowie: `tag:"Bt Stack"`.
+- Pole bez wartości (np. `tag:`) i niezamknięty cudzysłów lub `/` to błąd (komunikat pod polem filtra; w API kod 400).
+- Puste zapytanie = wszystkie linie.
+
+**Pola:**
+
+| Pole (aliasy) | Kolumna | Operatory | Znaczenie |
+|---|---|---|---|
+| `level` (`lvl`) | `level` | `:` `=` `!=` `>` `>=` `<` `<=` | `level:E` = E i wyżej (`:` oznacza `>=`). Wartości: `V`/`verbose`, `D`/`debug`, `I`/`info`, `W`/`warn`/`warning`, `E`/`error`, `F`/`fatal`, `A`/`assert`. `level=D` = dokładnie D. |
+| `tag` | `tag` | `:` `=` `!=` | Dokładny tag, bez rozróżniania wielkości liter. Wildcardy: `*` (dowolny ciąg), `?` (jeden znak): `tag:Bt*`, `tag:?udio*`. |
+| `proc` (`process`) | `process` | `:` `=` `!=` | Nazwa procesu (z normalizacji PID → proces), jak `tag`, z wildcardami: `proc:com.example.*`. |
+| `pid`, `tid` | `pid`, `tid` | `:` `=` `!=` `>` `>=` `<` `<=` | Liczba: `pid:1234`, `pid>1000`. |
+| `boot` | `boot_id` | jak `pid` | Numer segmentu bootu (od 0): `boot:1`. |
+| `buffer` | `buffer` | `:` `=` `!=` | Dokładnie (z rozróżnianiem wielkości liter): `buffer:crash`, `buffer:events`, `buffer:kernel`; linie sekcji dumpsys mają `dumpsys`. |
+| `uid` | `uid` | `:` `=` `!=` | Dokładnie: `uid:u0_a51`, `uid:1000`. |
+| `msg` (`message`) | `message` | `:` `=` `!=` | Treść **zawiera** tekst (bez rozróżniania wielkości liter): `msg:timeout`. |
+
+Operatory porównania (`>`, `<` …) działają tylko dla `level`, `pid`, `tid`, `boot`; dla innych pól to błąd (`'>' only works with level, pid, tid and boot`). Nazwy pól nie rozróżniają wielkości liter. Słowo z dwukropkiem, którego część przed dwukropkiem nie jest nazwą pola (np. `http://host`), jest traktowane jak zwykły tekst.
+
+**Tekst i wyrażenia regularne:**
+
+| Term | Znaczenie |
+|---|---|
+| `timeout` | treść **lub tag** zawiera słowo (bez rozróżniania wielkości liter) |
+| `"connection lost"` | treść lub tag zawiera frazę |
+| `/fail(ed\|ure)/` | wyrażenie regularne na **treści** (`regexp_matches` w DuckDB) |
+
+Wyrażenia regularne:
+
+- rozróżniają wielkość liter; dla braku rozróżniania użyj `(?i)`: `/(?i)bluetooth/`,
+- są wykonywane przez DuckDB (składnia RE2), a sprawdzane wcześniej składnią Pythona – konstrukcje, których RE2 nie zna (lookahead `(?=…)`, lookbehind, odwołania wsteczne `\1`), dają komunikat `cannot run this filter: …` (HTTP 400),
+- `/` wewnątrz wyrażenia trzeba poprzedzić `\`.
+
+**Wartości puste (NULL):** term na polu, którego wiersz nie ma (np. `pid:5` dla linii jądra bez PID-u), jest fałszywy, a jego negacja (`-pid:5`) – prawdziwa.
+
+**Przykłady:**
+
+```text
+level:E                                   błędy i fatale
+level:W tag:Bt* -tag:chatty               ostrzeżenia i wyżej z tagów Bt*, bez chatty
+proc:com.example.* "timeout"              linie procesów com.example.* z frazą timeout
+pid:1234 level>=I                         jeden proces, Info i wyżej
+boot:1 tag:ActivityManager /ANR in/       ANR-y w drugim boocie
+buffer:events tag:am_*                    zdarzenia ActivityManagera
+-tag:chatty -tag:"Bt Stack" /(?i)disconnect(ed)?/
+```
+
+Lista poziomów nad polem jest doklejana do zapytania jako `level:<litera>`.
+
+## 7. Tryb na żywo
+
+### Zasada działania
+
+Narzędzie wykonuje **tylko polecenia odczytu** (lista w kodzie i testach, [SECURITY_PRIVACY.md](SECURITY_PRIVACY.md#1-gwarancja-tylko-odczyt-dla-adb)):
+
+1. `adb -s <serial> shell getprop` na starcie (model, wersja, strefa czasowa → `getprop.txt`),
+2. `adb -s <serial> logcat -b all -v threadtime -v year` – strumień wszystkich buforów z rokiem w czasie (bez czyszczenia bufora),
+3. co `--interval` sekund `adb -s <serial> shell dumpsys <usługa>` dla każdej usługi z listy.
+
+Strumień jest zapisywany do `logcat.txt`, analizowany tymi samymi analizatorami co pliki, a findingi są przeliczane co ok. 2 s. Na początku sesji logcat odtwarza zawartość bufora urządzenia, więc pierwsze findingi mogą dotyczyć zdarzeń sprzed startu sesji. Gdy połączenie się zerwie (reboot, utrata Wi-Fi), sesja ponawia połączenie co 2 s, zaznacza przerwę (licznik *reconnect(s)* w *Overview*) i pomija linie bufora, które już zapisała. Restart urządzenia jest wykrywany jak w plikach (`boot.reboot`).
+
+Czas w logu to czas urządzenia (zegar IVI i komputera mogą się różnić); strefa urządzenia jest pokazywana w *Overview*. Zrzuty dumpsys mają czas komputera.
+
+W trybie na żywo nie są pobierane tombstone'y, ślady ANR ani dmesg; crashe natywne i ANR-y są widoczne tak, jak opisuje je logcat (z `DEBUG`/`libc` i `ActivityManager`). Pełniejszy obraz daje później `adb bugreport` przeanalizowany jako plik.
+
+### Telefon przez USB
+
+1. Na telefonie: *Opcje programisty* → *Debugowanie USB*.
+2. Podłącz kabel, zaakceptuj na telefonie okno „Zezwolić na debugowanie USB?” (odcisk klucza komputera).
+3. Sprawdź: `python -m ala devices` → stan `device`.
+4. Start: `python -m ala live` (jedno urządzenie) albo `python -m ala live -s <serial>`, ewentualnie w UI *Live device* → *Start live analysis*.
+
+### IVI (head unit) przez Wi-Fi adb
+
+```powershell
+python -m ala devices --connect 192.168.1.20              # adb connect 192.168.1.20:5555, potem lista
+python -m ala live --connect 192.168.1.20 --dumpsys "meminfo,cpuinfo,car_service" --interval 120
+python -m ala live -s 192.168.1.20:5555                    # gdy już połączone
+```
+
+- Adres: `HOST` albo `HOST:PORT` (litery, cyfry, `. _ -`, port do 5 cyfr); bez portu dopisywane jest `:5555`.
+- Urządzenie musi nasłuchiwać adb po TCP (na IVI zwykle skonfigurowane w obrazie deweloperskim; na telefonie np. `adb tcpip 5555` przez USB albo *Debugowanie bezprzewodowe* z parowaniem w Android 11+ – parowania narzędzie nie wykonuje, zrób je ręcznie `adb pair`).
+- `adb connect` zmienia tylko stan adb na komputerze, nie urządzenia.
+- Przy stanowisku często podłączony jest też telefon (np. do testów BT): wtedy podaj `--serial`, bo przy kilku urządzeniach narzędzie odmówi wyboru.
+- Długie sesje: rozsądny interwał dumpsys to 60–300 s; każdy zrzut to osobne wywołanie dumpsys na urządzeniu. Trendy pamięci (`dumpsys.meminfo.growth`) wymagają co najmniej 3 zrzutów `meminfo`.
+
+### Co zostaje po sesji
+
+Folder `ALA_HOME/sessions/<id>`: `logcat.txt`, `getprop.txt`, `dumpsys/*.txt`, `session.duckdb`, `meta.json` (po zatrzymaniu), `report.html` (tylko z CLI). Sesję można otworzyć w UI po restarcie serwera (stan `stopped`, raport z chwili zatrzymania), a nagrany `logcat.txt` przeanalizować jak plik (`ala analyze …/logcat.txt`). Jeśli serwer zostanie przerwany bez zatrzymania sesji, `meta.json` nie powstanie i sesja nie pojawi się na liście (ale `logcat.txt` zostaje).
+
+## 8. Zmienne środowiskowe
+
+| Zmienna | Domyślnie | Znaczenie |
+|---|---|---|
+| `ALA_HOME` | `~/.ala` (Windows: `%USERPROFILE%\.ala`) | Katalog danych; sesje w `ALA_HOME/sessions/`. Katalog jest tworzony automatycznie. |
+| `ALA_ADB` | `adb` z `PATH` | Pełna ścieżka do adb (np. `C:\Android\platform-tools\adb.exe`). Może też wskazywać skrypt, który udaje adb (testy ręczne bez urządzenia). |
+| `ALA_UI_DIR` | `frontend/dist` w repozytorium | Katalog ze zbudowanym frontendem (musi zawierać `index.html`); bez niego API działa, a pod `/` jest strona z instrukcją. |
+
+## 9. Rozwiązywanie problemów
+
+| Objaw | Przyczyna i rozwiązanie |
+|---|---|
+| Antywirus (np. Norton) blokuje albo usuwa `.venv\Scripts\ala.exe` | To launcher wygenerowany przez pip, fałszywy alarm. Używaj `python -m ala …` (działa identycznie). |
+| `adb not found: install Android platform-tools or add adb to PATH` | Zainstaluj Android SDK Platform-Tools i dodaj do `PATH` albo ustaw `ALA_ADB`. W UI ten sam komunikat pojawia się w panelu *Live device*. |
+| Urządzenie ma stan `unauthorized` | Odblokuj ekran i zaakceptuj okno debugowania USB. Jeśli okna nie ma: odłącz kabel, *Opcje programisty* → *Unieważnij autoryzacje debugowania USB*, podłącz ponownie. Na liście w UI takie urządzenie jest wyszarzone. |
+| Stan `offline` | Zrestartuj adb (`adb kill-server`, potem `adb devices`) i sprawdź kabel/połączenie Wi-Fi. |
+| `several devices connected (…): choose one with --serial` | Podaj `--serial` (z `ala devices`). |
+| `no device connected (see 'ala devices')` | Brak urządzenia w stanie `device`. |
+| `invalid address '…' (expected host or host:port)` | Adres dla `--connect` zawiera niedozwolone znaki. |
+| Sesja na żywo stale w stanie `reconnecting` z komunikatem `logcat ended without output…` | Urządzenie odłączyło się albo straciło autoryzację w trakcie sesji (start sesji z niegotowym urządzeniem jest odrzucany od razu). Sprawdź `ala devices`, kabel / Wi-Fi i okno debugowania USB. |
+| `invalid dumpsys service '…'` / `dumpsys interval must be at least 5 s` | Nazwa usługi z niedozwolonymi znakami (`;`, `$`, `|` itd.) albo interwał < 5 s. |
+| Zrzut dumpsys oznaczony *failed* | Usługa nie istnieje na urządzeniu albo dumpsys trwał > 120 s; komunikat jest w podpowiedzi przy pozycji. |
+| Plik ma notatkę `unrecognized file format`, a `ala analyze` kończy się kodem 2 | Sprawdź `ala detect plik`. Typowe przyczyny: format `-v raw`, plik z ucięciem/obcym nagłówkiem na początku (> 40% linii nie pasuje do formatu), pojedyncza usługa dumpsys bez znanej sygnatury, plik binarny. Zob. [FORMATS.md §4](FORMATS.md#4-jak-działa-detekcja). |
+| Daty w złym roku | Log bez roku: rok jest wnioskowany z daty modyfikacji pliku (dla plików z UI – z dnia przesłania). Użyj `--year` w CLI albo zbieraj logi z `-v year`. |
+| Oś czasu ułożona „po kolejności”, a nie po czasie | W logu są skoki zegara > 2 dni (RTC z 1970/2000); zob. finding `clock.jump`. |
+| Wykresy *Lines per minute* puste | Log bez znaczników czasu (`brief`, `tag`, `process`, zwykły `dmesg`). |
+| `cannot run this filter: …` przy filtrze z `/…/` | Wyrażenie używa konstrukcji nieobsługiwanej przez RE2 (lookahead, odwołania wsteczne) – uprość je. |
+| `The backend is not running. Start it with python -m ala serve.` | UI otwarte bez działającego serwera (np. `npm run dev` bez `ala serve`). |
+| Strona pod `/` mówi, że UI nie jest zbudowane | Uruchom `npm run build` w `frontend/` albo ustaw `ALA_UI_DIR`. |
+| `… already exists; choose a new file so old data is not mixed in` | `--db` wskazuje istniejący plik; usuń go albo podaj nowy. |
+| `unknown report format 'txt': use .html or .json (or --format)` | Rozszerzenie `-o` inne niż `.html`/`.htm`/`.json`; dodaj `--format`. |

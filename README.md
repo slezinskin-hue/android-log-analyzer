@@ -2,7 +2,7 @@
 
 Narzędzie do kompleksowej analizy logów z urządzeń z Androidem. Wczytujesz **logcat**, **dumpsys** albo **bugreport**, a program sam rozpoznaje format, parsuje dane i pokazuje, co poszło nie tak: crashe, ANR-y, restarty, problemy z pamięcią, wydajnością, Bluetooth, audio, zasilaniem i inne.
 
-> **Status:** faza 3. Analiza logcata i dumpsys z pliku albo na żywo z podłączonego urządzenia (adb), w przeglądarce i z linii poleceń. Bugreport i dmesg pojawią się w fazie 4. Pełny plan: [docs/PLAN.md](docs/PLAN.md).
+> **Status:** faza 4. Analiza logcata, dumpsys, bugreportu (`.zip`/`.txt`), dmesg, tombstone'ów i śladów ANR z pliku albo na żywo z urządzenia (adb), w przeglądarce i z linii poleceń, ze wspólną osią czasu i powiązaniami między problemami. Pełny plan: [docs/PLAN.md](docs/PLAN.md).
 >
 > Uruchomienie środowiska deweloperskiego: [CONTRIBUTING.md](CONTRIBUTING.md#środowisko).
 
@@ -18,6 +18,14 @@ python -m ala serve                               # http://127.0.0.1:8000
 - **Przeglądarka logów:** płynna przy milionach linii, filtr po poziomie i język zapytań, np. `level:E tag:Bt* -tag:chatty "timeout" proc:com.example.* /fail(ed|ure)/`. *Show in log* przy problemie przenosi do jego linii.
 - **Tylko odczyt:** narzędzie wykonuje wyłącznie `logcat` (bez `-c`), `dumpsys`, `getprop`. Lista dozwolonych poleceń jest w kodzie i w testach, więc bezpiecznie działa na współdzielonym stanowisku.
 - Sesje (nagrany `logcat.txt`, zrzuty `dumpsys/`, `getprop.txt`, baza DuckDB) zapisują się w `%USERPROFILE%\.ala\sessions` (zmienna `ALA_HOME` zmienia katalog) i można je otworzyć ponownie po restarcie.
+
+## Bugreport, kernel, tombstone'y, ślady ANR
+
+- **bugreport.zip / .txt** (`adb bugreport` albo „Zgłoś błąd” w opcjach programisty): narzędzie rozbiera tekst `dumpstate` na sekcje i kieruje je do właściwych parserów: logcat (bufory main, system, events… łączone po czasie), dmesg, `getprop` (model, wersja, strefa czasowa), dumpsys, ślady ANR, tombstone'y; pozostałe sekcje są do przejrzenia w zakładce *Sections*. Z archiwum biorą też udział pliki `FS/data/tombstones/*` i `FS/data/anr/*`; binaria (proto, obrazy) są pomijane.
+- **Osobne pliki:** `dmesg` (także `dmesg -T`), tombstone, `traces.txt` / `anr_*`.
+- **Nowe analizy:** kernel panic, oops, soft/hard lockup, zawieszone zadania, OOM killer, błędy pamięci masowej, alarmy temperatury, ostrzeżenia `WARNING:`, crashe usług natywnych uruchamianych przez init. Crashe natywne z logcata i z tombstone'ów są łączone w jeden problem z pełnym backtrace'em.
+- **ANR + ślady wątków:** problem ANR pokazuje, co robił wątek main (stan, stos, na jaką blokadę czeka i kto ją trzyma), a podpowiedź zależy od stanu wątku. Zakleszczenia (cykl blokad z udziałem main) są osobnym problemem.
+- **Korelacja:** powiązane problemy (ANR ↔ zakleszczenie, pętla restartów ↔ crash, Watchdog ↔ restart frameworku, crash/ANR ↔ kille LMK tuż przed nim), kontekst „co było tuż przed restartem urządzenia”. Zakładka *Timeline* pokazuje wszystkie zdarzenia na torach (start, system, crashe/ANR, procesy, pamięć).
 
 ## Dumpsys
 
@@ -65,41 +73,32 @@ python -m ala detect plik.txt                          # jaki to plik i format
 
 - **Wydajność:** ok. 180 tys. linii/s (1 mln linii, 92 MB w ok. 6 s na laptopie).
 
-## Planowane możliwości
+## Dokumentacja
 
-- **Auto-detekcja formatu** — wszystkie formaty logcata (`threadtime`, `brief`, `long`, …), pełny i częściowy `dumpsys`, `bugreport.zip`, `dmesg`, tombstone'y, `traces.txt`.
-- **Analiza logcata** — crashe Java i natywne zgrupowane po sygnaturze, ANR, Watchdog, pętle restartów, kille LMK, zacinanie UI, błędy binder, statystyki tagów, czas bootu.
-- **Analiza dumpsys** — meminfo, cpuinfo, activity, package, gfxinfo, audio, bluetooth, car_service, thermal i inne.
-- **Moduły domenowe** — Bluetooth, Audio, Android Automotive (CarService, VHAL, zasilanie), SELinux, Wi-Fi, termika.
-- **Oś czasu i korelacja** zdarzeń z wielu źródeł, health score.
-- **Własne reguły w YAML** — bez zmian w kodzie.
-- **Interaktywne UI** — dashboard, lista problemów, szybka przeglądarka logów (10M+ linii), eksplorator dumpsys, porównanie dwóch logów.
-- **CLI do CI** — raporty HTML/JSON/Markdown, JUnit XML, `--fail-on`, eksport do Jiry, biblioteka Robot Framework.
-- **Prywatność** — działa w pełni lokalnie, anonimizacja adresów MAC, numerów telefonów, VIN itp.
+Pełna dokumentacja jest w [docs/](docs/README.md): architektura, obsługiwane formaty, opis każdej reguły analizy, instrukcja użytkownika (CLI, UI, język zapytań, tryb na żywo), REST API, praca nad projektem oraz bezpieczeństwo i prywatność.
 
-## Planowany sposób użycia
+## Dalsze plany
 
-Po instalacji (`pip install`) dostępna jest komenda `ala`; równoważnie `python -m ala`.
+Szczegóły i kolejność w [docs/PLAN.md](docs/PLAN.md):
 
-```bash
-ala analyze bugreport.zip -o raport.html     # raport HTML
-ala analyze logcat.txt --fail-on high        # do CI: kod wyjścia != 0 przy problemach
-ala compare ok.txt fail.txt -o diff.html     # porównanie dwóch przebiegów
-ala serve                                     # interaktywne UI w przeglądarce
-```
+- **Moduły domenowe** — Bluetooth, Audio, Android Automotive (CarService, VHAL, zasilanie), SELinux, Wi-Fi, termika (faza 5).
+- **Własne reguły w YAML** — bez zmian w kodzie, także prywatne reguły projektu poza repozytorium (faza 5).
+- **Porównanie dwóch logów**, JUnit XML, eksport do Jiry, anonimizacja, biblioteka Robot Framework (faza 6).
+- **Pakowanie do jednego `.exe`**, opcjonalne podsumowanie AI (faza 7).
 
-## Stos technologiczny (proponowany)
+## Stos technologiczny
 
-Python 3.12+ · DuckDB · FastAPI · Typer · React + TypeScript + Vite · ECharts
+Python 3.12+ · DuckDB · FastAPI · Typer · React + TypeScript + Vite · TanStack Virtual · wykresy w SVG
 
 ## Struktura repozytorium
 
 ```
 backend/    silnik analizy (pakiet `ala`), API, CLI, testy
 frontend/   interfejs webowy
-rules/      reguły użytkownika / projektu (YAML)
 docs/       dokumentacja i plan
 ```
+
+Katalog `rules/` na własne reguły YAML dojdzie w fazie 5.
 
 ## Współtworzenie
 

@@ -1,0 +1,17 @@
+*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+Build fingerprint: 'example/demo_ivi/demo:14/AP1A.240505.005/1234:userdebug/test-keys'
+Revision: '0'
+ABI: 'arm64'
+Timestamp: 2026-12-10 10:02:10.150000000+0100
+Process uptime: 95s
+Cmdline: com.example.audio
+pid: 2500, tid: 2510, name: AudioTrack  >>> com.example.audio <<<
+uid: 10075
+signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0000000000000008
+Cause: null pointer dereference
+    x0  0000000000000000  x1  0000007fe4a1b2c0  x2  0000000000000010  x3  0000000000000000
+
+backtrace:
+      #00 pc 0000000000012340  /data/app/~~demo==/com.example.audio-1==/lib/arm64/libdemoaudio.so (Mixer::mix(float*, int)+64) (BuildId: 00112233445566778899aabbccddeeff)
+      #01 pc 0000000000013450  /data/app/~~demo==/com.example.audio-1==/lib/arm64/libdemoaudio.so (AudioThread::loop()+120)
+      #02 pc 00000000000b1e8c  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start(void*)+204)

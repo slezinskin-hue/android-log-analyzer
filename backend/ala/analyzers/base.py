@@ -9,9 +9,10 @@ context.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 from ala.model import DumpsysSection, Finding, LogEntry, Session, SourceKind, TimelineEvent
+from ala.parsers.tombstone import Tombstone
 
 if TYPE_CHECKING:
     from ala.store import Store
@@ -25,6 +26,8 @@ class AnalysisContext:
     store: Store | None = None
     dumpsys: dict[str, DumpsysSection] = field(default_factory=dict)
     timeline: list[TimelineEvent] = field(default_factory=list)
+    tombstones: list[Tombstone] = field(default_factory=list)  # tombstone files
+    anr_traces: list[dict[str, Any]] = field(default_factory=list)  # parsed traces.txt / anr_*
 
     def emit_event(self, event: TimelineEvent) -> None:
         self.timeline.append(event)

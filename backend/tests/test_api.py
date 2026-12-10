@@ -136,6 +136,18 @@ def test_live_session_flow(client: TestClient, adb: FakeAdb) -> None:
     assert client.get(f"/api/sessions/{sid}/report.html").status_code == 200
 
 
+def test_live_rejects_unknown_device(client: TestClient) -> None:
+    res = client.post("/api/live", json={"serial": "NOPE", "dumpsys_services": []})
+    assert res.status_code == 400 and "not connected" in res.json()["detail"]
+
+
+def test_unsupported_regex_is_a_400(client: TestClient) -> None:
+    sid = upload(client)
+    wait_status(client, sid, {"ready"})
+    res = client.get(f"/api/sessions/{sid}/logs", params={"q": "/(?=FATAL)/"})
+    assert res.status_code == 400 and "cannot run this filter" in res.json()["detail"]
+
+
 def test_live_rejects_unsafe_service(client: TestClient) -> None:
     res = client.post("/api/live", json={"serial": "X", "dumpsys_services": ["a;reboot"]})
     assert res.status_code == 400

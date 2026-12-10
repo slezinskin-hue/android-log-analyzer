@@ -92,6 +92,18 @@ def analyze(
     from ala.report import write_report
 
     threshold = _parse_severity(fail_on)
+    if output is not None:
+        report_fmt = (fmt or output.suffix.lstrip(".") or "html").lower()
+        if report_fmt not in ("html", "htm", "json"):
+            raise typer.BadParameter(
+                f"unknown report format {report_fmt!r}: use .html or .json (or --format)",
+                param_hint="--output/--format",
+            )
+    if db is not None and db.exists():
+        raise typer.BadParameter(
+            f"{db} already exists; choose a new file so old data is not mixed in",
+            param_hint="--db",
+        )
     with console.status("Analyzing…") as status:
         result = run_analysis(
             paths,
@@ -103,10 +115,10 @@ def analyze(
         session = result.session
         _print_inputs(session.inputs)
         if not any(
-            (i.kind is SourceKind.LOGCAT and i.format) or i.kind is SourceKind.DUMPSYS
+            i.kind is not None and (i.kind is not SourceKind.LOGCAT or i.format)
             for i in session.inputs
         ):
-            err.print("[red]None of the inputs is a supported logcat or dumpsys file.[/red]")
+            err.print("[red]None of the inputs is a log file this tool understands.[/red]")
             raise typer.Exit(EXIT_NO_INPUT)
         _print_findings(session.findings, limit)
         if output is not None:
@@ -229,6 +241,16 @@ def live(
             console.print(adb.connect(connect))
             serial = serial or (connect if ":" in connect else f"{connect}:5555")
         serial = serial or _pick_device(adb)
+        state = {d.serial: d.state for d in adb.devices()}.get(serial)
+        if state != "device":
+            raise AdbError(
+                f"device {serial} is {state or 'not connected'}"
+                + (
+                    ": accept the USB debugging prompt on the device"
+                    if state == "unauthorized"
+                    else ""
+                )
+            )
     except AdbError as exc:
         err.print(f"[red]{exc}[/red]")
         raise typer.Exit(EXIT_NO_INPUT) from None

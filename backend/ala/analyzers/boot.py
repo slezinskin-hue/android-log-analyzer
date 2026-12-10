@@ -68,7 +68,7 @@ class BootAnalyzer(BaseAnalyzer):
                     first_ts_ns=reboots[0].start_ts_ns,
                     last_ts_ns=reboots[-1].start_ts_ns,
                     hint=HINT_REBOOT,
-                    evidence=evidence,
+                    evidence=evidence[:20],
                 )
             )
 

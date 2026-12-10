@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import os
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Any
 
+import duckdb
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.responses import HTMLResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
@@ -33,6 +34,16 @@ class LiveRequest(BaseModel):
     serial: str
     dumpsys_services: list[str] = Field(default_factory=lambda: list(DEFAULT_DUMPSYS))
     dumpsys_interval_s: float = 60.0
+
+
+def _checked[T](run: Callable[[], T]) -> T:
+    """Run a filtered query; errors from the database (e.g. a regex RE2 does not support)
+    are the user's input, not a server fault."""
+    try:
+        return run()
+    except duckdb.Error as exc:
+        message = str(exc).splitlines()[0]
+        raise HTTPException(400, f"cannot run this filter: {message}") from None
 
 
 def default_ui_dir() -> Path | None:
@@ -133,6 +144,15 @@ def create_app(
             )
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from None
+        try:
+            ready = {d.serial for d in adb_client.devices() if d.ready}
+        except AdbError as exc:
+            raise HTTPException(400, str(exc)) from None
+        if req.serial not in ready:
+            raise HTTPException(
+                400,
+                f"device {req.serial!r} is not connected and authorized (see the device list)",
+            )
         return sessions.start_live(req.serial, options).status()
 
     @app.get("/api/sessions/{session_id}")
@@ -160,16 +180,16 @@ def create_app(
         store = store_of(session_id)
         where, params = compiled(q)
         return {
-            "total": store.count_logs(where, params),
+            "total": _checked(lambda: store.count_logs(where, params)),
             "offset": offset,
-            "rows": store.query_logs(where, params, offset, limit),
+            "rows": _checked(lambda: store.query_logs(where, params, offset, limit)),
         }
 
     @app.get("/api/sessions/{session_id}/logs/locate")
     def locate(session_id: str, source_file: str, line: int, q: str = "") -> dict[str, Any]:
         store = store_of(session_id)
         where, params = compiled(q)
-        return {"index": store.locate(where, params, source_file, line)}
+        return {"index": _checked(lambda: store.locate(where, params, source_file, line))}
 
     @app.get("/api/sessions/{session_id}/lines")
     def lines(session_id: str, source_file: str, start: int, end: int) -> dict[str, Any]:

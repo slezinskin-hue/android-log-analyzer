@@ -99,12 +99,22 @@ footer { margin-top: 40px; font-size: .8rem; color: var(--muted); }
     {% if f.description %}<pre class="desc">{{ f.description }}</pre>{% endif %}
     {% if f.hint %}<div class="hint">{{ f.hint }}</div>{% endif %}
     {% if f.lines %}<pre>{{ f.lines|join("\n") }}</pre>{% endif %}
+    {% if f.related %}<div class="meta">Related: {% for rid in f.related %}{{ titles.get(rid, rid) }}{% if not loop.last %} · {% endif %}{% endfor %}</div>{% endif %}
     <div class="meta">Rule {{ f.rule_id }}{% if f.process %} · process {{ f.process }}{% endif %}{% if f.last_ts and f.last_ts != f.first_ts %} · last seen {{ f.last_ts }}{% endif %}{% if f.evidence %} · {{ f.evidence[0].source_file }}:{{ f.evidence[0].start_line }}{% endif %}</div>
   </div>
 </details>
 {% endfor %}
 {% else %}
 <div class="empty">No problems found.</div>
+{% endif %}
+
+{% if timeline %}
+<h2>Timeline</h2>
+<div class="table-wrap"><table>
+  <tr><th>Time</th><th>Lane</th><th>Event</th></tr>
+  {% for ev in timeline[:300] %}<tr><td>{{ ev.ts }}</td><td>{{ ev.lane }}</td><td>{{ ev.label }}</td></tr>{% endfor %}
+</table></div>
+{% if timeline|length > 300 %}<p class="muted">Showing 300 of {{ timeline|length }} events.</p>{% endif %}
 {% endif %}
 
 <h2>Lines per minute</h2>

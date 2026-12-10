@@ -1,0 +1,25 @@
+----- pid 1600 at 2026-12-10 10:00:30.700+0100 -----
+Cmd line: com.example.nav
+Build fingerprint: 'example/demo_ivi/demo:14/AP1A.240505.005/1234:userdebug/test-keys'
+
+"main" prio=5 tid=1 Blocked
+  | group="main" sCount=1 ucsCount=0 flags=1 obj=0x72e01ab8 self=0xb400007a0c0e0be0
+  | sysTid=1600 nice=-10 cgrp=top-app sched=0/0 handle=0x7b2b4374f8
+	at com.example.nav.MapRenderer.draw(MapRenderer.java:88)
+	- waiting to lock <0x0e1f2a3b> (a java.lang.Object) held by thread 12
+	at com.example.nav.MapView.onDraw(MapView.java:41)
+	at android.view.View.draw(View.java:23000)
+
+"TileLoader" prio=5 tid=12 Blocked
+  | group="main" sCount=1 ucsCount=0 flags=1 obj=0x12c80000 self=0xb400007a0c1b2c00
+  | sysTid=1622 nice=0 cgrp=top-app sched=0/0 handle=0x7a00000000
+	at com.example.nav.TileCache.put(TileCache.java:52)
+	- waiting to lock <0x0a0b0c0d> (a com.example.nav.MapRenderer) held by thread 1
+	- locked <0x0e1f2a3b> (a java.lang.Object)
+	at com.example.nav.TileLoader.run(TileLoader.java:30)
+
+"Binder:1600_1" prio=5 tid=8 Native
+  | group="main" sCount=1 ucsCount=0 flags=1 obj=0x12c40000 self=0xb400007a0c160000
+	native: #00 pc 000a3f2c  /apex/com.android.runtime/lib64/bionic/libc.so (__ioctl+12)
+
+----- end 1600 -----

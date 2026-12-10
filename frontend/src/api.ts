@@ -26,6 +26,16 @@ export interface FindingData {
   first_ts: string | null;
   last_ts: string | null;
   evidence: Evidence[];
+  related?: string[];
+}
+
+export interface TimelineEvent {
+  ts: string;
+  ts_ns: number;
+  lane: string;
+  kind: string;
+  label: string;
+  finding_id: string | null;
 }
 
 export interface DeviceInfo {
@@ -35,6 +45,7 @@ export interface DeviceInfo {
   android_version?: string | null;
   sdk_int?: number | null;
   timezone?: string | null;
+  kernel_version?: string | null;
 }
 
 export interface BootData {
@@ -76,6 +87,7 @@ export interface Report {
   boots: BootData[];
   summary: { findings: number; by_severity: Partial<Record<Severity, number>> };
   findings: FindingData[];
+  timeline: TimelineEvent[];
   stats: {
     levels: Record<string, number>;
     top_tags: [string, number][];

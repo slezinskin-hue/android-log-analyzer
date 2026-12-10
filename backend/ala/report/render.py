@@ -37,6 +37,7 @@ def render_html(data: dict[str, Any], store: Store) -> str:
     data = add_lines(copy.deepcopy(data), store)
     data["generated_at"] = datetime.now().strftime("%Y-%m-%d %H:%M")
     data["chart"] = rate_chart(store.per_minute())
+    data["titles"] = {f["id"]: f["title"] for f in data["findings"]}
     return env.get_template("report.html.j2").render(**data)
 
 

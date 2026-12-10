@@ -47,4 +47,5 @@ class DumpsysSection:
     start_line: int
     end_line: int
     ts_ns: int | None = None
+    time: str | None = None  # human-readable time of the snapshot, if known
     parsed: dict[str, Any] | None = field(default=None)

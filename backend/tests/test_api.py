@@ -118,8 +118,14 @@ def test_live_session_flow(client: TestClient, adb: FakeAdb) -> None:
     while client.get(f"/api/sessions/{sid}/status").json()["findings"] < 1:
         assert time.monotonic() < end, "no live finding"
         time.sleep(0.05)
-    snaps = client.get(f"/api/sessions/{sid}/dumpsys").json()
-    assert snaps[0]["service"] == "meminfo"
+    end = time.monotonic() + 10
+    while not client.get(f"/api/sessions/{sid}/dumpsys").json()["sections"]:
+        assert time.monotonic() < end, "no dumpsys section"
+        time.sleep(0.05)
+    dumps = client.get(f"/api/sessions/{sid}/dumpsys").json()
+    assert dumps["sections"][0]["service"] == "meminfo"
+    assert dumps["sections"][0]["kind"] == "meminfo"
+    assert client.get(f"/api/sessions/{sid}/dumpsys/0/parsed").json()["kind"] == "meminfo"
     assert client.get(f"/api/sessions/{sid}/dumpsys/0").text.startswith("DUMP OF SERVICE")
     assert client.get(f"/api/sessions/{sid}/dumpsys/5").status_code == 404
     logs = client.get(f"/api/sessions/{sid}/logs").json()

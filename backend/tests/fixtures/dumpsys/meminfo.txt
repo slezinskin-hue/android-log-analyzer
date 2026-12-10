@@ -1,0 +1,38 @@
+Applications Memory Usage (in Kilobytes):
+Uptime: 120259895 Realtime: 224953728
+
+
+Total RSS by process:
+    812,000K: system (pid 1200)
+    455,000K: com.example.launcher (pid 2100 / activities)
+    300,000K: com.example.media (pid 2300)
+
+Total RSS by OOM adjustment:
+  800,000K: Native
+        150,000K: surfaceflinger (pid 600)
+
+Total PSS by process:
+    402,500K: system (pid 1200)
+    221,300K: com.example.launcher (pid 2100 / activities)
+    150,250K: com.example.media (pid 2300)
+     12,000K: com.example.work (pid 2400) (user 10)
+
+Total PSS by OOM adjustment:
+    700,000K: Native
+         90,000K: surfaceflinger (pid 600)
+    402,500K: System
+         402,500K: system (pid 1200)
+    221,300K: Foreground
+    162,250K: Cached
+
+Total PSS by category:
+    500,000K: Native
+    300,000K: Dalvik
+     40,000K: .so mmap
+
+Total RAM: 3,800,000K (status critical)
+ Free RAM: 250,000K (100,000K cached pss + 100,000K cached kernel + 50,000K free)
+ Used RAM: 3,300,000K (2,800,000K used pss + 500,000K kernel)
+ Lost RAM: 250,000K
+     ZRAM: 400,000K physical used for 1,200,000K in swap (2,000,000K total swap)
+   Tuning: 256 (large 512), oom   322,560K, restore limit   107,520K (high-end-gfx)

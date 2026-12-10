@@ -1,0 +1,25 @@
+Currently running services:
+  cpuinfo
+  meminfo
+  example_service
+-------------------------------------------------------------------------------
+DUMP OF SERVICE cpuinfo:
+Load: 1.10 / 1.20 / 1.30
+CPU usage from 5000ms to 0ms ago (2026-12-10 10:00:00.000 to 2026-12-10 10:00:05.000):
+  5% 1200/system_server: 3% user + 2% kernel
+6% TOTAL: 3% user + 3% kernel + 0% iowait
+--------- 0.012s was the duration of dumpsys cpuinfo, ending at: 2026-12-10 10:00:05
+-------------------------------------------------------------------------------
+DUMP OF SERVICE meminfo:
+Applications Memory Usage (in Kilobytes):
+
+Total PSS by process:
+    100,000K: system (pid 1200)
+
+Total RAM: 4,000,000K (status normal)
+ Free RAM: 2,000,000K (1,000,000K cached pss + 500,000K cached kernel + 500,000K free)
+--------- 0.020s was the duration of dumpsys meminfo, ending at: 2026-12-10 10:00:06
+-------------------------------------------------------------------------------
+DUMP OF SERVICE example_service:
+  state=RUNNING
+  connections=2

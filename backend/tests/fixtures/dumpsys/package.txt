@@ -1,0 +1,28 @@
+Database versions:
+  Internal:
+    sdkVersion=34 databaseVersion=3
+
+Packages:
+  Package [com.example.launcher] (1a2b3c):
+    appId=10051
+    codePath=/system/priv-app/ExampleLauncher
+    versionCode=341 minSdk=31 targetSdk=34
+    versionName=3.4.1
+    flags=[ SYSTEM HAS_CODE ALLOW_CLEAR_USER_DATA ]
+    timeStamp=2026-01-01 00:00:00
+    lastUpdateTime=2026-01-01 00:00:00
+    installerPackageName=null
+    pkgFlags=[ SYSTEM HAS_CODE ALLOW_CLEAR_USER_DATA ]
+  Package [com.example.media] (4d5e6f):
+    appId=10062
+    codePath=/data/app/~~abc==/com.example.media-def==
+    versionCode=1200 minSdk=29 targetSdk=33
+    versionName=1.2.0-beta
+    firstInstallTime=2026-11-01 08:00:00
+    lastUpdateTime=2026-12-01 09:30:00
+    installerPackageName=com.example.store
+    pkgFlags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ALLOW_BACKUP ]
+
+Hidden system packages:
+  Package [com.example.old] (777777):
+    versionCode=1

@@ -102,8 +102,11 @@ def analyze(
     try:
         session = result.session
         _print_inputs(session.inputs)
-        if not any(i.kind is SourceKind.LOGCAT and i.format for i in session.inputs):
-            err.print("[red]None of the inputs is a supported logcat file.[/red]")
+        if not any(
+            (i.kind is SourceKind.LOGCAT and i.format) or i.kind is SourceKind.DUMPSYS
+            for i in session.inputs
+        ):
+            err.print("[red]None of the inputs is a supported logcat or dumpsys file.[/red]")
             raise typer.Exit(EXIT_NO_INPUT)
         _print_findings(session.findings, limit)
         if output is not None:

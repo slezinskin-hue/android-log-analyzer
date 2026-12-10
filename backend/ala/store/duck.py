@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from pathlib import Path
 from types import TracebackType
@@ -10,7 +11,7 @@ from typing import Any
 import duckdb
 import pyarrow as pa
 
-from ala.model import Level, LogEntry
+from ala.model import DumpsysSection, Level, LogEntry
 
 _SCHEMA = pa.schema(
     [
@@ -39,6 +40,10 @@ CREATE TABLE IF NOT EXISTS log (
     tag VARCHAR, message VARCHAR, source_file VARCHAR, line_no INTEGER, group_id BIGINT
 );
 CREATE TABLE IF NOT EXISTS procs (boot_id INTEGER, pid INTEGER, process VARCHAR);
+CREATE TABLE IF NOT EXISTS dumpsys (
+    idx INTEGER, source_file VARCHAR, service VARCHAR, start_line INTEGER, end_line INTEGER,
+    time VARCHAR, raw_text VARCHAR, parsed VARCHAR
+);
 """
 
 
@@ -179,7 +184,101 @@ class Store:
             """,
             [source_file, start, end, limit],
         )
-        return [StoredLine(r[0], r[1], r[2], r[3], Level(r[4]), r[5], r[6]) for r in rows]
+        if rows:
+            return [StoredLine(r[0], r[1], r[2], r[3], Level(r[4]), r[5], r[6]) for r in rows]
+        return [
+            StoredLine(r["line_no"], "", None, None, Level.INFO, r["tag"], r["message"])
+            for r in self.dumpsys_rows(source_file, start, end, limit)
+        ]
+
+    # -- dumpsys snapshots ---------------------------------------------------------------
+
+    def add_dumpsys(self, section: DumpsysSection) -> int:
+        """Store a parsed section; returns its index. Call from the writing thread."""
+        idx = int(self.con.execute("SELECT count(*) FROM dumpsys").fetchall()[0][0])
+        self.con.execute(
+            "INSERT INTO dumpsys VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            [
+                idx,
+                section.source_file,
+                section.service,
+                section.start_line,
+                section.end_line,
+                section.time,
+                section.raw_text,
+                json.dumps(section.parsed) if section.parsed is not None else None,
+            ],
+        )
+        return idx
+
+    def dumpsys_list(self) -> list[dict[str, Any]]:
+        rows = self._rows(
+            """
+            SELECT idx, service, source_file, start_line, end_line, time, length(raw_text),
+                   json_extract_string(parsed, '$.kind')
+            FROM dumpsys ORDER BY idx
+            """
+        )
+        keys = ("index", "service", "source_file", "start_line", "end_line", "time", "size", "kind")
+        return [dict(zip(keys, r, strict=True)) for r in rows]
+
+    def dumpsys_text(self, idx: int) -> str | None:
+        rows = self._rows("SELECT raw_text FROM dumpsys WHERE idx = ?", [idx])
+        return str(rows[0][0]) if rows else None
+
+    def dumpsys_parsed(self, idx: int) -> dict[str, Any] | None:
+        rows = self._rows("SELECT parsed FROM dumpsys WHERE idx = ?", [idx])
+        return json.loads(rows[0][0]) if rows and rows[0][0] else None
+
+    def dumpsys_by_kind(self, kind: str) -> list[tuple[int, str | None, dict[str, Any]]]:
+        rows = self._rows(
+            """
+            SELECT idx, time, parsed FROM dumpsys
+            WHERE json_extract_string(parsed, '$.kind') = ? ORDER BY idx
+            """,
+            [kind],
+        )
+        return [(r[0], r[1], json.loads(r[2])) for r in rows]
+
+    def dumpsys_rows(
+        self, source_file: str, start: int, end: int, limit: int = 200
+    ) -> list[dict[str, Any]]:
+        """Lines of a stored dumpsys section, shaped like log rows (for evidence)."""
+        found = self._rows(
+            """
+            SELECT service, start_line, raw_text FROM dumpsys
+            WHERE source_file = ? AND start_line <= ? AND end_line >= ? ORDER BY idx LIMIT 1
+            """,
+            [source_file, end, start],
+        )
+        if not found:
+            return []
+        service, first, text = found[0]
+        lines = text.split("\n")
+        out: list[dict[str, Any]] = []
+        for n in range(max(start, first), end + 1):
+            i = n - first
+            if i >= len(lines) or len(out) >= limit:
+                break
+            out.append(
+                {
+                    "id": -n,
+                    "line_no": n,
+                    "ts_raw": "",
+                    "ts_ns": None,
+                    "boot_id": None,
+                    "buffer": "dumpsys",
+                    "level": int(Level.INFO),
+                    "pid": None,
+                    "tid": None,
+                    "uid": None,
+                    "process": None,
+                    "tag": service,
+                    "message": lines[i],
+                    "source_file": source_file,
+                }
+            )
+        return out
 
     # -- filtered log access (``where`` comes from ``ala.query.compile_query``) -----------
 

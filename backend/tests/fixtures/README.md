@@ -17,3 +17,5 @@ Pliki wejściowe do testów parserów i analizatorów. Pliki są zachowywane baj
 | `logcat/threadtime_native_crash.txt` | crash natywny w HAL audio (`Fatal signal` + zrzut `DEBUG` z backtrace) oraz `SIGABRT` bez zrzutu |
 | `logcat/threadtime_multiboot.txt` | dwa starty systemu, pętla restartów usługi, kill aplikacji na pierwszym planie, Watchdog, restart frameworku, reset zegara RTC |
 | `logcat/long_basic.txt` | format `-v long` z crashem Java |
+| `dumpsys/meminfo.txt`, `cpuinfo.txt`, `gfxinfo.txt`, `package.txt`, `activity_processes.txt` | pojedyncze usługi dumpsys (mało wolnego RAM-u, proces zużywający CPU, zacinanie UI, pakiety, lista LRU) |
+| `dumpsys/full_dumpsys.txt` | pełny `dumpsys` z sekcjami `DUMP OF SERVICE` i liniami czasu trwania |

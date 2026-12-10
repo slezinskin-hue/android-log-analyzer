@@ -108,6 +108,7 @@ export interface SessionStatus {
   version: number;
   gaps?: { time: string; after_line: number; reason: string }[];
   snapshots?: number;
+  sections?: number;
   dumpsys_services?: string[];
   dumpsys_interval_s?: number;
   device?: DeviceInfo;
@@ -157,6 +158,123 @@ export interface Snapshot {
   file: string;
   size: number;
   error: string | null;
+}
+
+export interface DumpsysSectionInfo {
+  index: number;
+  service: string;
+  source_file: string;
+  start_line: number;
+  end_line: number;
+  time: string | null;
+  size: number;
+  kind: string | null;
+}
+
+export interface DumpsysList {
+  sections: DumpsysSectionInfo[];
+  errors: Snapshot[];
+}
+
+export interface MemProcess {
+  name: string;
+  pid: number;
+  kb: number;
+  activities: boolean;
+  user: number;
+}
+
+export interface MeminfoParsed {
+  kind: "meminfo";
+  metric: "pss" | "rss";
+  totals: {
+    total_ram_kb?: number;
+    free_ram_kb?: number;
+    used_ram_kb?: number;
+    lost_ram_kb?: number;
+    zram_physical_kb?: number;
+    swap_used_kb?: number;
+    swap_total_kb?: number;
+    status?: string | null;
+  };
+  processes: MemProcess[];
+  by_oom: { name: string; kb: number }[];
+  by_category: { name: string; kb: number }[];
+}
+
+export interface CpuinfoParsed {
+  kind: "cpuinfo";
+  load: [number, number, number] | null;
+  window: { from_ms: number; to_ms: number; span: string | null } | null;
+  processes: { pid: number; name: string; pct: number; user: number; kernel: number; state: string }[];
+  total: Record<string, number> | null;
+}
+
+export interface GfxApp {
+  pid: number;
+  name: string;
+  frames: number;
+  janky?: number;
+  janky_pct?: number;
+  p50?: number;
+  p90?: number;
+  p95?: number;
+  p99?: number;
+  slow_ui_thread?: number;
+  deadline_missed?: number;
+}
+
+export interface GfxinfoParsed {
+  kind: "gfxinfo";
+  apps: GfxApp[];
+}
+
+export interface PackageInfo {
+  name: string;
+  version_name?: string;
+  version_code?: number;
+  target_sdk?: number;
+  system: boolean;
+  first_install?: string;
+  last_update?: string;
+  installer?: string | null;
+  code_path?: string;
+}
+
+export interface PackageParsed {
+  kind: "package";
+  packages: PackageInfo[];
+}
+
+export interface ActivityParsed {
+  kind: "activity";
+  resumed: string | null;
+  focused: string | null;
+  lru: { index: number; adj: string; state: string; pid: number; name: string; uid: string; reason: string | null }[];
+}
+
+export type DumpsysParsed =
+  | MeminfoParsed
+  | CpuinfoParsed
+  | GfxinfoParsed
+  | PackageParsed
+  | ActivityParsed
+  | { kind: "generic"; lines?: number; error?: string };
+
+export interface Series {
+  name: string;
+  values: (number | null)[];
+}
+
+export interface Trends {
+  memory: {
+    times: string[];
+    metric: string | null;
+    total_ram_kb: number | null;
+    free_ram_kb: (number | null)[];
+    processes: Series[];
+  };
+  cpu: { times: string[]; total_pct: (number | null)[]; processes: Series[] };
 }
 
 export interface RateBucket {
@@ -240,8 +358,10 @@ export const api = {
       })}`,
     ),
   rate: (id: string) => request<RateBucket[]>(`${s(id)}/rate`),
-  dumpsys: (id: string) => request<Snapshot[]>(`${s(id)}/dumpsys`),
+  dumpsys: (id: string) => request<DumpsysList>(`${s(id)}/dumpsys`),
   dumpsysText: (id: string, index: number) => request<string>(`${s(id)}/dumpsys/${index}`),
+  dumpsysParsed: (id: string, index: number) => request<DumpsysParsed>(`${s(id)}/dumpsys/${index}/parsed`),
+  trends: (id: string) => request<Trends>(`${s(id)}/trends`),
   reportUrl: (id: string) => `${s(id)}/report.html`,
 };
 

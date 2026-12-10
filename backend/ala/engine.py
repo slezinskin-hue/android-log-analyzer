@@ -13,12 +13,12 @@ from ala.ingest import detect, expand_inputs, open_text
 from ala.ingest.source import InputSource
 from ala.model import Finding, InputFile, Session, SourceKind
 from ala.normalize import Normalizer
+from ala.parsers.dumpsys import parse_section, split_dumpsys
 from ala.parsers.logcat import LogcatParser, ParseStats
 from ala.store import Store
 
 PHASE_NOTES = {
     SourceKind.BUGREPORT: "bugreport is not supported yet (phase 4)",
-    SourceKind.DUMPSYS: "dumpsys is not supported yet (phase 3)",
     SourceKind.KERNEL: "kernel log (dmesg) is not supported yet (phase 4)",
 }
 UNKNOWN_NOTE = "unrecognized file format"
@@ -86,6 +86,9 @@ def _run(
             size_bytes=src.size,
         )
         session.inputs.append(info)
+        if det.kind is SourceKind.DUMPSYS:
+            _ingest_dumpsys(src, det.encoding, det.format, info, session, store)
+            continue
         if det.kind is not SourceKind.LOGCAT or det.format is None:
             info.note = PHASE_NOTES.get(det.kind, UNKNOWN_NOTE) if det.kind else UNKNOWN_NOTE
             continue
@@ -124,6 +127,27 @@ def _run(
         findings.extend(a.finalize(ctx))
     session.findings = merge_findings(findings)
     session.timeline = sorted(ctx.timeline, key=lambda ev: ev.ts_ns)
+
+
+def _ingest_dumpsys(
+    src: InputSource,
+    encoding: str,
+    service: str | None,
+    info: InputFile,
+    session: Session,
+    store: Store,
+) -> None:
+    with open_text(src, encoding) as fh:
+        text = fh.read()
+    default = None if service in (None, "full") else service
+    sections = split_dumpsys(text, src.name, default_service=default)
+    for section in sections:
+        parse_section(section)
+        session.dumpsys.append(section)
+        store.add_dumpsys(section)
+    info.lines_total = info.lines_parsed = text.count("\n") + (not text.endswith("\n"))
+    services = sorted({s.service for s in sections})
+    info.note = f"dumpsys: {', '.join(services[:8])}" + (" …" if len(services) > 8 else "")
 
 
 def merge_findings(findings: list[Finding]) -> list[Finding]:

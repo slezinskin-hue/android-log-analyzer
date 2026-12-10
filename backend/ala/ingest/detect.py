@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 from ala.ingest.source import InputSource, head_lines, read_head, sniff_encoding
 from ala.model import SourceKind
+from ala.parsers.dumpsys.splitter import detect_service
 from ala.parsers.logcat.formats import LINE_FORMATS, LONG_HEADER, SEPARATOR, strip_ansi
 
 MIN_LINE_FORMAT_SHARE = 0.6
@@ -39,7 +40,10 @@ def detect_lines(lines: list[str], encoding: str = "utf-8") -> Detection:
     if any(line.startswith(_BUGREPORT_MARKERS) for line in sample[:50]):
         return Detection(SourceKind.BUGREPORT, None, encoding, 1.0)
     if any(line.startswith(_DUMPSYS_MARKERS) for line in sample[:200]):
-        return Detection(SourceKind.DUMPSYS, None, encoding, 1.0)
+        return Detection(SourceKind.DUMPSYS, "full", encoding, 1.0)
+    service = detect_service(sample)
+    if service is not None:
+        return Detection(SourceKind.DUMPSYS, service, encoding, 1.0)
     if not sample:
         return Detection(None, None, encoding, 0.0)
 

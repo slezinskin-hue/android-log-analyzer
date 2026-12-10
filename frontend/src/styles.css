@@ -661,3 +661,115 @@ pre.desc {
   max-height: calc(100vh - 300px);
   overflow: auto;
 }
+
+:root {
+  --c1: #2f6fdb;
+  --c2: #d1530a;
+  --c3: #1a7f37;
+  --c4: #8250df;
+  --c5: #b88a00;
+  --c6: #c2185b;
+  --c7: #00838f;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --c1: #7aa7f0;
+    --c2: #ff9447;
+    --c3: #4ac26b;
+    --c4: #b392f0;
+    --c5: #e5c04a;
+    --c6: #f06292;
+    --c7: #4dd0e1;
+  }
+}
+
+.chart-figure {
+  margin: 0 0 8px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+
+.legend-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.tag-chip {
+  font-size: 0.7rem;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+
+.segmented {
+  display: inline-flex;
+}
+
+.segmented button {
+  border-radius: 0;
+}
+
+.segmented button:first-child {
+  border-radius: 8px 0 0 8px;
+}
+
+.segmented button:last-child {
+  border-radius: 0 8px 8px 0;
+  border-left: none;
+}
+
+.segmented button.active {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+
+.table tr.warn td {
+  color: var(--high);
+}
+
+.snapshot-text .cards {
+  margin-bottom: 12px;
+}
+
+.snapshot-text {
+  min-width: 0;
+}
+
+.snapshot-text .grid2 {
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 1200px) {
+  .snapshot-text .grid2 {
+    grid-template-columns: 2fr 1fr;
+  }
+}
+
+.snapshot-text .table {
+  display: block;
+  overflow-x: auto;
+}

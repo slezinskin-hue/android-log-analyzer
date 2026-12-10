@@ -1,0 +1,15 @@
+*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+Build fingerprint: 'example/demo_ivi/demo:14/AP1A.240505.005/1234:userdebug/test-keys'
+Revision: '0'
+ABI: 'arm64'
+Timestamp: 2026-12-10 10:03:00.000000000+0100
+Process uptime: 180s
+Cmdline: /vendor/bin/hw/android.hardware.camera.provider@2.7-service
+pid: 700, tid: 711, name: CameraHal  >>> /vendor/bin/hw/android.hardware.camera.provider@2.7-service <<<
+uid: 1047
+signal 6 (SIGABRT), code -1 (SI_QUEUE), fault addr --------
+Abort message: 'CHECK failed: stream_count 4 <= 3'
+
+backtrace:
+      #00 pc 000000000005b8c4  /apex/com.android.runtime/lib64/bionic/libc.so (abort+164)
+      #01 pc 0000000000021a10  /vendor/lib64/hw/camera.demo.so (Pipeline::configure(int)+400)

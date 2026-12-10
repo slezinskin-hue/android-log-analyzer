@@ -51,6 +51,10 @@ class LogcatParser:
         self._next_group += 1
         return self._next_group
 
+    def new_group(self) -> int:
+        """A fresh group id for entries built outside the parser (e.g. from crash reports)."""
+        return self._new_group()
+
     def feeder(self, source_file: str, fmt: str, stats: ParseStats | None = None) -> LineFeeder:
         """A one-line-at-a-time parser for live streams (line formats only)."""
         if fmt not in LINE_FORMATS:

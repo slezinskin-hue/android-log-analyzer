@@ -6,6 +6,7 @@ import { DumpsysView } from "./DumpsysView";
 import { Findings } from "./Findings";
 import { LogView } from "./LogView";
 import { Overview } from "./Overview";
+import { TimelineView } from "./TimelineView";
 
 export interface Jump extends Evidence {
   nonce: number;
@@ -19,6 +20,7 @@ export function SessionView({ id, tab }: { id: string; tab: Tab }) {
   const [error, setError] = useState<string | null>(null);
   const [jump, setJump] = useState<Jump | null>(null);
   const [stopping, setStopping] = useState(false);
+  const [focus, setFocus] = useState<{ id: string; nonce: number } | null>(null);
 
   useEffect(() => {
     api
@@ -60,6 +62,14 @@ export function SessionView({ id, tab }: { id: string; tab: Tab }) {
     [id],
   );
 
+  const showFinding = useCallback(
+    (findingId: string) => {
+      setFocus({ id: findingId, nonce: Date.now() });
+      navigate(sessionHref(id, "findings"));
+    },
+    [id],
+  );
+
   const stop = async () => {
     setStopping(true);
     try {
@@ -84,7 +94,8 @@ export function SessionView({ id, tab }: { id: string; tab: Tab }) {
     ? `${status.device?.model ?? "Device"} · ${status.serial ?? ""}`
     : (status.files ?? []).map(fileName).join(", ") || status.id;
   const dumpsysCount = status.sections ?? status.snapshots ?? 0;
-  const tabs: Tab[] = live || dumpsysCount > 0 ? ["overview", "findings", "log", "dumpsys"] : ["overview", "findings", "log"];
+  const tabs: Tab[] = ["overview", "findings", "timeline", "log"];
+  if (live || dumpsysCount > 0) tabs.push("dumpsys");
 
   return (
     <main>
@@ -121,7 +132,7 @@ export function SessionView({ id, tab }: { id: string; tab: Tab }) {
       <nav className="tabs">
         {tabs.map((t) => (
           <a key={t} href={sessionHref(id, t)} className={t === tab ? "active" : ""}>
-            {TAB_LABELS[t]}
+            {t === "dumpsys" && !live ? "Sections" : TAB_LABELS[t]}
             {t === "findings" && status.findings ? ` (${status.findings})` : ""}
           </a>
         ))}
@@ -130,9 +141,15 @@ export function SessionView({ id, tab }: { id: string; tab: Tab }) {
       {tab === "overview" && <Overview id={id} status={status} report={report} />}
       {tab === "findings" &&
         (report ? (
-          <Findings id={id} findings={report.findings} onShowInLog={showInLog} />
+          <Findings id={id} findings={report.findings} onShowInLog={showInLog} focus={focus} onFocus={showFinding} />
         ) : (
           <p className="muted">Findings appear when the analysis is done.</p>
+        ))}
+      {tab === "timeline" &&
+        (report ? (
+          <TimelineView events={report.timeline} findings={report.findings} onShowFinding={showFinding} />
+        ) : (
+          <p className="muted">The timeline appears when the analysis is done.</p>
         ))}
       {tab === "log" &&
         (status.state === "analyzing" ? (
@@ -148,6 +165,7 @@ export function SessionView({ id, tab }: { id: string; tab: Tab }) {
 const TAB_LABELS: Record<Tab, string> = {
   overview: "Overview",
   findings: "Findings",
+  timeline: "Timeline",
   log: "Log",
   dumpsys: "dumpsys",
 };

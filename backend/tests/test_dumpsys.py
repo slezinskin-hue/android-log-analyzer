@@ -180,6 +180,26 @@ def test_memory_growth_across_snapshots(tmp_path: Path) -> None:
         result.close()
 
 
+def test_memory_growth_from_zero_and_per_pid(tmp_path: Path) -> None:
+    files = []
+    for i, (a, b) in enumerate([(0, 200_000), (90_000, 210_000), (180_000, 215_000)]):
+        f = tmp_path / f"m{i}.txt"
+        f.write_text(
+            "Applications Memory Usage (in Kilobytes):\n\nTotal PSS by process:\n"
+            f"    {a:,}K: com.example.svc (pid 100)\n"
+            f"    {b:,}K: com.example.svc (pid 200)\n",
+            encoding="utf-8",
+        )
+        files.append(f)
+    result = analyze(files)
+    try:
+        growth = [f for f in result.session.findings if f.rule_id == "dumpsys.meminfo.growth"]
+        assert sorted(f.signature for f in growth) == ["com.example.svc|100"]
+        assert "(+" not in growth[0].description  # no percentage from a zero start
+    finally:
+        result.close()
+
+
 def test_api_dumpsys_and_trends(tmp_path: Path) -> None:
     app = create_app(SessionManager(root=tmp_path), ui_dir=None, adb=FakeAdb())  # type: ignore[arg-type]
     with TestClient(app) as client:

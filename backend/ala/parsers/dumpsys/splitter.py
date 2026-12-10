@@ -50,7 +50,7 @@ def is_full_dumpsys(lines: Sequence[str]) -> bool:
 
 
 def split_dumpsys(
-    text: str, source_file: str, default_service: str | None = None
+    text: str, source_file: str, default_service: str | None = None, first_line: int = 1
 ) -> list[DumpsysSection]:
     """Cut a dumpsys file into sections.
 
@@ -87,8 +87,8 @@ def split_dumpsys(
                 service=service,
                 raw_text=text.rstrip("\n"),
                 source_file=source_file,
-                start_line=1,
-                end_line=max(1, len(lines)),
+                start_line=first_line,
+                end_line=first_line + max(0, len(lines) - 1),
                 time=time,
             )
         ]
@@ -109,7 +109,12 @@ def split_dumpsys(
         if current is not None and not (_SEPARATOR.match(line) and not body):
             body.append(line)
     close(len(lines))
-    return [s for s in sections if s.raw_text.strip()]
+    result = [s for s in sections if s.raw_text.strip()]
+    if first_line != 1:
+        for s in result:
+            s.start_line += first_line - 1
+            s.end_line += first_line - 1
+    return result
 
 
 def _snapshot_time(lines: Sequence[str]) -> str | None:

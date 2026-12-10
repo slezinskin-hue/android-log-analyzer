@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
-export type Tab = "overview" | "findings" | "log" | "dumpsys";
-export const TABS: Tab[] = ["overview", "findings", "log", "dumpsys"];
+export type Tab = "overview" | "findings" | "timeline" | "log" | "dumpsys";
+export const TABS: Tab[] = ["overview", "findings", "timeline", "log", "dumpsys"];
 
 export type Route = { page: "home" } | { page: "session"; id: string; tab: Tab };
 

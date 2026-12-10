@@ -51,11 +51,20 @@ def test_cli_fail_on(tmp_path: Path) -> None:
 
 
 def test_cli_unsupported_input(tmp_path: Path) -> None:
-    bugreport = tmp_path / "bugreport.txt"
-    bugreport.write_text("== dumpstate: 2026-12-10 08:00:00\n", encoding="utf-8")
-    res = runner.invoke(app, ["analyze", str(bugreport)])
+    other = tmp_path / "notes.txt"
+    other.write_text("just some notes\nnothing to see\n", encoding="utf-8")
+    res = runner.invoke(app, ["analyze", str(other)])
     assert res.exit_code == 2
-    assert "phase 4" in res.output
+    assert "unrecognized file format" in res.output
+
+
+def test_cli_rejects_bad_report_format_and_existing_db(tmp_path: Path) -> None:
+    res = runner.invoke(app, ["analyze", str(MIXED), "-o", str(tmp_path / "r.txt")])
+    assert res.exit_code == 2 and "unknown report format" in res.output
+    db = tmp_path / "old.duckdb"
+    db.write_bytes(b"")
+    res = runner.invoke(app, ["analyze", str(MIXED), "--db", str(db)])
+    assert res.exit_code == 2 and "already exists" in res.output
 
 
 def test_cli_detect() -> None:

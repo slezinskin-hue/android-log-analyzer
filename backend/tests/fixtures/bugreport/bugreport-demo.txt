@@ -1,0 +1,106 @@
+========================================================
+== dumpstate: 2026-12-10 10:05:00
+========================================================
+
+Build: AP1A.240505.005
+Build fingerprint: 'example/demo_ivi/demo:14/AP1A.240505.005/1234:userdebug/test-keys'
+Bootloader: unknown
+Radio: unknown
+Network: (unknown)
+Kernel: Linux version 5.15.0-example (builder@example) (clang 17) #1 SMP PREEMPT Mon Dec 1 00:00:00 UTC 2026
+Command line: console=ttyS0 androidboot.hardware=demo
+Uptime: up 0 weeks, 0 days, 0 hours, 5 minutes,  load average: 3.10, 2.20, 1.50
+Bugreport format version: 2.0
+Dumpstate info: id=1 pid=4000 dry_run=0 parallel_run=1 args=-S
+
+------ UPTIME (uptime) ------
+ 10:05:00 up 5 min,  0 users,  load average: 3.10, 2.20, 1.50
+------ 0.004s was the duration of 'UPTIME' ------
+------ SYSTEM LOG (logcat -v threadtime -v printable -v uid -d *:v) ------
+--------- beginning of main
+12-10 09:59:55.000  root     1     1 I init    : init first stage started!
+12-10 09:59:57.000  root     1     1 I init    : init second stage started!
+--------- beginning of system
+12-10 10:00:01.000  1000   800   800 I SystemServer: Entered the Android system server!
+--------- switch to main
+12-10 10:00:05.000  1000   800   820 I ActivityManager: Start proc 1600:com.example.nav/u0a70 for activity {com.example.nav/com.example.nav.Map}
+12-10 10:00:08.000  1000   355   355 I lowmemorykiller: Kill 'com.example.bg1' (4101), uid 10081, oom_score_adj 900 to free 50000kB rss
+12-10 10:00:14.000  1000   355   355 I lowmemorykiller: Kill 'com.example.bg2' (4102), uid 10082, oom_score_adj 905 to free 52000kB rss
+12-10 10:00:22.000  1000   355   355 I lowmemorykiller: Kill 'com.example.bg3' (4103), uid 10083, oom_score_adj 910 to free 48000kB rss
+12-10 10:00:30.600  1000   800   833 E ActivityManager: ANR in com.example.nav (com.example.nav/.Map)
+12-10 10:00:30.600  1000   800   833 E ActivityManager: PID: 1600
+12-10 10:00:30.600  1000   800   833 E ActivityManager: Reason: Input dispatching timed out (Waiting to send non-key event because the touched window has not finished processing certain input events that were delivered to it over 500.0ms ago.)
+12-10 10:02:10.100 u0a75  2500  2510 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x8 in tid 2510 (AudioTrack), pid 2500 (com.example.audio)
+12-10 10:04:00.000  1000   800   820 I ActivityManager: Displayed com.example.nav/.Map: +850ms
+------ 0.120s was the duration of 'SYSTEM LOG' ------
+------ EVENT LOG (logcat -b events -v threadtime -v printable -v uid -d *:v) ------
+--------- beginning of events
+12-10 10:00:00.500  1000   700   700 I boot_progress_start: 5500
+12-10 10:00:20.000  1000   800   830 I boot_progress_enable_screen: 25000
+12-10 10:00:30.500  1000   800   833 I am_anr  : [0,1600,com.example.nav,952745540,Input dispatching timed out (Waiting to send non-key event)]
+------ 0.050s was the duration of 'EVENT LOG' ------
+------ KERNEL LOG (dmesg) ------
+<6>[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x412fd050]
+<4>[   45.123456] WARNING: CPU: 2 PID: 345 at drivers/gpu/demo/demo_gpu.c:123 demo_gpu_submit+0x1c/0x40
+<3>[  120.500000] INFO: task kworker/2:1:123 blocked for more than 120 seconds.
+<3>[  250.000000] Out of memory: Killed process 4321 (com.example.bg9) total-vm:1234567kB, anon-rss:123456kB, file-rss:0kB
+<6>[  260.000000] init: Service 'vendor.demo.sensors' (pid 900) crashed 4 times in 4 minutes
+------ 0.010s was the duration of 'KERNEL LOG (dmesg)' ------
+------ SYSTEM PROPERTIES (getprop) ------
+[persist.sys.timezone]: [Europe/Warsaw]
+[ro.build.fingerprint]: [example/demo_ivi/demo:14/AP1A.240505.005/1234:userdebug/test-keys]
+[ro.build.version.release]: [14]
+[ro.build.version.sdk]: [34]
+[ro.product.manufacturer]: [Example]
+[ro.product.model]: [Demo IVI]
+------ 0.020s was the duration of 'SYSTEM PROPERTIES' ------
+------ DUMPSYS CRITICAL (/system/bin/dumpsys) ------
+-------------------------------------------------------------------------------
+DUMP OF SERVICE CRITICAL cpuinfo:
+Load: 3.10 / 2.20 / 1.50
+CPU usage from 60000ms to 0ms ago (2026-12-10 10:04:00.000 to 2026-12-10 10:05:00.000):
+  92% 1600/com.example.nav: 70% user + 22% kernel
+40% TOTAL: 30% user + 10% kernel + 0% iowait
+--------- 0.010s was the duration of dumpsys cpuinfo, ending at: 2026-12-10 10:05:00
+------ 0.030s was the duration of 'DUMPSYS CRITICAL' ------
+------ DUMPSYS (/system/bin/dumpsys) ------
+-------------------------------------------------------------------------------
+DUMP OF SERVICE meminfo:
+Applications Memory Usage (in Kilobytes):
+
+Total PSS by process:
+    300,000K: system (pid 800)
+    150,000K: com.example.nav (pid 1600 / activities)
+
+Total RAM: 4,000,000K (status normal)
+ Free RAM: 1,500,000K (1,000,000K cached pss + 300,000K cached kernel + 200,000K free)
+--------- 0.020s was the duration of dumpsys meminfo, ending at: 2026-12-10 10:05:01
+------ 0.040s was the duration of 'DUMPSYS' ------
+------ VM TRACES AT LAST ANR (/data/anr/traces.txt: 2026-12-10 10:00:30) ------
+
+----- pid 1600 at 2026-12-10 10:00:30.700+0100 -----
+Cmd line: com.example.nav
+Build fingerprint: 'example/demo_ivi/demo:14/AP1A.240505.005/1234:userdebug/test-keys'
+
+"main" prio=5 tid=1 Blocked
+  | group="main" sCount=1 ucsCount=0 flags=1 obj=0x72e01ab8 self=0xb400007a0c0e0be0
+  | sysTid=1600 nice=-10 cgrp=top-app sched=0/0 handle=0x7b2b4374f8
+	at com.example.nav.MapRenderer.draw(MapRenderer.java:88)
+	- waiting to lock <0x0e1f2a3b> (a java.lang.Object) held by thread 12
+	at com.example.nav.MapView.onDraw(MapView.java:41)
+	at android.view.View.draw(View.java:23000)
+
+"TileLoader" prio=5 tid=12 Blocked
+  | group="main" sCount=1 ucsCount=0 flags=1 obj=0x12c80000 self=0xb400007a0c1b2c00
+  | sysTid=1622 nice=0 cgrp=top-app sched=0/0 handle=0x7a00000000
+	at com.example.nav.TileCache.put(TileCache.java:52)
+	- waiting to lock <0x0a0b0c0d> (a com.example.nav.MapRenderer) held by thread 1
+	- locked <0x0e1f2a3b> (a java.lang.Object)
+	at com.example.nav.TileLoader.run(TileLoader.java:30)
+
+"Binder:1600_1" prio=5 tid=8 Native
+  | group="main" sCount=1 ucsCount=0 flags=1 obj=0x12c40000 self=0xb400007a0c160000
+	native: #00 pc 000a3f2c  /apex/com.android.runtime/lib64/bionic/libc.so (__ioctl+12)
+
+----- end 1600 -----
+------ 0.010s was the duration of 'VM TRACES AT LAST ANR' ------

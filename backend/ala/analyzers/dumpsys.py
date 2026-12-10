@@ -32,6 +32,10 @@ def _ev(section: DumpsysSection, line: int | None) -> Evidence:
     return Evidence(section.source_file, n, n)
 
 
+def _pct(growth: float, base: float) -> str:
+    return f" (+{growth / base:.0%})" if base > 0 else ""
+
+
 def _mb(kb: float) -> str:
     return f"{kb / 1024:,.0f} MB"
 
@@ -117,10 +121,10 @@ class DumpsysAnalyzer(BaseAnalyzer):
                     category=Category.MEMORY,
                     severity=Severity.MEDIUM,
                     title=f"Memory of {name} keeps growing (+{_mb(growth)})",
-                    signature=name,
+                    signature=f"{name}|{pid}",
                     description=(
                         f"{metric} of {name} (pid {pid}) grew from {_mb(values[0])} to "
-                        f"{_mb(values[-1])} (+{growth / values[0]:.0%}) over {len(values)} "
+                        f"{_mb(values[-1])}{_pct(growth, values[0])} over {len(values)} "
                         f"snapshots ({first_s.time or '?'} → {last_s.time or '?'})."
                     ),
                     count=len(values),

@@ -41,12 +41,8 @@ Zmienne środowiskowe: `ALA_HOME` (katalog sesji, domyślnie `~/.ala`), `ALA_ADB
 
 Tryb na żywo bez urządzenia: testy używają udawanego adb (`backend/tests/fakes.py`). Do ręcznych prób można wskazać przez `ALA_ADB` własny skrypt, który odpowiada jak adb.
 
-## Nowe reguły analizy
+## Nowe analizy
 
-1. Dodaj regułę YAML (format opisany w [docs/PLAN.md](docs/PLAN.md#55-silnik-reguł-rozszerzalność-bez-kodu)).
-2. Dodaj zanonimizowany fragment logu, który ją wyzwala, oraz taki, który nie powinien jej wyzwolić.
-3. Sprawdź: `ala rules test twoja_regula.yaml fragment.txt`.
+Reguły w YAML (bez zmian w kodzie) i polecenie `ala rules test` są planowane na fazę 5 ([docs/PLAN.md](docs/PLAN.md#55-silnik-reguł-rozszerzalność-bez-kodu)). Na razie nowa analiza to nowy analizator w `backend/ala/analyzers/`. Przepis krok po kroku, także dla nowego parsera dumpsys i nowego rodzaju wejścia, jest w [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
-## Nowe parsery / analizatory
-
-Każdy parser i analizator potrzebuje testów jednostkowych oraz testu golden (oczekiwana lista findingów dla pliku z `fixtures/`).
+Każdy parser i analizator potrzebuje testów jednostkowych, a analizy logcata także testu golden (oczekiwana lista findingów dla pliku z `fixtures/`; odświeżanie: `ALA_UPDATE_GOLDEN=1 pytest tests/test_golden.py`). Do każdej reguły dodaj zanonimizowany fragment logu, który ją wyzwala, i taki, który nie powinien.

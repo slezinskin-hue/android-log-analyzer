@@ -33,6 +33,7 @@ def finding_data(f: Finding, session: Session) -> dict[str, Any]:
             {"source_file": e.source_file, "start_line": e.start_line, "end_line": e.end_line}
             for e in f.evidence
         ],
+        "related": list(f.related),
     }
 
 
@@ -89,6 +90,7 @@ def report_data(session: Session, store: Store, *, with_lines: bool = False) -> 
                 "android_version": session.device.android_version,
                 "sdk_int": session.device.sdk_int,
                 "timezone": session.device.timezone,
+                "kernel_version": session.device.kernel_version,
             },
         },
         "inputs": [

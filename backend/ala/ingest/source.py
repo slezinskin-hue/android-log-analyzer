@@ -55,10 +55,26 @@ def _expand_file(path: Path) -> list[InputSource]:
             members = [
                 InputSource(path, info.filename, info.file_size, stat.st_mtime)
                 for info in zf.infolist()
-                if not info.is_dir()
+                if not info.is_dir() and not _skip_member(info.filename)
             ]
         return order_rotated(members)
     return [InputSource(path, None, stat.st_size, stat.st_mtime)]
+
+
+# Archive members that are never text logs (bugreport zips carry protos, screenshots, ...).
+_SKIP_SUFFIXES = (".proto", ".pb", ".png", ".jpg", ".jpeg", ".zip", ".bin", ".apk", ".so", ".db")
+_SKIP_NAMES = frozenset({"version.txt", "main_entry.txt", "dumpstate_log.txt"})
+
+
+def _skip_member(name: str) -> bool:
+    lower = name.lower()
+    base = lower.rsplit("/", 1)[-1]
+    return (
+        lower.endswith(_SKIP_SUFFIXES)
+        or lower.startswith("proto/")
+        or "/proto/" in lower
+        or base in _SKIP_NAMES
+    )
 
 
 _ROTATED = re.compile(r"^(?P<base>.+?)\.(?P<n>\d{1,3})$")

@@ -122,6 +122,12 @@ def test_finalize_is_repeatable(tmp_path: Path) -> None:
         ["logcat", "-T", "1"],
         ["shell", "dumpsys", "meminfo"],
         ["shell", "dumpsys", "activity", "processes"],
+        ["shell", "dumpsys", "package", "packages"],
+        ["shell", "dumpsys", "meminfo", "-a"],
+        ["shell", "dumpsys", "android.hardware.power.IPower/default"],
+        ["shell", "dmesg", "-T"],
+        ["shell", "getprop", "ro.build.fingerprint"],
+        ["logcat", "-b", "all", "-T", "12-10 08:00:01.000"],
         ["shell", "getprop"],
         ["shell", "dmesg"],
     ],
@@ -144,6 +150,16 @@ def test_read_only_commands_allowed(args: list[str]) -> None:
         ["shell", "am", "force-stop", "com.x"],
         ["shell", "dumpsys", "meminfo;reboot"],
         ["shell", "dumpsys", "$(reboot)"],
+        ["shell", "dumpsys", "battery", "unplug"],
+        ["shell", "dumpsys", "battery", "set", "level", "5"],
+        ["shell", "dumpsys", "battery", "--reset"],
+        ["shell", "dumpsys", "deviceidle", "force-idle"],
+        ["shell", "dumpsys", "gfxinfo", "com.example", "reset"],
+        ["shell", "dumpsys"],
+        ["shell", "dmesg", "-c"],
+        ["shell", "getprop", "a", "b"],
+        ["logcat", "-d", "foo"],
+        ["logcat", "-b"],
         ["shell"],
         ["reboot"],
         ["install", "x.apk"],
@@ -166,6 +182,8 @@ def test_live_options_validation() -> None:
         LiveOptions(dumpsys_services=["meminfo;reboot"])
     with pytest.raises(ValueError, match="at least 5 s"):
         LiveOptions(dumpsys_interval_s=1)
+    with pytest.raises(ValueError, match="may change the device"):
+        LiveOptions(dumpsys_services=["battery set level 5"])
     LiveOptions(dumpsys_services=["activity processes", "car_service"])
 
 
@@ -186,3 +204,10 @@ emulator-5554          unauthorized transport_id:3
     assert (wifi.transport, wifi.model) == ("network", "IVI Unit")
     assert (emu.state, emu.ready) == ("unauthorized", False)
     assert parse_getprop(GETPROP)["ro.build.version.sdk"] == "34"
+
+
+def test_device_without_output_explains_itself(tmp_path: Path) -> None:
+    live = make(tmp_path, FakeAdb([], []))
+    live.start()
+    wait_for(lambda: live.error is not None and "authorized" in live.error)
+    live.close()

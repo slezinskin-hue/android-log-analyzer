@@ -5,6 +5,7 @@ from ala.analyzers.base import AnalysisContext, Analyzer, BaseAnalyzer
 from ala.analyzers.boot import BootAnalyzer
 from ala.analyzers.dumpsys import DumpsysAnalyzer
 from ala.analyzers.java_crash import JavaCrashAnalyzer
+from ala.analyzers.kernel import KernelAnalyzer
 from ala.analyzers.logd import LoggingAnalyzer
 from ala.analyzers.memory import LmkAnalyzer
 from ala.analyzers.native_crash import NativeCrashAnalyzer
@@ -24,6 +25,7 @@ def default_analyzers() -> list[Analyzer]:
         BootAnalyzer(),
         LoggingAnalyzer(),
         DumpsysAnalyzer(),
+        KernelAnalyzer(),
     ]
 
 

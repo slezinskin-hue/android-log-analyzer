@@ -3,10 +3,20 @@
 from ala.model.entries import DumpsysSection, LogEntry
 from ala.model.enums import Category, Level, LogBuffer, Severity, SourceKind
 from ala.model.findings import Evidence, Finding, TimelineEvent
-from ala.model.session import DeviceInfo, InputFile, Session
+from ala.model.session import (
+    BootSegment,
+    ClockJump,
+    ClockKind,
+    DeviceInfo,
+    InputFile,
+    Session,
+)
 
 __all__ = [
+    "BootSegment",
     "Category",
+    "ClockJump",
+    "ClockKind",
     "DeviceInfo",
     "DumpsysSection",
     "Evidence",

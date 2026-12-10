@@ -1,0 +1,29 @@
+{
+  "format": "threadtime",
+  "entries": 15,
+  "boots": 1,
+  "findings": [
+    {
+      "rule_id": "crash.native",
+      "severity": "critical",
+      "title": "Native crash android.hardware.audio.service: SIGSEGV in audio.primary.example.so (StreamOut::write)",
+      "signature": "android.hardware.audio.service|SIGSEGV|audio.primary.example.so (StreamOut::write)",
+      "count": 1,
+      "process": "/vendor/bin/hw/android.hardware.audio.service",
+      "evidence": [
+        "4-14"
+      ]
+    },
+    {
+      "rule_id": "crash.native",
+      "severity": "high",
+      "title": "Native crash com.example.nav: SIGABRT",
+      "signature": "com.example.nav|SIGABRT|",
+      "count": 1,
+      "process": "com.example.nav",
+      "evidence": [
+        "16-16"
+      ]
+    }
+  ]
+}

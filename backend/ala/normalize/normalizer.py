@@ -1,0 +1,199 @@
+"""Streaming normalization of parsed entries.
+
+* timestamps → ``ts_ns`` (year inferred when the log has none, New Year rollover handled),
+* clock jumps (RTC set after boot, NTP/GPS sync) detected,
+* boot segmentation (several boots in one log),
+* PID → process name, learnt from ActivityManager/AndroidRuntime/lmkd/debuggerd lines.
+"""
+
+from __future__ import annotations
+
+import re
+from datetime import UTC, datetime
+
+from ala.model import BootSegment, ClockJump, ClockKind, LogEntry
+from ala.timefmt import NS_PER_S, wall_to_ns
+
+BACKWARD_TOLERANCE_NS = 5 * NS_PER_S
+FORWARD_JUMP_NS = 3600 * NS_PER_S
+# A boot marker seen after this many entries without any marker means the log started
+# mid-run and the device rebooted.
+MID_RUN_ENTRIES = 50
+
+_WALL = re.compile(r"(?:(\d{4})-)?(\d\d)-(\d\d) (\d\d):(\d\d):(\d\d)\.(\d+)")
+_SECONDS = re.compile(r"(\d+)\.(\d+)")
+
+# tag -> [(message prefix, stage)]; stages grow during a single boot.
+_BOOT_MARKERS: dict[str, list[tuple[str, int]]] = {
+    "init": [("init first stage started", 0), ("init second stage started", 1)],
+    "boot_progress_start": [("", 2)],
+    "boot_progress_preload_start": [("", 3)],
+    "boot_progress_system_run": [("", 4)],
+    "boot_progress_ams_ready": [("", 5)],
+    "boot_progress_enable_screen": [("", 6)],
+}
+STAGE_ENABLE_SCREEN = 6
+
+_PID_PATTERNS: dict[str, list[tuple[re.Pattern[str], int, int]]] = {
+    # tag: [(pattern, pid group, name group)]
+    "ActivityManager": [
+        (re.compile(r"Start proc (\d+):([^\s/]+)"), 1, 2),
+        (re.compile(r"Process (\S+) \(pid (\d+)\) has died"), 2, 1),
+    ],
+    "am_proc_start": [(re.compile(r"\[\d+,(\d+),\d+,([^,\]]+)"), 1, 2)],
+    "AndroidRuntime": [(re.compile(r"Process: ([^,\s]+), PID: (\d+)"), 2, 1)],
+    "lowmemorykiller": [(re.compile(r"Kill(?:ing)? '([^']+)' \((\d+)\)"), 2, 1)],
+    "lmkd": [(re.compile(r"Kill(?:ing)? '([^']+)' \((\d+)\)"), 2, 1)],
+    "DEBUG": [(re.compile(r"pid: (\d+), tid: \d+, name: .*?>>> (\S+) <<<"), 1, 2)],
+}
+
+
+class Normalizer:
+    def __init__(self, *, year: int | None = None) -> None:
+        self.forced_year = year
+        self.clock: ClockKind | None = None
+        self.boots: list[BootSegment] = []
+        self.clock_jumps: list[ClockJump] = []
+        self.pid_names: dict[tuple[int, int], str] = {}
+        self.start_ts_ns: int | None = None
+        self.end_ts_ns: int | None = None
+        self.entry_count = 0
+
+        self._year: int | None = year
+        self._last_md: tuple[int, int] | None = None
+        self._ref_date: tuple[int, int, int] | None = None
+        self._prev_ts: int | None = None
+        self._ts_cache: tuple[str, int | None] = ("", None)
+
+    # -- files ---------------------------------------------------------------------------
+
+    def start_file(self, mtime: float | None) -> None:
+        """Called before each input. The first file's mtime anchors year inference."""
+        if self._ref_date is None:
+            when = datetime.fromtimestamp(mtime, UTC) if mtime is not None else datetime.now(UTC)
+            self._ref_date = (when.year, when.month, when.day)
+
+    # -- entries -------------------------------------------------------------------------
+
+    def process(self, e: LogEntry) -> None:
+        self.entry_count += 1
+        ts = self._timestamp(e.ts_raw) if e.ts_raw else None
+        e.ts_ns = ts
+
+        jumped_back = False
+        if ts is not None:
+            prev = self._prev_ts
+            if prev is not None:
+                delta = ts - prev
+                if delta < -BACKWARD_TOLERANCE_NS or delta > FORWARD_JUMP_NS:
+                    self.clock_jumps.append(ClockJump(e.source_file, e.line_no, prev, ts))
+                    jumped_back = delta < 0
+            self._prev_ts = ts
+            if self.start_ts_ns is None or ts < self.start_ts_ns:
+                self.start_ts_ns = ts
+            if self.end_ts_ns is None or ts > self.end_ts_ns:
+                self.end_ts_ns = ts
+
+        boot = self._boot_for(e, jumped_back)
+        e.boot_id = boot.boot_id
+        boot.entry_count += 1
+        boot.last_source_file, boot.last_line = e.source_file, e.line_no
+        if e.tag == "init" and "sys.boot_completed=1" in e.message:
+            boot.boot_completed = True
+        if ts is not None:
+            if boot.start_ts_ns is None:
+                boot.start_ts_ns = ts
+            boot.end_ts_ns = ts
+
+        patterns = _PID_PATTERNS.get(e.tag)
+        if patterns:
+            for pattern, pid_group, name_group in patterns:
+                m = pattern.search(e.message)
+                if m:
+                    self.pid_names[(boot.boot_id, int(m[pid_group]))] = m[name_group]
+                    break
+        if e.pid is not None:
+            e.process = self.pid_names.get((boot.boot_id, e.pid))
+
+    # -- time ----------------------------------------------------------------------------
+
+    def _timestamp(self, ts_raw: str) -> int | None:
+        cached_raw, cached = self._ts_cache
+        if ts_raw == cached_raw:
+            return cached
+        value = self._parse_ts(ts_raw)
+        self._ts_cache = (ts_raw, value)
+        return value
+
+    def _parse_ts(self, ts_raw: str) -> int | None:
+        m = _WALL.fullmatch(ts_raw)
+        if m:
+            self.clock = self.clock or ClockKind.WALL
+            year_s, mo_s, d_s, h, mi, s, frac = m.groups()
+            month, day = int(mo_s), int(d_s)
+            year = int(year_s) if year_s else self._infer_year(month, day)
+            try:
+                return wall_to_ns(year, month, day, int(h), int(mi), int(s), frac)
+            except ValueError:
+                return None
+        m = _SECONDS.fullmatch(ts_raw)
+        if m:
+            secs = int(m[1])
+            if self.clock is None:
+                # Anything before 2000-01-01 as epoch is really "seconds since boot".
+                self.clock = ClockKind.EPOCH if secs > 946_684_800 else ClockKind.MONOTONIC
+            return secs * NS_PER_S + int(m[2][:9].ljust(9, "0"))
+        return None
+
+    def _infer_year(self, month: int, day: int) -> int:
+        if self._year is None:
+            ref_y, ref_m, ref_d = self._ref_date or (datetime.now(UTC).year, 12, 31)
+            # A log dated after the file was written must be from the previous year.
+            self._year = ref_y - 1 if (month, day) > (ref_m, ref_d) else ref_y
+        elif self._last_md == (12, 31) and (month, day) == (1, 1):
+            self._year += 1  # New Year's Eve in a continuous log
+        self._last_md = (month, day)
+        return self._year
+
+    # -- boots ---------------------------------------------------------------------------
+
+    def _boot_for(self, e: LogEntry, jumped_back: bool) -> BootSegment:
+        if not self.boots:
+            self.boots.append(BootSegment(0, e.source_file, e.line_no))
+        current = self.boots[-1]
+
+        stage = _boot_stage(e)
+        if stage is None:
+            return current
+
+        new_boot = False
+        if current.max_stage is not None:
+            new_boot = stage <= current.max_stage
+        elif current.entry_count >= MID_RUN_ENTRIES or (jumped_back and current.entry_count):
+            new_boot = True
+
+        if new_boot:
+            current = BootSegment(len(self.boots), e.source_file, e.line_no, started_in_log=True)
+            self.boots.append(current)
+        else:
+            current.started_in_log = current.started_in_log or stage <= 2
+        current.max_stage = stage if current.max_stage is None else max(current.max_stage, stage)
+
+        if stage == STAGE_ENABLE_SCREEN:
+            value = e.message.strip()
+            if value.isdigit():
+                current.enable_screen_ms = int(value)
+        return current
+
+    def finish(self) -> None:
+        """Called once after all inputs."""
+
+
+def _boot_stage(e: LogEntry) -> int | None:
+    markers = _BOOT_MARKERS.get(e.tag)
+    if not markers:
+        return None
+    for prefix, stage in markers:
+        if e.message.startswith(prefix):
+            return stage
+    return None

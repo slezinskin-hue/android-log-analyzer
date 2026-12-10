@@ -1,0 +1,16 @@
+--------- beginning of main
+12-10 09:15:00.100  2210  2210 I AudioHAL: opening output stream
+12-10 09:15:02.345  2210  2235 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0 in tid 2235 (AudioOut_D), pid 2210 (android.hardware.audio.service)
+12-10 09:15:02.512  2260  2260 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-10 09:15:02.512  2260  2260 F DEBUG   : Build fingerprint: 'example/ivi_demo/ivi:14/AP1A.240505.005/1234:userdebug/test-keys'
+12-10 09:15:02.512  2260  2260 F DEBUG   : Revision: '0'
+12-10 09:15:02.512  2260  2260 F DEBUG   : ABI: 'arm64'
+12-10 09:15:02.513  2260  2260 F DEBUG   : pid: 2210, tid: 2235, name: AudioOut_D  >>> /vendor/bin/hw/android.hardware.audio.service <<<
+12-10 09:15:02.513  2260  2260 F DEBUG   : signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0000000000000000
+12-10 09:15:02.513  2260  2260 F DEBUG   : Cause: null pointer dereference
+12-10 09:15:02.520  2260  2260 F DEBUG   : backtrace:
+12-10 09:15:02.520  2260  2260 F DEBUG   :       #00 pc 000000000001a2b4  /vendor/lib64/hw/audio.primary.example.so (StreamOut::write+52) (BuildId: 0123456789abcdef)
+12-10 09:15:02.520  2260  2260 F DEBUG   :       #01 pc 0000000000034c10  /vendor/lib64/libaudiohal_example.so (AudioMixer::process+220)
+12-10 09:15:02.520  2260  2260 F DEBUG   :       #02 pc 00000000000b1e8c  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start(void*)+204)
+12-10 09:15:02.700   880   912 I ServiceManager: service 'android.hardware.audio.IDevicesFactory/default' died
+12-10 09:15:05.000  3100  3100 E libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 3100 (com.example.nav), pid 3100 (com.example.nav)

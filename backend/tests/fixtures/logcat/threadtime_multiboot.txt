@@ -1,0 +1,52 @@
+--------- beginning of main
+12-10 10:00:00.000     1     1 I init    : init first stage started!
+12-10 10:00:01.500     1     1 I init    : init second stage started!
+--------- beginning of events
+12-10 10:00:04.000   600   600 I boot_progress_start: 4000
+--------- beginning of system
+12-10 10:00:15.000   800   820 I ActivityManager: Start proc 1300:com.example.radio/u0a70 for service {com.example.radio/com.example.radio.TunerService}
+--------- beginning of events
+12-10 10:00:20.100   800   830 I boot_progress_enable_screen: 20100
+--------- beginning of crash
+12-10 10:00:21.000  1300  1300 E AndroidRuntime: FATAL EXCEPTION: main
+12-10 10:00:21.000  1300  1300 E AndroidRuntime: Process: com.example.radio, PID: 1300
+12-10 10:00:21.000  1300  1300 E AndroidRuntime: java.lang.NullPointerException: Attempt to invoke virtual method 'void com.example.radio.Tuner.tune(int)' on a null object reference
+12-10 10:00:21.000  1300  1300 E AndroidRuntime: 	at com.example.radio.TunerService.onCreate(TunerService.java:57)
+12-10 10:00:21.000  1300  1300 E AndroidRuntime: 	at android.app.ActivityThread.handleCreateService(ActivityThread.java:4700)
+--------- beginning of system
+12-10 10:00:21.050   800   900 I ActivityManager: Process com.example.radio (pid 1300) has died: fg  SVC
+12-10 10:00:21.060   800   900 W ActivityManager: Scheduling restart of crashed service com.example.radio/.TunerService in 1000ms
+12-10 10:00:22.100   800   820 I ActivityManager: Start proc 1350:com.example.radio/u0a70 for service {com.example.radio/com.example.radio.TunerService}
+--------- beginning of crash
+12-10 10:00:22.500  1350  1350 E AndroidRuntime: FATAL EXCEPTION: main
+12-10 10:00:22.500  1350  1350 E AndroidRuntime: Process: com.example.radio, PID: 1350
+12-10 10:00:22.500  1350  1350 E AndroidRuntime: java.lang.NullPointerException: Attempt to invoke virtual method 'void com.example.radio.Tuner.tune(int)' on a null object reference
+12-10 10:00:22.500  1350  1350 E AndroidRuntime: 	at com.example.radio.TunerService.onCreate(TunerService.java:57)
+12-10 10:00:22.500  1350  1350 E AndroidRuntime: 	at android.app.ActivityThread.handleCreateService(ActivityThread.java:4700)
+--------- beginning of system
+12-10 10:00:22.550   800   900 I ActivityManager: Process com.example.radio (pid 1350) has died: fg  SVC
+12-10 10:00:22.560   800   900 W ActivityManager: Scheduling restart of crashed service com.example.radio/.TunerService in 4000ms
+12-10 10:00:26.600   800   820 I ActivityManager: Start proc 1400:com.example.radio/u0a70 for service {com.example.radio/com.example.radio.TunerService}
+--------- beginning of crash
+12-10 10:00:27.000  1400  1400 E AndroidRuntime: FATAL EXCEPTION: main
+12-10 10:00:27.000  1400  1400 E AndroidRuntime: Process: com.example.radio, PID: 1400
+12-10 10:00:27.000  1400  1400 E AndroidRuntime: java.lang.NullPointerException: Attempt to invoke virtual method 'void com.example.radio.Tuner.tune(int)' on a null object reference
+12-10 10:00:27.000  1400  1400 E AndroidRuntime: 	at com.example.radio.TunerService.onCreate(TunerService.java:57)
+12-10 10:00:27.000  1400  1400 E AndroidRuntime: 	at android.app.ActivityThread.handleCreateService(ActivityThread.java:4700)
+--------- beginning of system
+12-10 10:00:27.050   800   900 I ActivityManager: Process com.example.radio (pid 1400) has died: fg  SVC
+12-10 10:00:27.060   800   900 W ActivityManager: Scheduling restart of crashed service com.example.radio/.TunerService in 16000ms
+--------- beginning of main
+12-10 10:01:10.000   350   350 I lowmemorykiller: Kill 'com.example.navigation' (1500), uid 10080, oom_score_adj 0 to free 182340kB rss, 0kB swap; reason: device is not responding
+--------- beginning of system
+12-10 10:02:00.000   800   815 W Watchdog: *** WATCHDOG KILLING SYSTEM PROCESS: Blocked in handler on foreground thread (android.fg), Blocked in handler on main thread (main)
+--------- beginning of main
+12-10 10:02:00.400   500   500 E Zygote  : System server process 800 has died. Restarting Zygote!
+01-01 00:00:03.000     1     1 I init    : init first stage started!
+01-01 00:00:04.200     1     1 I init    : init second stage started!
+--------- beginning of events
+01-01 00:00:07.000   610   610 I boot_progress_start: 7000
+01-01 00:00:25.500   790   805 I boot_progress_enable_screen: 25500
+--------- beginning of system
+12-10 10:05:40.000   790   805 I AlarmManager: Setting time of day from network
+12-10 10:05:41.000   790   805 I ActivityManager: System now ready

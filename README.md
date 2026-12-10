@@ -44,4 +44,4 @@ Zobacz [CONTRIBUTING.md](CONTRIBUTING.md). **Nigdy nie wrzucaj do repozytorium a
 
 ## Licencja
 
-Do ustalenia.
+[MIT](LICENSE)

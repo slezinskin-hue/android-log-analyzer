@@ -20,6 +20,7 @@ from ala.live.session import DEFAULT_DUMPSYS
 from ala.query import QueryError, compile_query
 from ala.report import render_html
 from ala.store import Store
+from ala.trends import cpu_trend, memory_trend
 
 MAX_PAGE = 2000
 
@@ -174,7 +175,8 @@ def create_app(
     def lines(session_id: str, source_file: str, start: int, end: int) -> dict[str, Any]:
         store = store_of(session_id)
         where = "source_file = ? AND line_no BETWEEN ? AND ?"
-        return {"rows": store.query_logs(where, [source_file, start, end], 0, MAX_PAGE)}
+        rows = store.query_logs(where, [source_file, start, end], 0, MAX_PAGE)
+        return {"rows": rows or store.dumpsys_rows(source_file, start, end, MAX_PAGE)}
 
     @app.get("/api/sessions/{session_id}/rate")
     def rate(session_id: str) -> list[dict[str, int]]:
@@ -183,20 +185,32 @@ def create_app(
         return [{"minute": b.minute, "total": b.total, "errors": b.errors} for b in buckets]
 
     @app.get("/api/sessions/{session_id}/dumpsys")
-    def dumpsys_list(session_id: str) -> list[dict[str, Any]]:
-        return handle(session_id).snapshot_list()
+    def dumpsys_list(session_id: str) -> dict[str, Any]:
+        h = handle(session_id)
+        store = h.store
+        return {
+            "sections": store.dumpsys_list() if store is not None else [],
+            "errors": [s for s in h.snapshot_list() if s.get("error")],
+        }
 
     @app.get("/api/sessions/{session_id}/dumpsys/{index}", response_class=PlainTextResponse)
     def dumpsys_text(session_id: str, index: int) -> str:
-        h = handle(session_id)
-        snaps = h.snapshot_list()
-        if not 0 <= index < len(snaps) or not snaps[index]["file"]:
-            raise HTTPException(404, "no such snapshot")
-        path = (h.directory / snaps[index]["file"]).resolve()
-        if h.directory.resolve() not in path.parents:
-            raise HTTPException(404, "no such snapshot")
-        text: str = path.read_text(encoding="utf-8", errors="replace")
+        text = store_of(session_id).dumpsys_text(index)
+        if text is None:
+            raise HTTPException(404, "no such dumpsys section")
         return text
+
+    @app.get("/api/sessions/{session_id}/dumpsys/{index}/parsed")
+    def dumpsys_parsed(session_id: str, index: int) -> dict[str, Any]:
+        parsed = store_of(session_id).dumpsys_parsed(index)
+        if parsed is None:
+            raise HTTPException(404, "no such dumpsys section")
+        return parsed
+
+    @app.get("/api/sessions/{session_id}/trends")
+    def trends(session_id: str) -> dict[str, Any]:
+        store = store_of(session_id)
+        return {"memory": memory_trend(store), "cpu": cpu_trend(store)}
 
     @app.get("/api/sessions/{session_id}/report.html", response_class=HTMLResponse)
     def report_html(session_id: str) -> str:

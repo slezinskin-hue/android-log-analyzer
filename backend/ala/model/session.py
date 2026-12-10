@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import StrEnum
 
+from ala.model.entries import DumpsysSection
 from ala.model.enums import Severity, SourceKind
 from ala.model.findings import Finding, TimelineEvent
 
@@ -89,6 +90,7 @@ class Session:
     timeline: list[TimelineEvent] = field(default_factory=list)
     boots: list[BootSegment] = field(default_factory=list)
     clock_jumps: list[ClockJump] = field(default_factory=list)
+    dumpsys: list[DumpsysSection] = field(default_factory=list)
     clock: ClockKind | None = None
     start_ts_ns: int | None = None
     end_ts_ns: int | None = None

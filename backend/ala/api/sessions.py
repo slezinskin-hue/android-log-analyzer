@@ -91,6 +91,7 @@ class FileSession:
             "lines": self.progress_lines,
             "findings": len(self._report["findings"]) if self._report else 0,
             "version": 1 if self._report else 0,
+            "snapshots": len(self.result.session.dumpsys) if self.result else 0,
             "directory": str(self.directory),
         }
 

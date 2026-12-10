@@ -1,0 +1,12 @@
+ACTIVITY MANAGER RUNNING PROCESSES (dumpsys activity processes)
+  All known processes:
+  *APP* UID 1000 ProcessRecord{abc 1200:system/1000}
+  Process LRU list (sorted by oom_adj, 4 total, non-act at 1, non-svc at 1):
+    PERS #3: sys    F/ /PER  LCMNFUAT  t: 0 1200:system/1000 (fixed)
+    Proc # 2: fg + 1 T/A/TOP  LCMN---T  t: 0 2100:com.example.launcher/u0a51 (top-activity)
+    Proc # 1: prcp  + 1 F/ /BFGS ---NFU-T  t: 0 2300:com.example.media/u0a62 (service)
+    Proc # 0: cch+ 5 b/ /SVC  --------  t: 0 2400:com.example.work/u10a71 (service)
+  PID mappings:
+    PID #1200: ProcessRecord{abc 1200:system/1000}
+  mFocusedApp=ActivityRecord{9f8e7d6 u0 com.example.launcher/.Home t12}
+  topResumedActivity=ActivityRecord{9f8e7d6 u0 com.example.launcher/.Home t12}

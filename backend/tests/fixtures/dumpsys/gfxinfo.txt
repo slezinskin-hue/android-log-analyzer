@@ -1,0 +1,29 @@
+Applications Graphics Acceleration Info:
+Uptime: 120860009 Realtime: 225553842
+
+** Graphics info for pid 2100 [com.example.launcher] **
+
+Stats since: 120000000000ns
+Total frames rendered: 600
+Janky frames: 150 (25.00%)
+Janky frames (legacy): 180 (30.00%)
+50th percentile: 9ms
+90th percentile: 24ms
+95th percentile: 38ms
+99th percentile: 81ms
+Number Missed Vsync: 12
+Number High input latency: 4
+Number Slow UI thread: 70
+Number Slow bitmap uploads: 0
+Number Slow issue draw commands: 9
+Number Frame deadline missed: 140
+
+** Graphics info for pid 2300 [com.example.media] **
+
+Stats since: 120000000000ns
+Total frames rendered: 40
+Janky frames: 30 (75.00%)
+50th percentile: 30ms
+90th percentile: 60ms
+95th percentile: 70ms
+99th percentile: 90ms

@@ -51,11 +51,11 @@ def test_cli_fail_on(tmp_path: Path) -> None:
 
 
 def test_cli_unsupported_input(tmp_path: Path) -> None:
-    dumpsys = tmp_path / "dumpsys.txt"
-    dumpsys.write_text("Currently running services:\n  activity\n", encoding="utf-8")
-    res = runner.invoke(app, ["analyze", str(dumpsys)])
+    bugreport = tmp_path / "bugreport.txt"
+    bugreport.write_text("== dumpstate: 2026-12-10 08:00:00\n", encoding="utf-8")
+    res = runner.invoke(app, ["analyze", str(bugreport)])
     assert res.exit_code == 2
-    assert "phase 3" in res.output
+    assert "phase 4" in res.output
 
 
 def test_cli_detect() -> None:

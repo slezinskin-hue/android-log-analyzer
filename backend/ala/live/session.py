@@ -21,8 +21,9 @@ from typing import Any, TextIO
 from ala.analyzers import AnalysisContext, Analyzer, default_analyzers
 from ala.engine import merge_findings
 from ala.live.adb import AdbError, AdbLike, LineStream, parse_getprop
-from ala.model import Finding, InputFile, Session, SourceKind
+from ala.model import DumpsysSection, Finding, InputFile, Session, SourceKind
 from ala.normalize import Normalizer
+from ala.parsers.dumpsys import parse_section
 from ala.parsers.logcat import LogcatParser, ParseStats
 from ala.report.data import report_data
 from ala.store import Store
@@ -313,6 +314,7 @@ class LiveSession:
                     text, error = "", str(exc)
                 if not error:
                     (folder / name).write_text(text, encoding="utf-8")
+                    self._add_section(service, f"dumpsys/{name}", text, stamp)
                 self.snapshots.append(
                     Snapshot(
                         stamp.isoformat(timespec="seconds"),
@@ -323,6 +325,21 @@ class LiveSession:
                     )
                 )
             self._stop.wait(self.options.dumpsys_interval_s)
+
+    def _add_section(self, service: str, file: str, text: str, stamp: datetime) -> None:
+        section = DumpsysSection(
+            service=service,
+            raw_text=text.rstrip("\n"),
+            source_file=file,
+            start_line=1,
+            end_line=max(1, text.count("\n")),
+            time=stamp.isoformat(sep=" ", timespec="seconds"),
+        )
+        parse_section(section)
+        with self._lock:
+            self.session.dumpsys.append(section)
+            self.store.add_dumpsys(section)
+            self._dirty = True
 
     # -- views ---------------------------------------------------------------------------
 
@@ -349,6 +366,7 @@ class LiveSession:
             "version": self.version,
             "gaps": [asdict(g) for g in self.gaps],
             "snapshots": len(self.snapshots),
+            "sections": len(self.session.dumpsys),
             "dumpsys_services": self.options.dumpsys_services,
             "dumpsys_interval_s": self.options.dumpsys_interval_s,
             "directory": str(self.directory),

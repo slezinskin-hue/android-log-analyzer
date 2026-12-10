@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { api, SEVERITIES, type RateBucket, type Report, type SessionStatus } from "../api";
-import { fileName, formatNumber } from "../format";
+import { api, SEVERITIES, type RateBucket, type Report, type SessionStatus, type Trends } from "../api";
+import { fileName, formatKb, formatNumber } from "../format";
+import { MultiLineChart } from "./Charts";
 
 interface Props {
   id: string;
@@ -49,6 +50,7 @@ export function Overview({ id, status, report }: Props) {
 
       <h3>Lines per minute</h3>
       <RateChart id={id} refreshKey={`${status.version}:${Math.floor(status.lines / 2000)}`} />
+      <TrendsPanel id={id} refreshKey={`${status.version}:${status.sections ?? status.snapshots ?? 0}`} />
 
       {report && (
         <div className="grid2">
@@ -122,6 +124,50 @@ export function Overview({ id, status, report }: Props) {
         </>
       )}
     </section>
+  );
+}
+
+function TrendsPanel({ id, refreshKey }: { id: string; refreshKey: string }) {
+  const [trends, setTrends] = useState<Trends | null>(null);
+  useEffect(() => {
+    api
+      .trends(id)
+      .then(setTrends)
+      .catch(() => setTrends(null));
+  }, [id, refreshKey]);
+  if (!trends) return null;
+  const mem = trends.memory;
+  const cpu = trends.cpu;
+
+  const cpuSeries = [{ name: "Total", values: cpu.total_pct }, ...cpu.processes];
+  return (
+    <>
+      {mem.times.length >= 2 && (
+        <>
+          <h3>Free RAM over time{mem.total_ram_kb ? ` (of ${formatKb(mem.total_ram_kb)})` : ""}</h3>
+          <MultiLineChart
+            title="Free RAM over time"
+            labels={mem.times}
+            series={[{ name: "Free RAM", values: mem.free_ram_kb }]}
+            format={(v) => formatKb(v)}
+            height={100}
+          />
+          <h3>Biggest processes over time ({(mem.metric ?? "pss").toUpperCase()}, from meminfo snapshots)</h3>
+          <MultiLineChart
+            title="Process memory over time"
+            labels={mem.times}
+            series={mem.processes}
+            format={(v) => formatKb(v)}
+          />
+        </>
+      )}
+      {cpu.times.length >= 2 && (
+        <>
+          <h3>CPU over time (from cpuinfo snapshots)</h3>
+          <MultiLineChart title="CPU over time" labels={cpu.times} series={cpuSeries} format={(v) => `${v.toFixed(0)}%`} />
+        </>
+      )}
+    </>
   );
 }
 

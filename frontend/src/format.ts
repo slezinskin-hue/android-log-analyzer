@@ -18,6 +18,12 @@ export function formatNumber(n: number): string {
   return n.toLocaleString("en-US");
 }
 
+export function formatKb(kb: number | null | undefined): string {
+  if (kb === null || kb === undefined) return "-";
+  if (kb >= 1024 * 1024) return `${(kb / 1024 / 1024).toFixed(1)} GB`;
+  return `${Math.round(kb / 1024).toLocaleString("en-US")} MB`;
+}
+
 export function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`;
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;

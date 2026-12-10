@@ -1,0 +1,9 @@
+Load: 9.10 / 8.20 / 7.95
+CPU usage from 60000ms to 0ms ago (2026-12-10 10:00:00.000 to 2026-12-10 10:01:00.000):
+  95% 2300/com.example.media: 80% user + 15% kernel / faults: 1200 minor 3 major
+  31% 1200/system_server: 18% user + 13% kernel / faults: 5000 minor
+  12% 420/crtc_commit:173: 0% user + 12% kernel
+  +0% 2500/com.example.new: 0% user + 0% kernel
+45% TOTAL: 25% user + 14% kernel + 12% iowait + 2.5% irq + 0.5% softirq
+$VENDOR TABLE: uid pid name percent
+10045 2300 com.example.media 95

@@ -83,7 +83,8 @@ export function SessionView({ id, tab }: { id: string; tab: Tab }) {
   const title = live
     ? `${status.device?.model ?? "Device"} · ${status.serial ?? ""}`
     : (status.files ?? []).map(fileName).join(", ") || status.id;
-  const tabs: Tab[] = live ? ["overview", "findings", "log", "dumpsys"] : ["overview", "findings", "log"];
+  const dumpsysCount = status.sections ?? status.snapshots ?? 0;
+  const tabs: Tab[] = live || dumpsysCount > 0 ? ["overview", "findings", "log", "dumpsys"] : ["overview", "findings", "log"];
 
   return (
     <main>
@@ -139,7 +140,7 @@ export function SessionView({ id, tab }: { id: string; tab: Tab }) {
         ) : (
           <LogView id={id} active={active} lines={status.lines} jump={jump} />
         ))}
-      {tab === "dumpsys" && live && <DumpsysView id={id} count={status.snapshots ?? 0} />}
+      {tab === "dumpsys" && <DumpsysView id={id} count={dumpsysCount} />}
     </main>
   );
 }

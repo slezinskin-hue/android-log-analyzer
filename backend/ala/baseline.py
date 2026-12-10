@@ -119,7 +119,8 @@ class Baseline:
             raise BaselineError("no file to save the baseline to")
         header = (
             "# Known problems: findings listed here are marked 'known' and do not fail CI\n"
-            "# (--fail-on, JUnit, compare --fail-on-new). Format: docs/USER_GUIDE.md#znane-problemy\n"
+            "# (--fail-on, JUnit, compare --fail-on-new).\n"
+            "# Format: docs/USER_GUIDE.md#znane-problemy\n"
         )
         body = yaml.safe_dump(
             {"known": [e.to_yaml() for e in self.entries]},

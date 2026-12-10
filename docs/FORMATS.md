@@ -221,8 +221,8 @@ Klasyfikacja `BugreportSection.kind` (pierwszy pasujący warunek, tytuł porówn
 
 | `kind` | Warunek | Co się dzieje (`engine._Pipeline._bugreport`) |
 |---|---|---|
-| `logcat` | polecenie zaczyna się od `logcat` (np. `SYSTEM LOG`, `EVENT LOG`, `RADIO LOG`) | Wszystkie sekcje logcata są **scalane po czasie** (`heapq.merge` po surowym znaczniku czasu) w jeden strumień wpisów. Format każdej sekcji wykrywany z jej pierwszych 200 linii; gdy się nie uda albo wyjdzie `long`, używany jest `threadtime-uid` (domyślny format sekcji w bugreporcie). |
-| `kernel` | tytuł zaczyna się od `KERNEL LOG` albo `LAST KMSG`, albo polecenie od `dmesg` | `parse_dmesg` → wpisy z tagiem `kernel`. Sekcja nie jest zapisywana jako tekst. |
+| `logcat` | polecenie zaczyna się od `logcat` (np. `SYSTEM LOG`, `EVENT LOG`, `RADIO LOG`) | Wszystkie sekcje logcata są **scalane po czasie** (`heapq.merge` po surowym znaczniku czasu) w jeden strumień wpisów. Sekcja wypisuje bufory po kolei (`--------- beginning of main`, `… of kernel` …), każdy posortowany osobno, więc do scalania każdy bufor jest osobnym strumieniem. Bufor przeczytany już z wcześniejszej sekcji jest pomijany: od Androida 14 bufor `kernel` jest i w `SYSTEM LOG`, i w `KERNEL LOG` (`logcat -b kernel`). `LAST LOGCAT` (`-L`, poprzednie uruchomienie) jest czytany osobno od bieżących buforów, a jego zakres trafia do `Session.previous_boot_logs` (finding `boot.previous`). `LOG STATISTICS` (`-S`) to tabela, nie log, i jest pomijany. Format każdej sekcji wykrywany z jej pierwszych 200 linii; gdy się nie uda albo wyjdzie `long`, używany jest `threadtime-uid` (domyślny format sekcji w bugreporcie). |
+| `kernel` | tytuł zaczyna się od `KERNEL LOG` albo `LAST KMSG`, albo polecenie od `dmesg` | `parse_dmesg` → wpisy z tagiem `kernel`. Sekcja nie jest zapisywana jako tekst. Pomijana, gdy sekcje logcata zawierają już bufor `kernel` (te same linie drugi raz podwajały zdarzenia jądra); `LAST KMSG` jest czytany zawsze. Od Androida 14 `KERNEL LOG` to `logcat -b kernel`, więc trafia do wiersza `logcat`. |
 | `props` | tytuł zaczyna się od `SYSTEM PROPERTIES` | `parse_getprop` → `DeviceInfo` (producent, model, wersja Androida, SDK, strefa czasowa `persist.sys.timezone`, odcisk builda), plus sekcja tekstowa. |
 | `dumpsys` | tytuł zaczyna się od `DUMPSYS` (np. `DUMPSYS CRITICAL`, `DUMPSYS`) | `split_dumpsys` dzieli na usługi; każda usługa jest parsowana i zapisana osobno (czas: `ending at:` albo czas `dumpstate`). |
 | `anr` | tytuł zaczyna się od `VM TRACES`, albo polecenie zawiera `/data/anr/anr_`, albo tytuł zawiera `/DATA/ANR/ANR_` | `parse_traces`. Ślady są oznaczane jako zrobione z powodu ANR (`from_anr`), gdy tytuł zawiera `AT LAST ANR` albo polecenie zawiera `/data/anr/`. Migawka `VM TRACES JUST NOW` nie tworzy findingu ANR. Plus sekcja tekstowa. |
@@ -315,6 +315,8 @@ Dla każdego procesu: `pid`, `process` (`Cmd line:`), `time`, `ts_ns`, `source_f
 
 **Zakleszczenie**: zaczynając od wątku main, parser idzie po łańcuchu „czeka na blokadę trzymaną przez wątek X”. Jeśli łańcuch wraca do main, `deadlock` to lista nazw wątków w cyklu (np. `["main", "TileLoader"]`); cykle bez udziału main nie są zgłaszane.
 
+**Który proces miał ANR.** Plik `anr_*` zawiera proces, który przestał odpowiadać, i dla kontekstu zrzuty innych procesów (system_server, surfaceflinger, usługi natywne …). Od Androida 11 pierwsza linia to `Subject: Input dispatching timed out (… com.example/… is not responding …)`. Gdy jest `Subject:`, za ANR (`from_anr`) uznawany jest tylko zrzut procesu wymienionego w tej linii. Zamrożona aplikacja może nie mieć zrzutu wcale, a wtedy żaden zrzut z pliku nie jest ANR-em, a ANR zgłasza linia `ANR in` z logcata. Bez `Subject:` liczy się pierwszy zrzut w pliku. Sprawdzone na emulatorze Android Automotive 14.
+
 Plik śladów jest zapisywany jako sekcja `ANR traces <nazwa pliku>`. Rozpoznanie: linia `----- pid N at RRRR-…` w pierwszych 20 niepustych liniach (nazwa pliku nie ma znaczenia).
 
 ## 11. Normalizacja
@@ -355,6 +357,7 @@ Znaczniki etapów startu (tag → etap):
 
 | Tag | Treść zaczyna się od | Etap |
 |---|---|---|
+| (bufor `kernel`) | `Linux version ` | -1 |
 | `init` | `init first stage started` | 0 |
 | `init` | `init second stage started` | 1 |
 | `boot_progress_start` | (dowolna) | 2 |
@@ -369,6 +372,8 @@ Reguły:
 - Znacznik etapu **nie większego** niż najwyższy etap już widziany w bieżącym segmencie oznacza nowy boot (urządzenie zaczęło start od nowa).
 - Jeśli w bieżącym segmencie nie było jeszcze żadnego znacznika, a segment ma już co najmniej 50 wpisów (`MID_RUN_ENTRIES`) albo zegar właśnie się cofnął, znacznik oznacza nowy boot (log zaczął się w trakcie pracy urządzenia, a potem nastąpił restart). Przy mniejszej liczbie wpisów znacznik należy do bieżącego segmentu.
 - Wyjątek dla `adb logcat -b all -d`: bufor `kernel` jest wypisywany **po** `main`/`system`/`events`, więc linia `init first stage started!` bieżącego startu pojawia się dalej w pliku, ale z czasem sprzed pierwszej linii segmentu. Znacznik **z bufora `kernel`** (po separatorze `--------- beginning of kernel`), którego czas jest najwyżej 5 min (`BOOT_PREFIX_NS`) przed pierwszą linią segmentu, otwiera ten sam boot, a początek bootu przesuwa się na wcześniejszy czas. Znacznik z innego bufora zawsze otwiera nowy boot (restart z zegarem, który wstał trochę „za wcześnie”, nadal jest widoczny). Sprawdzone na emulatorze Android Automotive 14.
+- `Linux version …` to pierwsza linia jądra przy każdym starcie, więc otwiera nowy boot, gdy w segmencie są już jakiekolwiek wpisy (bez progu 50), z tym samym wyjątkiem dla bufora `kernel`. Dzięki temu wczesne linie jądra należą do bootu, który rozpoczynają, a nie do poprzedniego.
+- `soft_restart` = nowy segment zaczął się od `boot_progress_start` z wartością (ms od startu jądra) powyżej 180 s (`SOFT_RESTART_MS`): wystartował tylko Android, bez jądra ([ANALYZERS.md](ANALYZERS.md#bootreboot-bootsoft_restart-bootprevious-bootincomplete-clockjump), `boot.soft_restart`).
 - `started_in_log` = w segmencie widać sam start (etap ≤ 2); w UI kolumna *Boot in log*.
 - `enable_screen_ms` = liczba z `boot_progress_enable_screen` (ms od startu jądra), w UI *Screen on after*.
 - `boot_completed` = linia `init` zawierająca `sys.boot_completed=1`.

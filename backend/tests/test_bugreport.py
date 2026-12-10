@@ -404,3 +404,59 @@ def test_service_restart_loop_with_status_zero(run_log: RunLog) -> None:
     )
     found = [(f.title, f.count) for f in res.session.findings if f.rule_id == "init.service_crash"]
     assert found == [("Native service demo_daemon exited with status 0", 3)]  # once is not a loop
+
+
+ANDROID14_BUGREPORT = """========================================================
+== dumpstate: 2026-12-10 22:09:19
+========================================================
+
+Build fingerprint: 'example/demo_car/demo:14/UAA1/1:userdebug/test-keys'
+Bugreport format version: 2.0
+------ SYSTEM LOG (logcat -v threadtime -v printable -v uid -d *:v) ------
+--------- beginning of main
+12-10 22:07:10.230  lmkd   158   158 I lowmemorykiller: Using psi monitors
+12-10 22:07:10.232  1000   159   159 W linker  : Warning: no linker configuration
+--------- beginning of kernel
+12-10 22:07:05.999  root     0     0 I         : Linux version 6.1.23-android14
+12-10 22:07:06.500  root     0     0 I         : Freeing unused kernel memory
+12-10 22:07:06.966  root     0     0 I init    : init first stage started!
+12-10 22:07:08.100  root     0     0 I init    : Service 'exec 8 (/system/bin/demo_tool --once)' (pid 247) exited with status 1 waiting took 0.008000 seconds
+12-10 22:07:09.000  root     0     0 I init    : init second stage started!
+--------- beginning of system
+12-10 22:07:20.000  1000   600   600 I ActivityManager: System now ready
+------ 0.137s was the duration of 'SYSTEM LOG' ------
+------ LOG STATISTICS (logcat -b all -S) ------
+size/num main               system          crash           kernel          Total
+------ 0.025s was the duration of 'LOG STATISTICS' ------
+------ LAST LOGCAT (logcat -L -b all -v threadtime -v printable -v uid -d *:v) ------
+--------- beginning of main
+12-10 22:01:51.615 shell  4538  5595 I dumpstate: Parsed the node: 4079
+--------- beginning of system
+12-10 22:01:51.627  1000   691   717 I DropBoxManagerService: add tag=system_server_strictmode
+------ 0.004s was the duration of 'LAST LOGCAT' ------
+------ KERNEL LOG (logcat -b kernel -v threadtime -v printable -v uid -d *:v) ------
+--------- beginning of kernel
+12-10 22:07:05.999  root     0     0 I         : Linux version 6.1.23-android14
+12-10 22:07:06.500  root     0     0 I         : Freeing unused kernel memory
+12-10 22:07:06.966  root     0     0 I init    : init first stage started!
+12-10 22:07:08.100  root     0     0 I init    : Service 'exec 8 (/system/bin/demo_tool --once)' (pid 247) exited with status 1 waiting took 0.008000 seconds
+12-10 22:07:09.000  root     0     0 I init    : init second stage started!
+------ 0.014s was the duration of 'KERNEL LOG' ------
+"""
+
+
+def test_android14_bugreport_kernel_buffer_read_once(tmp_path: Path) -> None:
+    # Since Android 14 the kernel buffer is in SYSTEM LOG and again in KERNEL LOG
+    # (logcat -b kernel); LAST LOGCAT holds the previous boot.
+    f = tmp_path / "bugreport-demo_car-UAA1-2026-12-10-22-09-19.txt"
+    f.write_text(ANDROID14_BUGREPORT, encoding="utf-8")
+    result = analyze([f])
+    findings = result.session.findings
+    rules = {x.rule_id: x for x in findings}
+    assert "boot.reboot" not in rules  # the previous boot ending is expected, not a reboot
+    assert rules["boot.previous"].severity is Severity.INFO
+    assert len(result.session.boots) == 2
+    failed = [x for x in findings if x.rule_id == "init.command_failed"]
+    assert [x.count for x in failed] == [1]  # not doubled by KERNEL LOG
+    current = result.session.boots[1]
+    assert current.started_in_log and current.first_line == 12  # "Linux version" line

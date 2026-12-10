@@ -26,6 +26,8 @@ Kod: `backend/ala/live/adb.py`. Testy: `backend/tests/test_live.py` (`test_read_
 | start sesji na żywo | `adb -s <serial> shell getprop` | odczyt właściwości |
 | sesja na żywo | `adb -s <serial> logcat -b all -v threadtime -v year` | odczyt strumienia logów (bez `-c`) |
 | co `interval` s | `adb -s <serial> shell dumpsys <usługa> [argumenty wyboru zrzutu]` | odczyt stanu usług (argumenty tylko z listy `DUMPSYS_SAFE_ARGS`) |
+| `ala collect` | `getprop`, `logcat -b all -v threadtime -v year -d`, `shell dmesg`, `shell dumpsys <usługa>` | jednorazowy odczyt; `logcat -d` kończy się po wypisaniu bufora, nic nie czyści |
+| `ala collect --bugreport` | `adb -s <serial> bugreport <plik.zip>` | urządzenie uruchamia `dumpstate` (1–3 min, chwilowe obciążenie) i kopiuje zip na komputer; stan urządzenia się nie zmienia |
 
 Metoda `Adb.version()` (`adb version`) istnieje, ale nie jest wywoływana przez CLI ani API. Narzędzie nie uruchamia `adb shell` z dowolnym poleceniem, nie wysyła plików na urządzenie, nie instaluje aplikacji, nie restartuje urządzenia.
 
@@ -36,7 +38,8 @@ Każde polecenie wykonywane **na urządzeniu** (`Adb._device` dla `getprop`/`dum
 | Pierwszy argument | Reguła |
 |---|---|
 | `logcat` | Zabronione opcje (`_LOGCAT_FORBIDDEN`): `-c`, `--clear`, `-G`, `--buffer-size`, `-P`, `--prune`, `-f`, `--file`, `-r`, `-n` → `logcat <opcja> would change the device log buffer`. `-b`, `-v`, `-T` (`_LOGCAT_WITH_VALUE`) muszą mieć wartość z bezpiecznych znaków (spacje dozwolone, np. czas dla `-T`); `-d`, `-D` (`_LOGCAT_FLAGS`) są flagami bez wartości. Każdy inny argument jest odrzucany (`logcat argument … is not on the read-only list`). |
-| `shell` | Pierwsze polecenie w powłoce musi być jednym z `_SHELL_READ_COMMANDS`: `dumpsys`, `getprop`, `dmesg`. Każdy kolejny argument musi pasować do `_SAFE_ARG` = `^[A-Za-z0-9_.,:/=+-]+$` (bez spacji, `;`, `&`, `\|`, `$`, `` ` ``, cudzysłowów, przekierowań), bo `adb shell` przekazuje argumenty do powłoki urządzenia bez cytowania. Dodatkowo: **`dumpsys`** wymaga nazwy usługi (`_SERVICE_NAME`, np. `meminfo`, `android.hardware.power.IPower/default`), a dalsze argumenty muszą należeć do `DUMPSYS_SAFE_ARGS` (`processes`, `activities`, `services`, `broadcasts`, `providers`, `recents`, `lru`, `oom`, `lmk`, `intents`, `permissions`, `packages`, `-a`, `-c`, `--checkin`) – wiele usług *wykonuje akcje* na innych argumentach (`battery unplug`, `battery set level 5`, `deviceidle force-idle`, `gfxinfo <pakiet> reset`); **`dmesg`** dopuszcza tylko `-T` (`-c` czyściłby bufor jądra); **`getprop`** przyjmuje co najwyżej jedną nazwę właściwości. |
+| `shell` | Pierwsze polecenie w powłoce musi być jednym z `_SHELL_READ_COMMANDS`: `dumpsys`, `getprop`, `dmesg`. Każdy kolejny argument musi pasować do `_SAFE_ARG` = `^[A-Za-z0-9_.,:/=+-]+$` (bez spacji, `;`, `&`, `\|`, `$`, `` ` ``, cudzysłowów, przekierowań), bo `adb shell` przekazuje argumenty do powłoki urządzenia bez cytowania. Dodatkowo: **`dumpsys`** wymaga nazwy usługi (`_SERVICE_NAME`, nie może zaczynać się od `-`, np. `meminfo`, `android.hardware.power.IPower/default`), a dalsze argumenty muszą należeć do `DUMPSYS_SAFE_ARGS` (`processes`, `activities`, `services`, `broadcasts`, `providers`, `recents`, `lru`, `oom`, `lmk`, `intents`, `permissions`, `packages`, `-a`, `-c`, `--checkin`) – wiele usług *wykonuje akcje* na innych argumentach (`battery unplug`, `battery set level 5`, `deviceidle force-idle`, `gfxinfo <pakiet> reset`); **`dmesg`** dopuszcza tylko `-T` (`-c` czyściłby bufor jądra); **`getprop`** przyjmuje co najwyżej jedną nazwę właściwości. |
+| `bugreport` | dokładnie jeden argument: ścieżka pliku na komputerze, nie zaczynająca się od `-` |
 | cokolwiek innego | odrzucone: `adb <polecenie> is not allowed (read-only tool)` |
 | pusta lista | odrzucona |
 
@@ -47,7 +50,7 @@ Przykłady z testów:
 | Dozwolone | Odrzucone |
 |---|---|
 | `logcat -b all -v threadtime -v year`, `logcat -d`, `logcat -T 1`, `logcat -b all -T "12-10 08:00:01.000"` | `logcat -c`, `logcat -b all -c`, `logcat -G 16M`, `logcat -f /sdcard/x`, `logcat --clear`, `logcat foo`, `logcat -d foo`, `logcat -b` (bez wartości) |
-| `shell dumpsys meminfo`, `shell dumpsys meminfo -a`, `shell dumpsys activity processes`, `shell dumpsys package packages` | `shell dumpsys battery unplug`, `shell dumpsys battery set level 5`, `shell dumpsys battery --reset`, `shell dumpsys deviceidle force-idle`, `shell dumpsys gfxinfo com.example reset`, `shell dumpsys` (bez usługi), `shell dumpsys meminfo;reboot`, `shell dumpsys $(reboot)` |
+| `shell dumpsys meminfo`, `shell dumpsys meminfo -a`, `shell dumpsys activity processes`, `shell dumpsys package packages` | `shell dumpsys battery unplug`, `shell dumpsys battery set level 5`, `shell dumpsys battery --reset`, `shell dumpsys deviceidle force-idle`, `shell dumpsys gfxinfo com.example reset`, `shell dumpsys` (bez usługi), `shell dumpsys meminfo;reboot`, `shell dumpsys $(reboot)`, `shell dumpsys --bugreport` |
 | `shell getprop`, `shell getprop ro.build.fingerprint`, `shell dmesg`, `shell dmesg -T` | `shell dmesg -c`, `shell getprop a b`, `shell reboot`, `shell am force-stop com.x`, `shell` (bez polecenia), `reboot`, `install x.apk`, `push a /sdcard` |
 
 ### 1.3 Walidacja nazw usług dumpsys

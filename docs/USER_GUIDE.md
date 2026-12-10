@@ -38,6 +38,14 @@ ala compare ok.txt fail.txt --fail-on-new high
 ala live --connect 192.168.1.20
 ```
 
+**`collect.bat`** zbiera logi z urządzenia do folderu `logs\<model>_<data-godzina>` (tylko odczyt, szczegóły: [`collect`](#collect)). Dwuklik wystarczy, gdy podłączone jest jedno urządzenie; przy kilku skrypt pokazuje listę i pyta o numer:
+
+```bat
+collect.bat
+collect.bat -s 192.168.1.20:5555 --bugreport
+collect.bat --analyze
+```
+
 ### Ręcznie (każdy system)
 
 Backend (z katalogu `backend/`):
@@ -82,6 +90,7 @@ Definicje: `backend/ala/cli.py`.
 | [`detect`](#detect) | jaki to plik: rodzaj, format, kodowanie |
 | [`devices`](#devices) | urządzenia widoczne dla adb, opcjonalnie `adb connect` |
 | [`live`](#live) | analiza podłączonego urządzenia na żywo, w konsoli |
+| [`collect`](#collect) | jednorazowe zebranie logów z urządzenia do folderu (logcat, dmesg, getprop, dumpsys, opcjonalnie bugreport) |
 | [`serve`](#serve) | lokalny serwer interfejsu i API |
 | [`rules list`, `rules test`](#rules) | aktywne reguły YAML; test własnych reguł na przykładowym logu |
 
@@ -193,6 +202,36 @@ HTML report: C:\Users\<użytkownik>\.ala\sessions\20261210-101500-live-3fa2\repo
 (Przykład ilustracyjny – format linii zgodny z kodem, wartości przykładowe.)
 
 Sesję nagraną z CLI można później otworzyć w UI (lista *Recent sessions*). Szczegóły trybu na żywo: [§7](#7-tryb-na-żywo).
+
+### `collect`
+
+```text
+ala collect [--serial S] [--connect HOST[:PORT]] [--out FOLDER] [--dumpsys LISTA] [--bugreport] [--analyze]
+```
+
+Jednorazowo zbiera z urządzenia komplet do analizy, żeby z każdego stanowiska przychodziło to samo. Na Windows: `collect.bat` z tymi samymi opcjami. Wszystkie polecenia przechodzą przez listę dozwolonych poleceń tylko do odczytu ([SECURITY_PRIVACY.md §1.2](SECURITY_PRIVACY.md#12-ensure_read_only)): bez `logcat -c`, `am`, `pm` i restartu.
+
+| Opcja | Domyślnie | Opis |
+|---|---|---|
+| `--serial`, `-s` | jedyne gotowe urządzenie | Gdy podłączonych jest kilka urządzeń, w konsoli pojawia się ponumerowana lista i pytanie o numer; bez konsoli (skrypt, CI) trzeba podać `--serial`. |
+| `--connect` | – | Najpierw `adb connect`, jak w `live`. |
+| `--out`, `-o` | `logs\<model>_<RRRRMMDD-GGMMSS>` | Folder docelowy (tworzony). |
+| `--dumpsys` | `meminfo,cpuinfo,car_service,audio,thermalservice,bluetooth_manager` | Usługi dumpsys; `none` wyłącza (w PowerShell 5.1 pusty argument `''` znika). Usługi, których nie ma na urządzeniu (np. `car_service` na telefonie), są pomijane. |
+| `--bugreport` | wyłączone | Także `adb bugreport` (zwykle 1–3 min). |
+| `--analyze` | wyłączone | Od razu analiza i `report.html` w folderze. |
+
+Zawartość folderu:
+
+| Plik | Skąd |
+|---|---|
+| `logcat.txt` | `logcat -d -b all -v threadtime -v year` (cały bieżący bufor, łącznie z jądrem i `events`) |
+| `dmesg.txt` | `dmesg`; na buildach `user` zwykle brak uprawnień – wtedy krok jest pomijany (bufor jądra i tak jest w `logcat.txt`) |
+| `getprop.txt` | `getprop` (model, build, strefa czasowa) |
+| `dumpsys_<usługa>.txt` | `dumpsys <usługa>`, z nagłówkiem `DUMP OF SERVICE <usługa>:`, żeby `ala analyze` rozpoznał usługę |
+| `bugreport.zip` | `adb bugreport` (z `--bugreport`) |
+| `collect.json` | urządzenie (model, fingerprint, wersja Androida), lista kroków z rozmiarem, czasem i ewentualnym błędem |
+
+Krok, który się nie udał, jest zapisany w `collect.json` i pominięty, a reszta zbierana dalej. Kod wyjścia 2 oznacza brak urządzenia albo nieudany `logcat`. Na końcu skrypt wypisuje polecenie analizy. Bugreport zawiera już logcat, dmesg i dumpsys, więc analizuje się go osobno (`ala analyze ...\bugreport.zip`), a bez bugreportu cały folder.
 
 ### `serve`
 

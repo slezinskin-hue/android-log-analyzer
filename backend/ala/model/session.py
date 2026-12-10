@@ -63,6 +63,8 @@ class BootSegment:
     max_stage: int | None = None
     enable_screen_ms: int | None = None  # boot_progress_enable_screen, ms since kernel start
     boot_completed: bool = False
+    # Android restarted without the kernel (system_server/zygote died): a soft reboot
+    soft_restart: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,6 +92,8 @@ class Session:
     timeline: list[TimelineEvent] = field(default_factory=list)
     boots: list[BootSegment] = field(default_factory=list)
     clock_jumps: list[ClockJump] = field(default_factory=list)
+    # (file, first line, last line) of bugreport LAST LOGCAT sections: the previous boot's log
+    previous_boot_logs: list[tuple[str, int, int]] = field(default_factory=list)
     dumpsys: list[DumpsysSection] = field(default_factory=list)
     clock: ClockKind | None = None
     start_ts_ns: int | None = None

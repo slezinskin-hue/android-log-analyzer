@@ -229,6 +229,20 @@ adb -s emulator-5560 logcat -d -b all -v threadtime > logcat.txt
 
 Weryfikacja v0.1.0 na AAOS 14 (`sdk_gcar_x86_64`) znalazła i poprawiła: fałszywe restarty przy `logcat -b all` (bufor kernel na końcu), ok. 50 fałszywych `init.service_crash` z normalnych zakończeń usług (`status 0`), stan jazdy jako liczba i nowe brzmienie garage mode w `car_service`, nowe brzmienie zmiany stanu Bluetooth (`action=STATE_CHANGED … newState=`) i błąd `loadHwModule() … a2dp/usb` jako fałszywy błąd HAL audio. Tryb na żywo i biblioteka Robot Framework zostały uruchomione na emulatorze przez prawdziwe adb.
 
+**Wywoływanie usterek na emulatorze.** Obraz emulatora jest `userdebug`, więc `adb root` działa. Emulator uruchomiony z `-read-only` nie zapisuje zmian w AVD. Tego nie robi się na współdzielonym stanowisku IVI, tylko na własnym emulatorze:
+
+```powershell
+emulator -avd ala_aaos -port 5560 -no-window -no-audio -no-boot-anim -read-only -no-snapshot-save
+adb -s emulator-5560 root
+adb -s emulator-5560 shell "am crash $(pidof com.android.car.media)"   # crash Java
+adb -s emulator-5560 shell "kill -SEGV $(pidof media.extractor)"       # crash natywny + tombstone
+adb -s emulator-5560 shell "kill -STOP $(pidof com.android.car.carlauncher)"; adb -s emulator-5560 shell input keyevent KEYCODE_DPAD_DOWN   # ANR po ~5 s
+adb -s emulator-5560 shell "kill -SEGV $(pidof system_server)"         # soft reboot
+python -m ala collect -s emulator-5560 --bugreport
+```
+
+Aplikacje w tle są zamrażane (cgroup freezer), więc sygnał wysłany do nich dociera dopiero po odmrożeniu. Do testów lepiej wybierać procesy działające na pierwszym planie albo usługi natywne. Wyciąg z logu po takich usterkach to `tests/fixtures/emulator/aaos14_faults.txt`, a `tests/test_emulator_faults.py` sprawdza, że każda usterka daje dokładnie jeden problem. Pierwsze uruchomienie znalazło: podwójny bufor jądra w bugreporcie z Androida 14 (fałszywy restart, podwojone zdarzenia), zrzuty kontekstowe z pliku `anr_*` zgłaszane jako osobne ANR-y (9 fałszywych `critical`) i crash system_server zgłaszany jako restart urządzenia.
+
 ## 7. Jak dodać analizator
 
 **Najpierw reguła YAML.** Jeśli problem da się opisać jako „wpis o takim tagu i treści” (ewentualnie N razy w oknie, sekwencja A→B, brak oczekiwanego wpisu, skok częstotliwości), dodaj regułę do `backend/ala/rules/builtin/<domena>.yaml` ([RULES.md](RULES.md)), linię wyzwalającą do fixture'a (np. `logcat/threadtime_aaos.txt`) i oczekiwany `rule_id` do `tests/test_domains.py`; odśwież pliki golden. Własny analizator w Pythonie jest potrzebny, gdy trzeba składać wieloliniowe struktury (stos wywołań), czytać dumpsys / tombstone'y / ślady ANR albo liczyć coś, czego reguły nie wyrażą (jak SELinux: suma uprawnień i propozycja polityki).

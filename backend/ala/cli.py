@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated
@@ -12,6 +13,8 @@ from rich.console import Console
 from rich.table import Table
 
 from ala import __version__
+from ala.live.adb import parse_getprop
+from ala.live.collect import COLLECT_DUMPSYS
 from ala.live.session import DEFAULT_DUMPSYS as DEFAULT_DUMPSYS_SERVICES
 from ala.model import Finding, InputFile, Severity, SourceKind
 
@@ -594,20 +597,7 @@ def live(
     rule_set = _use_rules(rules)
     adb = Adb()
     try:
-        if connect:
-            console.print(adb.connect(connect))
-            serial = serial or (connect if ":" in connect else f"{connect}:5555")
-        serial = serial or _pick_device(adb)
-        state = {d.serial: d.state for d in adb.devices()}.get(serial)
-        if state != "device":
-            raise AdbError(
-                f"device {serial} is {state or 'not connected'}"
-                + (
-                    ": accept the USB debugging prompt on the device"
-                    if state == "unauthorized"
-                    else ""
-                )
-            )
+        serial = _ready_serial(adb, serial, connect)
     except AdbError as exc:
         err.print(f"[red]{exc}[/red]")
         raise typer.Exit(EXIT_NO_INPUT) from None
@@ -665,7 +655,103 @@ def _pick_device(adb: object) -> str:
     if not ready:
         raise AdbError("no device connected (see 'ala devices')")
     names = ", ".join(d.serial for d in ready)
-    raise AdbError(f"several devices connected ({names}): choose one with --serial")
+    if not sys.stdin.isatty():
+        raise AdbError(f"several devices connected ({names}): choose one with --serial")
+    # Never guess on a shared bench: ask which one.
+    console.print("Several devices are connected:")
+    for i, d in enumerate(ready, 1):
+        console.print(f"  {i}. {d.serial}  {d.model or ''}  ({d.transport})")
+    choice = int(typer.prompt("Device number", type=int))
+    if not 1 <= choice <= len(ready):
+        raise AdbError(f"no device number {choice}")
+    return ready[choice - 1].serial
+
+
+def _ready_serial(adb: object, serial: str | None, connect: str | None) -> str:
+    """Connect if asked, pick the device and check it is usable (raises AdbError)."""
+    from ala.live import Adb, AdbError
+
+    assert isinstance(adb, Adb)
+    if connect:
+        console.print(adb.connect(connect))
+        serial = serial or (connect if ":" in connect else f"{connect}:5555")
+    serial = serial or _pick_device(adb)
+    state = {d.serial: d.state for d in adb.devices()}.get(serial)
+    if state != "device":
+        raise AdbError(
+            f"device {serial} is {state or 'not connected'}"
+            + (": accept the USB debugging prompt on the device" if state == "unauthorized" else "")
+        )
+    return serial
+
+
+@app.command()
+def collect(
+    serial: Annotated[
+        str | None, typer.Option("--serial", "-s", help="Device serial (see 'ala devices').")
+    ] = None,
+    connect: Annotated[
+        str | None, typer.Option(help="First run 'adb connect HOST[:PORT]' (Wi-Fi debugging).")
+    ] = None,
+    out: Annotated[
+        Path | None,
+        typer.Option("--out", "-o", help="Folder to write to (default: logs/<model>_<date-time>)."),
+    ] = None,
+    dumpsys: Annotated[
+        str, typer.Option(help="Comma-separated dumpsys services ('none' for none).")
+    ] = ",".join(COLLECT_DUMPSYS),
+    bugreport: Annotated[
+        bool, typer.Option("--bugreport/--no-bugreport", help="Also take a bugreport (slow).")
+    ] = False,
+    analyze_after: Annotated[
+        bool, typer.Option("--analyze", help="Analyze the collected logs and write report.html.")
+    ] = False,
+) -> None:
+    """Collect logs from a device into a folder (read-only): logcat, dmesg, getprop, dumpsys."""
+    from ala.live import Adb, AdbError
+    from ala.live.collect import Step, default_folder
+    from ala.live.collect import collect as run_collect
+
+    adb = Adb()
+    try:
+        serial = _ready_serial(adb, serial, connect)
+        model = parse_getprop(adb.getprop(serial)).get("ro.product.model")
+    except AdbError as exc:
+        err.print(f"[red]{exc}[/red]")
+        raise typer.Exit(EXIT_NO_INPUT) from None
+    services = [s.strip() for s in dumpsys.split(",") if s.strip() and s.strip() != "none"]
+    folder = out or default_folder(Path("logs"), serial, model, datetime.now())
+    console.print(f"Collecting from [bold]{serial}[/bold] ({model or 'unknown model'}) to {folder}")
+
+    def started(name: str) -> None:
+        hint = " (this takes a few minutes)" if name == "bugreport" else ""
+        console.print(f"  {name}...{hint}", end="\r" if not hint else "\n")
+
+    def done(step: Step) -> None:
+        if step.ok:
+            console.print(f"  [green]ok[/green]    {step.name:28} {step.bytes / 1024:10,.0f} KB")
+        else:
+            reason = (step.error or "").splitlines()[0][:90] if step.error else ""
+            console.print(f"  [yellow]skip[/yellow]  {step.name:28} {reason}")
+
+    try:
+        result = run_collect(adb, serial, folder, services, bugreport, done, started)
+    except AdbError as exc:  # invalid --dumpsys
+        raise typer.BadParameter(str(exc)) from None
+    ok = [s for s in result.steps if s.ok]
+    console.print(f"Saved {len(ok)} of {len(result.steps)} items to [bold]{folder}[/bold]")
+    if not any(s.ok for s in result.steps if s.name == "logcat"):
+        err.print("[red]logcat could not be collected[/red]")
+        raise typer.Exit(EXIT_NO_INPUT)
+    # A bugreport already holds logcat, dmesg, getprop and all dumpsys: analyze it alone.
+    taken = [s for s in ok if s.name == "bugreport" and s.file]
+    targets = [folder / taken[0].file] if taken and taken[0].file else [folder]
+    report = folder / "report.html"
+    if analyze_after:
+        analyze(targets, output=report)
+    else:
+        quoted = " ".join(f'"{t}"' for t in targets)
+        console.print(f'Analyze with: ala analyze {quoted} -o "{report}"')
 
 
 @app.command()

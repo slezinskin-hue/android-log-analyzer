@@ -88,12 +88,18 @@ def _framework_death(findings: list[Finding]) -> None:
 
 
 def _before_reboots(session: Session, findings: list[Finding], clock: object) -> None:
-    reboot = next(iter(_of(findings, "boot.reboot")), None)
-    if reboot is None:
-        return
+    for rule_id, soft in (("boot.reboot", False), ("boot.soft_restart", True)):
+        reboot = next(iter(_of(findings, rule_id)), None)
+        if reboot is not None:
+            _describe_before(session, findings, reboot, soft)
+
+
+def _describe_before(
+    session: Session, findings: list[Finding], reboot: Finding, soft: bool
+) -> None:
     lines: list[str] = []
     for prev, boot in zip(session.boots, session.boots[1:], strict=False):
-        if prev.end_ts_ns is None:
+        if prev.end_ts_ns is None or boot.soft_restart is not soft:
             continue
         start = prev.end_ts_ns - BEFORE_REBOOT_NS
         suspects = [

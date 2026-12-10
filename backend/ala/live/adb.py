@@ -6,7 +6,8 @@ goes through ``ensure_read_only``, an allow-list:
 * ``logcat`` with only ``-b``/``-v``/``-T`` (each with a value) and ``-d``/``-D``;
 * ``shell dumpsys <service>`` with only the dump-selecting words in ``DUMPSYS_SAFE_ARGS``
   (many services *act* on extra arguments, e.g. ``battery unplug`` or ``gfxinfo <pkg> reset``);
-* ``shell getprop [name]`` and ``shell dmesg [-T]`` (``dmesg -c`` would clear the buffer).
+* ``shell getprop [name]`` and ``shell dmesg [-T]`` (``dmesg -c`` would clear the buffer);
+* ``bugreport <local file>`` (runs dumpstate and copies the zip to this computer).
 
 Arguments are restricted to safe characters because ``adb shell`` hands them to the device
 shell unquoted.
@@ -20,6 +21,7 @@ import shutil
 import subprocess
 from collections.abc import Iterator
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Protocol
 
 from ala.parsers.props import parse_getprop as parse_getprop
@@ -28,7 +30,7 @@ DEFAULT_TIMEOUT_S = 60
 ADB_MISSING = "adb not found: install Android platform-tools or add adb to PATH"
 
 _SAFE_ARG = re.compile(r"^[A-Za-z0-9_.,:/=+-]+$")
-_SERVICE_NAME = re.compile(r"^[A-Za-z0-9_.@/-]+$")
+_SERVICE_NAME = re.compile(r"^[A-Za-z0-9_.@/][A-Za-z0-9_.@/-]*$")
 _SAFE_ADDRESS = re.compile(r"^[A-Za-z0-9_.-]+(?::\d{1,5})?$")
 _SHELL_READ_COMMANDS = frozenset({"dumpsys", "getprop", "dmesg"})
 _LOGCAT_FORBIDDEN = frozenset(
@@ -113,6 +115,10 @@ def ensure_read_only(args: list[str]) -> None:
                 raise ReadOnlyViolationError("dmesg options other than -T are not allowed")
         elif tool == "getprop" and len(params) > 1:
             raise ReadOnlyViolationError("getprop takes at most one property name")
+        return
+    if command == "bugreport":
+        if len(rest) != 1 or rest[0].startswith("-"):
+            raise ReadOnlyViolationError("bugreport takes exactly one local output path")
         return
     raise ReadOnlyViolationError(f"adb {command} is not allowed (read-only tool)")
 
@@ -247,6 +253,42 @@ class Adb:
     def dumpsys(self, serial: str, service: str) -> str:
         args = ["shell", "dumpsys", *service.split()]
         return self._device(serial, args, timeout=120)
+
+    def dmesg(self, serial: str) -> str:
+        return self._device(serial, ["shell", "dmesg"])
+
+    def dump_logcat(self, serial: str, path: Path) -> int:
+        """Write the whole current log (``logcat -d -b all``) to ``path``; returns its size."""
+        args = [*self.LOGCAT_ARGS, "-d"]
+        ensure_read_only(args)
+        try:
+            with path.open("wb") as out:
+                proc = subprocess.run(
+                    [self.executable, "-s", serial, *args],
+                    stdout=out,
+                    stderr=subprocess.PIPE,
+                    stdin=subprocess.DEVNULL,
+                    timeout=300,
+                    check=False,
+                )
+        except FileNotFoundError:
+            raise AdbError(ADB_MISSING) from None
+        except subprocess.TimeoutExpired:
+            raise AdbError("adb logcat -d timed out after 300 s") from None
+        if proc.returncode != 0:
+            message = proc.stderr.decode("utf-8", "replace").strip()
+            raise AdbError(f"adb logcat -d: {message or f'exit code {proc.returncode}'}")
+        return path.stat().st_size
+
+    def bugreport(self, serial: str, path: Path) -> Path:
+        """Take a bugreport into ``path`` (a .zip). Takes one to several minutes."""
+        self._device(serial, ["bugreport", str(path)], timeout=900)
+        if not path.exists():  # very old adb writes a .txt next to the requested name
+            alt = path.with_suffix(".txt")
+            if alt.exists():
+                return alt
+            raise AdbError(f"adb bugreport did not create {path}")
+        return path
 
     def logcat(self, serial: str) -> LineStream:
         args = list(self.LOGCAT_ARGS)

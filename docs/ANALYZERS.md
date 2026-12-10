@@ -43,6 +43,8 @@ Spis treści:
 | `process.restart_loop` | `process` | `high` / `critical` | `ProcessAnalyzer` (`process.py`) | logcat `ActivityManager` (+ `lmkd`, `lowmemorykiller` do wykluczeń) |
 | `process.service_restart` | `process` | `medium` | `ProcessAnalyzer` (`process.py`) | logcat `ActivityManager` |
 | `boot.reboot` | `boot` | `high` | `BootAnalyzer` (`boot.py`) | segmentacja bootów z normalizera |
+| `boot.soft_restart` | `boot` | `high` | `BootAnalyzer` (`boot.py`) | segmentacja bootów (restart Androida bez restartu jądra) |
+| `boot.previous` | `boot` | `info` | `BootAnalyzer` (`boot.py`) | `LAST LOGCAT` w bugreporcie |
 | `boot.incomplete` | `boot` | `medium` | `BootAnalyzer` (`boot.py`) | segmentacja bootów |
 | `clock.jump` | `system` | `info` | `BootAnalyzer` (`boot.py`) | skoki zegara z normalizera |
 | `logging.dropped` | `logging` | `medium` | `LoggingAnalyzer` (`logd.py`) | logcat `chatty` |
@@ -219,7 +221,7 @@ Każde wystąpienie tworzy osobny finding przed scaleniem; powtórzenia o tej sa
 | Podpowiedź | usługa ciągle pada i jest wznawiana; zobacz crash jej procesu |
 | Korelacja | jak `process.restart_loop` |
 
-## `boot.reboot`, `boot.incomplete`, `clock.jump`
+## `boot.reboot`, `boot.soft_restart`, `boot.previous`, `boot.incomplete`, `clock.jump`
 
 Analizator `BootAnalyzer` nie czyta wpisów; korzysta z segmentacji bootów i skoków zegara z normalizera ([FORMATS.md §11](FORMATS.md#11-normalizacja)). Dla każdego bootu widocznego w logu (`started_in_log`) emituje zdarzenie `Boot #N` na torze `boot` (`kind = boot_start`).
 
@@ -234,6 +236,13 @@ Analizator `BootAnalyzer` nie czyta wpisów; korzysta z segmentacji bootów i sk
 | Evidence | 20 linii przed końcem poprzedniego segmentu (`LINES_BEFORE_REBOOT`) + pierwsza linia nowego segmentu | pierwsza linia segmentu | linie skoków (do 20) |
 | Podpowiedź | sprawdź ostatnie linie przed restartem: crash system_server, Watchdog, kernel panic, utrata zasilania; dokładny powód (`sys.boot.reason`) jest w bugreporcie | system wystartował, ale ekran nie został włączony i nie ustawiono `sys.boot_completed`; start mógł utknąć | zegar przeskoczył (RTC, sieć, GPS); czasy sprzed skoku mogą być niewiarygodne, porównuj zdarzenia w obrębie segmentu |
 | Oś czasu | – | – | każdy skok: tor `boot`, `kind = clock_jump`, etykieta = różnica czasu |
+
+Restarty dzielą się na dwa findingi:
+
+- **`boot.soft_restart`** (`high`, sygnatura `soft_restart`, tytuł `Android restarted without a reboot (soft reboot, <N>×)`): nowy segment zaczyna się od `boot_progress_start` z wartością (czas od startu jądra w ms) większą niż 180 s (`SOFT_RESTART_MS`). Jądro działało dalej, a od nowa wystartował tylko Android (zygote, system_server), np. po crashu system_server albo zabiciu go przez Watchdog. Ekran gaśnie i wszystkie aplikacje startują od nowa. Opis, evidence i korelacja „Before boot #N: …” działają jak w `boot.reboot`.
+- **`boot.reboot`**: pozostałe restarty, czyli pełny start z jądrem.
+
+**`boot.previous`** (`info`): bugreport zawiera sekcję `LAST LOGCAT` (`logcat -L`), czyli koniec poprzedniego uruchomienia urządzenia. Przejście z niego do bieżącego bootu jest oczekiwane (np. wyłączenie zapłonu), więc nie jest liczone jako `boot.reboot`. Opis podaje koniec poprzedniego bootu i start bieżącego. Evidence to ostatnia linia poprzedniego bootu i pierwsza bieżącego.
 
 ## `logging.dropped`, `logging.chatty`, `logging.storm`
 

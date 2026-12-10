@@ -36,6 +36,7 @@
 <details class="finding"{% if f.severity in ("critical", "high") and loop.index <= 10 %} open{% endif %}>
   <summary>
     <span class="sev sev-{{ f.severity }}">{{ f.severity }}</span>
+    {% if f.known %}<span class="known" title="{{ f.known }}">known</span>{% endif %}
     <span class="title">{{ f.title }}</span>
     <span class="meta">{{ f.category }}{% if f.count > 1 %} · <span class="count">{{ f.count }}×</span>{% endif %}{% if f.first_ts %} · {{ f.first_ts }}{% endif %}</span>
   </summary>

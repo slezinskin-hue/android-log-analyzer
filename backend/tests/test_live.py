@@ -211,3 +211,16 @@ def test_device_without_output_explains_itself(tmp_path: Path) -> None:
     live.start()
     wait_for(lambda: live.error is not None and "authorized" in live.error)
     live.close()
+
+
+def test_refresh_findings_reports_through_callback(tmp_path: Path) -> None:
+    seen: list[Finding] = []
+    slow = LiveOptions(tick_s=60, findings_every_s=60, reconnect_delay_s=0.05)
+    live = make(tmp_path, FakeAdb(CRASH + QUIET), options=slow, on_finding=seen.append)
+    live.start()
+    try:
+        wait_for(lambda: live.lines >= len(CRASH + QUIET) - 1)
+        assert [f.rule_id for f in live.refresh_findings()] == ["crash.java"]
+        assert [f.rule_id for f in seen] == ["crash.java"]  # not lost to the slow periodic update
+    finally:
+        live.close()

@@ -1,6 +1,6 @@
 # Dokumentacja Android Log Analyzer
 
-Dokumentacja opisuje kod w stanie gałęzi `feature/backlog` (fazy 0–6 z [PLAN.md](PLAN.md) i część fazy 7). Rzeczy, które są dopiero w planach, są wyraźnie oznaczone jako *planowane* i odsyłają do planu.
+Dokumentacja opisuje wersję **0.1.0** (fazy 0–6 z [PLAN.md](PLAN.md) i część fazy 7); zmiany między wersjami: [CHANGELOG.md](../CHANGELOG.md). Rzeczy, które są dopiero w planach, są wyraźnie oznaczone jako *planowane* i odsyłają do planu.
 
 | Dokument | Zawartość |
 |---|---|

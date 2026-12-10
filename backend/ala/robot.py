@@ -39,10 +39,16 @@ class AndroidLogAnalyzer:
     ROBOT_LIBRARY_VERSION = __version__
     ROBOT_LIBRARY_DOC_FORMAT = "TEXT"
 
-    def __init__(self, rules: str | None = None, year: int | None = None) -> None:
+    def __init__(
+        self, rules: str | None = None, year: int | None = None, baseline: str | None = None
+    ) -> None:
         """``rules``: extra YAML rule files or folders, separated by ``;`` or the OS path
-        separator (like ``--rules``). ``year``: year for logs whose timestamps have none."""
+        separator (like ``--rules``). ``year``: year for logs whose timestamps have none.
+        ``baseline``: known-problems YAML file; known findings do not fail the checks."""
+        from ala.baseline import Baseline
         from ala.rules import load_rules
+
+        self._baseline = Baseline.load(Path(baseline)) if baseline else None
 
         paths = [Path(p) for p in (rules or "").replace(";", os.pathsep).split(os.pathsep) if p]
         self._rules = load_rules(paths)
@@ -137,6 +143,7 @@ class AndroidLogAnalyzer:
         category: str | None = None,
         rule: str | None = None,
         since: Mark | None = None,
+        include_known: bool = False,
     ) -> list[dict[str, Any]]:
         """Findings matching the filters, as dictionaries (id, rule_id, severity, title, …).
 
@@ -156,7 +163,11 @@ class AndroidLogAnalyzer:
                 continue
             if rule is not None and not fnmatchcase(f.rule_id, rule):
                 continue
+            known = self._baseline.match(f) if self._baseline is not None else None
+            if known is not None and not include_known:
+                continue
             item = finding_data(f, session)
+            item["known"] = known.reason if known is not None else None
             if since is not None:
                 new = f.count - int(since.get(f.id, 0))
                 if new <= 0:
@@ -172,9 +183,10 @@ class AndroidLogAnalyzer:
         category: str | None = None,
         rule: str | None = None,
         since: Mark | None = None,
+        include_known: bool = False,
     ) -> None:
         """Fail unless exactly ``expected`` findings match the filters."""
-        found = self.get_findings(severity, category, rule, since)
+        found = self.get_findings(severity, category, rule, since, include_known)
         if len(found) != int(expected):
             raise AssertionError(
                 f"expected {expected} finding(s){_filters(severity, category, rule, since)}, "
@@ -187,17 +199,27 @@ class AndroidLogAnalyzer:
         category: str | None = None,
         rule: str | None = None,
         since: Mark | None = None,
+        include_known: bool = False,
     ) -> None:
-        """Fail if any finding matches the filters (default: severity high or critical)."""
-        found = self.get_findings(severity, category, rule, since)
+        """Fail if any finding matches the filters (default: severity high or critical).
+
+        Known problems from the library's ``baseline`` are ignored unless ``include_known``.
+        """
+        found = self.get_findings(severity, category, rule, since, include_known)
         if found:
             raise AssertionError(
                 f"{len(found)} finding(s){_filters(severity, category, rule, since)}:{_list(found)}"
             )
 
-    def log_should_not_contain_crashes(self, since: Mark | None = None) -> None:
+    def log_should_not_contain_crashes(
+        self, since: Mark | None = None, include_known: bool = False
+    ) -> None:
         """Fail on Java or native crashes, ANRs, Watchdog kills or framework restarts."""
-        found = [f for f in self.get_findings(since=since) if f["rule_id"] in CRASH_RULES]
+        found = [
+            f
+            for f in self.get_findings(since=since, include_known=include_known)
+            if f["rule_id"] in CRASH_RULES
+        ]
         if found:
             raise AssertionError(f"{len(found)} crash/ANR finding(s):{_list(found)}")
 
@@ -209,12 +231,14 @@ class AndroidLogAnalyzer:
         target = Path(path)
         anon = Anonymizer() if anonymize else None
         if self._live is None and self._result is not None:
-            write_report(self._result, target, None, anon)
+            write_report(self._result, target, None, anon, baseline=self._baseline)
         else:
             live = self._require_live()
             if target.suffix.lower() not in (".html", ".htm"):
                 raise ValueError("a live analysis report can only be written as .html")
-            target.write_text(render_html(live.report(), live.store, anon), encoding="utf-8")
+            target.write_text(
+                render_html(live.report(), live.store, anon, self._baseline), encoding="utf-8"
+            )
         return str(target)
 
     # -- cleanup -----------------------------------------------------------------------------

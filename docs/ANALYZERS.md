@@ -64,7 +64,8 @@ Spis treści:
 | `kernel.warning` | `system` | `low` | `KernelAnalyzer` | jw. |
 | `kernel.thermal` | `thermal` | `high` | `KernelAnalyzer` | jw. |
 | `kernel.storage` | `system` | `medium` | `KernelAnalyzer` | jw. |
-| `init.service_crash` | `process` | `medium` | `KernelAnalyzer` | logcat `init`, dmesg z prefiksem `init:` |
+| `init.service_crash` | `process` | `medium` / `high` | `KernelAnalyzer` | logcat `init`, dmesg z prefiksem `init:` |
+| `init.command_failed` | `process` | `low` | `KernelAnalyzer` | logcat `init`, dmesg z prefiksem `init:` |
 | `selinux.denial` | `selinux` | `medium` / `low` | `SelinuxAnalyzer` (`selinux.py`) | `avc: denied` w logcacie (dowolny tag) i dmesg |
 | `selinux.policy_proposal` | `selinux` | `info` | `SelinuxAnalyzer` (`selinux.py`) | jw., gdy są co najmniej 2 różne odmowy |
 
@@ -281,7 +282,8 @@ Analizator `KernelAnalyzer` (`backend/ala/analyzers/kernel.py`), `tag_filter = {
 | 7 | `kernel.warning` | `WARNING: CPU: <n> PID: <n> at <miejsce>` | `system` | `low` | `Kernel warning at <miejsce>` |
 | 8 | `kernel.thermal` | (bez rozróżniania wielkości liter) `critical temperature reached` albo `thermal…shutdown` / `thermal…critical` | `thermal` | `high` | `Thermal emergency` |
 | 9 | `kernel.storage` | `EXT4-fs error`, `F2FS-fs…error`, `I/O error`, `mmcN: …timeout/error` | `system` | `medium` | `Storage error: <dopasowanie>` |
-| 10 | `init.service_crash` | `Service '<usługa>' (pid <n>) crashed` / `killed by signal <n>` / `exited with status <n>` | `process` | `medium` | `Native service <usługa> <jak>` |
+| 10 | `init.service_crash` | `Service '<usługa>' (pid <n>) crashed` / `killed by signal <n>` / `exited with status <n>` (≠ 0) zwykłej usługi; `exited with status 0` dopiero przy co najmniej 3 wyjściach tej samej usługi (pętla restartów, `RESTART_LOOP_EXITS`) | `process` | `medium`, `high` dla procesów krytycznych (np. `audioserver`, `vendor.*`) | `Native service <usługa> <jak>` |
+| 11 | `init.command_failed` | jednorazowe polecenie init (`exec N (<polecenie>)` albo usługa `oneshot`) zakończone kodem ≠ 0; kod 0 jest pomijany | `process` | `low` | `Init command failed: <ścieżka polecenia> (status <n>)` |
 
 Wspólne dla tych reguł:
 
@@ -289,7 +291,7 @@ Wspólne dla tych reguł:
 - **Licznik** = liczba dopasowanych linii; opis zawiera do 5 pierwszych linii.
 - **Podpowiedzi** (skrót): panic – „linie tuż przed panic wskazują sterownik; kmsg poprzedniego bootu (LAST KMSG / pstore)”; oops – „sterownik odwołał się do złej pamięci; call trace wskazuje moduł”; lockup – „CPU utknął w kodzie jądra”; hung task – „często pamięć masowa lub zablokowany sterownik”; OOM – „jądro wyczerpało pamięć, zanim lmkd zdążył”; warning – „WARN_ON, często nieszkodliwe, powtarzające się wskazują błąd sterownika”; thermal – „krytyczna temperatura, możliwe wyłączenie lub mocny throttling”; storage – „błędy flash/systemu plików, możliwe uszkodzenie lub zużycie”; init – „init restartuje usługę; pętla crashy krytycznej usługi może przełączyć urządzenie w recovery; szukaj jej tombstone'a”.
 - **Oś czasu**: reguły z wagą ≥ `high` emitują zdarzenie na torze `system` (`kind = rule_id`), ale tylko gdy wpis ma czas. Zwykły `dmesg` nie ma czasu ściennego ([FORMATS.md §8](FORMATS.md#8-dmesg--kmsg)), więc findingi z niego nie trafiają na oś czasu.
-- `init.service_crash` działa też na linie `init` z logcata (np. `init: Service 'vendor.x' (pid 900) exited with status 1`).
+- `init.service_crash` i `init.command_failed` działają też na linie `init` z logcata (np. `init: Service 'vendor.x' (pid 900) exited with status 1`). Sygnatura polecenia to jego ścieżka bez numeru `exec N`, który zmienia się między startami. Normalne zakończenie (`exited with status 0`) jednorazowych usług przy starcie nie jest problemem – na emulatorze AAOS 14 to ok. 50 linii na każdy start.
 
 ## `selinux.*`
 

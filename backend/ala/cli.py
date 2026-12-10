@@ -16,6 +16,7 @@ from ala.live.session import DEFAULT_DUMPSYS as DEFAULT_DUMPSYS_SERVICES
 from ala.model import Finding, InputFile, Severity, SourceKind
 
 if TYPE_CHECKING:
+    from ala.baseline import Baseline
     from ala.rules import Rule
 
 app = typer.Typer(
@@ -37,6 +38,13 @@ SEVERITY_STYLE = {
 EXIT_FINDINGS = 1
 EXIT_NO_INPUT = 2
 
+BaselineOption = Annotated[
+    Path | None,
+    typer.Option(
+        "--baseline",
+        help="YAML file of known problems: they are marked 'known' and do not fail CI.",
+    ),
+]
 RulesOption = Annotated[
     list[Path] | None,
     typer.Option(
@@ -77,6 +85,21 @@ def _use_rules(paths: list[Path] | None) -> list[Rule]:
         return load_rules()
     except RuleError as exc:
         raise typer.BadParameter(str(exc), param_hint="--rules/ALA_RULES") from None
+
+
+def _load_baseline(path: Path | None) -> Baseline | None:
+    from ala.baseline import Baseline, BaselineError
+
+    if path is None:
+        return None
+    try:
+        baseline = Baseline.load(path)
+    except BaselineError as exc:
+        raise typer.BadParameter(str(exc), param_hint="--baseline") from None
+    for entry in baseline.expired:
+        what = entry.id or entry.rule
+        err.print(f"[yellow]Known-problem entry expired on {entry.until}: {what}[/yellow]")
+    return baseline
 
 
 def _parse_severity(value: str | None) -> Severity | None:
@@ -129,6 +152,14 @@ def analyze(
             help="Mask personal data (MAC, IP, phone numbers, e-mails …) in the written report.",
         ),
     ] = False,
+    baseline: BaselineOption = None,
+    write_baseline: Annotated[
+        Path | None,
+        typer.Option(
+            "--write-baseline",
+            help="Save all findings of this log as known problems (a starting baseline).",
+        ),
+    ] = None,
 ) -> None:
     """Analyze log files and print the problems found."""
     from ala.analyzers import default_analyzers
@@ -152,6 +183,7 @@ def analyze(
             param_hint="--db",
         )
     rule_set = _use_rules(rules)
+    known = _load_baseline(baseline)
     with console.status("Analyzing…") as status:
         result = run_analysis(
             paths,
@@ -169,24 +201,43 @@ def analyze(
         ):
             err.print("[red]None of the inputs is a log file this tool understands.[/red]")
             raise typer.Exit(EXIT_NO_INPUT)
-        _print_findings(session.findings, limit)
+        _print_findings(session.findings, limit, known)
         _print_health(session.findings)
         from ala.anonymize import Anonymizer
 
         anon = Anonymizer() if anonymize else None
         fail_at = threshold if threshold is not None else Severity.HIGH
         if output is not None:
-            written = write_report(result, output, fmt, anon, fail_at)
+            written = write_report(result, output, fmt, anon, fail_at, known)
             console.print(f"{written.upper()} report: [bold]{output}[/bold]")
         if junit is not None:
-            write_report(result, junit, "junit", anon, fail_at)
+            write_report(result, junit, "junit", anon, fail_at, known)
             console.print(f"JUnit report: [bold]{junit}[/bold]")
         if anon is not None and (output is not None or junit is not None):
             _print_masked(anon)
+        if write_baseline is not None:
+            from datetime import date
+
+            from ala.baseline import Baseline as _Baseline
+
+            saved = _Baseline.from_findings(
+                session.findings,
+                f"baseline from {', '.join(p.name for p in paths)} ({date.today()})",
+            ).save(write_baseline)
+            console.print(
+                f"Baseline with {len(session.findings)} known problem(s): [bold]{saved}[/bold]"
+            )
     finally:
         result.close()
 
-    if threshold is not None and any(f.severity >= threshold for f in session.findings):
+    failing = [
+        f
+        for f in session.findings
+        if threshold is not None
+        and f.severity >= threshold
+        and (known is None or not known.match(f))
+    ]
+    if failing:
         raise typer.Exit(EXIT_FINDINGS)
 
 
@@ -215,7 +266,7 @@ def _print_health(findings: list[Finding]) -> None:
     )
 
 
-def _print_findings(findings: list[Finding], limit: int) -> None:
+def _print_findings(findings: list[Finding], limit: int, known: Baseline | None = None) -> None:
     if not findings:
         console.print("[green]No problems found.[/green]")
         return
@@ -229,7 +280,7 @@ def _print_findings(findings: list[Finding], limit: int) -> None:
         table.add_row(
             f"[{style}]{f.severity.name.lower()}[/{style}]",
             f.category.value,
-            f.title,
+            f.title + (" [dim](known)[/dim]" if known is not None and known.match(f) else ""),
             str(f.count),
         )
     console.print(table)
@@ -271,6 +322,7 @@ def compare(
     anonymize: Annotated[
         bool, typer.Option("--anonymize", help="Mask personal data in the written report.")
     ] = False,
+    baseline: BaselineOption = None,
 ) -> None:
     """Compare two logs: new, gone and changed findings, tags and boot KPIs."""
     from ala.analyzers import default_analyzers
@@ -287,6 +339,7 @@ def compare(
                 param_hint="--output/--format",
             )
     rule_set = _use_rules(rules)
+    known = _load_baseline(baseline)
     with console.status("Analyzing base…"):
         res_base = run_analysis([base], year=year, analyzers=default_analyzers(rule_set))
     try:
@@ -294,6 +347,8 @@ def compare(
             res_new = run_analysis([new], year=year, analyzers=default_analyzers(rule_set))
         try:
             data = compare_data(res_base, res_new)
+            if known is not None:
+                known.mark(data["findings"])
         finally:
             res_new.close()
     finally:
@@ -622,6 +677,13 @@ def serve(
         bool, typer.Option("--open/--no-open", help="Open the web UI in the browser.")
     ] = True,
     rules: RulesOption = None,
+    baseline: Annotated[
+        Path | None,
+        typer.Option(
+            "--baseline",
+            help="Known-problems file shown and edited in the UI (default: ALA_HOME/known.yaml).",
+        ),
+    ] = None,
 ) -> None:
     """Start the local web UI / API server."""
     import threading
@@ -631,6 +693,12 @@ def serve(
 
     rule_set = _use_rules(rules)
     console.print(f"{len(rule_set)} YAML rules loaded.")
+    if baseline is not None:
+        _load_baseline(baseline) if baseline.exists() else None
+        os.environ["ALA_BASELINE"] = str(baseline.resolve())
+    from ala.api.app import default_baseline_path
+
+    console.print(f"Known problems: {default_baseline_path()}")
     if open_browser:
         url = f"http://{'127.0.0.1' if host in ('0.0.0.0', '::') else host}:{port}/"
         threading.Timer(1.5, webbrowser.open, [url]).start()

@@ -329,3 +329,78 @@ def test_bugreport_snapshot_traces_are_not_anrs(tmp_path: Path) -> None:
         assert not [x for x in result.session.findings if x.rule_id.startswith("anr")]
     finally:
         result.close()
+
+
+def test_init_service_exits(run_log: RunLog) -> None:
+    res = run_log(
+        """
+        12-10 21:27:16.721     0     0 I init    : Service 'exec 3 (/system/bin/recovery-refresh)' (pid 189) exited with status 254 oneshot service took 0.06 seconds in background
+        12-10 21:27:17.000     0     0 I init    : Service 'apexd-bootstrap' (pid 150) exited with status 0 oneshot service took 1.2 seconds
+        12-10 21:27:18.000     0     0 I init    : Service 'exec 17 (/vendor/bin/modprobe -a -d /vendor/lib/modules btusb.ko)' (pid 485) exited with status 1 waiting took 0.02 seconds
+        12-10 21:27:19.000     0     0 I init    : Service 'exec 18 (/vendor/bin/modprobe -a x.ko)' (pid 486) exited with status 1 waiting took 0.02 seconds
+        12-10 21:27:20.000     0     0 I init    : Service 'demo_daemon' (pid 600) exited with status 1
+        12-10 21:27:21.000     0     0 I init    : Service 'audioserver' (pid 700) killed by signal 6
+        """
+    )
+    found = {(f.rule_id, f.title, f.severity.name, f.count) for f in res.session.findings}
+    assert found == {
+        (
+            "init.command_failed",
+            "Init command failed: /system/bin/recovery-refresh (status 254)",
+            "LOW",
+            1,
+        ),
+        ("init.command_failed", "Init command failed: /vendor/bin/modprobe (status 1)", "LOW", 2),
+        ("init.service_crash", "Native service demo_daemon exited with status 1", "MEDIUM", 1),
+        ("init.service_crash", "Native service audioserver killed by signal 6", "HIGH", 1),
+    }  # status 0 is a normal end and gives nothing
+
+
+def test_logcat_all_buffers_kernel_after_main_is_one_boot(run_log: RunLog) -> None:
+    # "logcat -b all -d" prints the kernel buffer after main/events, with earlier times
+    res = run_log(
+        """
+        --------- beginning of main
+        12-10 21:27:16.405   155   155 I lowmemorykiller: Using psi monitors
+        12-10 21:27:16.425   156   156 I linker  : started
+        --------- beginning of kernel
+        12-10 21:27:11.999     0     0 I         : Linux version 6.1.23-android14
+        12-10 21:27:12.999     0     0 I init    : init first stage started!
+        12-10 21:27:13.500     0     0 I init    : init second stage started!
+        --------- beginning of events
+        12-10 21:27:23.681   390   390 I boot_progress_start: 11681
+        12-10 21:27:33.522   667   700 I boot_progress_enable_screen: 21522
+        """
+    )
+    assert len(res.session.boots) == 1
+    assert res.session.boots[0].started_in_log and res.session.boots[0].enable_screen_ms == 21522
+    assert not [f for f in res.session.findings if f.rule_id == "boot.reboot"]
+
+
+def test_reboot_with_clock_slightly_behind_is_still_a_new_boot(run_log: RunLog) -> None:
+    # log captured mid-run; after the reboot the RTC is 90 s behind the first line
+    lines = "".join(
+        f"12-10 10:0{i // 60}:{i % 60:02d}.000   500   500 I Demo    : running {i}\n"
+        for i in range(0, 180, 3)
+    )
+    res = run_log(
+        lines
+        + "12-10 09:58:30.000     1     1 I init    : init first stage started!\n12-10 09:58:31.000   500   500 I Demo    : after reboot\n"
+    )
+    assert len(res.session.boots) == 2
+    assert [f.rule_id for f in res.session.findings if f.rule_id == "boot.reboot"] == [
+        "boot.reboot"
+    ]
+
+
+def test_service_restart_loop_with_status_zero(run_log: RunLog) -> None:
+    loop = "".join(
+        f"12-10 10:00:0{i}.000     0     0 I init    : Service 'demo_daemon' (pid {600 + i}) exited with status 0\n"
+        for i in range(3)
+    )
+    res = run_log(
+        loop
+        + "12-10 10:00:09.000     0     0 I init    : Service 'other_daemon' (pid 700) exited with status 0\n"
+    )
+    found = [(f.title, f.count) for f in res.session.findings if f.rule_id == "init.service_crash"]
+    assert found == [("Native service demo_daemon exited with status 0", 3)]  # once is not a loop

@@ -163,10 +163,16 @@ _CAR_POWER = re.compile(
     + r")\b"
 )
 _CAR_GARAGE = re.compile(
-    r"(?i)garage ?mode\b[^\n]*?\b(?:is ?running|running|active|in ?progress)\b\s*[:=]?\s*"
-    r"(?P<v>true|false|yes|no)"
+    r"(?i)garage ?mode ?(?:\b(?:is ?running|running|in ?progress)\b\s*[:=]?\s*"
+    r"(?P<v>true|false|yes|no)\b|is (?P<not>not )?active\b)"
 )
-_CAR_DRIVING = re.compile(r"(?i)driving ?state\b[^\n]*?\b(?P<s>PARKED|IDLING|MOVING|UNKNOWN)\b")
+_CAR_GARAGE_STATE = re.compile(r"Current garage mode: GARAGE_MODE_(?P<s>ON|OFF)\b")
+# CarDrivingStateEvent: -1 UNKNOWN, 0 PARKED, 1 IDLING, 2 MOVING (AAOS prints the number)
+DRIVING_STATES = {"-1": "UNKNOWN", "0": "PARKED", "1": "IDLING", "2": "MOVING"}
+_CAR_DRIVING = re.compile(
+    r"(?i)(?:current )?driving ?state\b\s*[:=]?\s*(?:\S*\s)??"
+    r"(?P<s>PARKED|IDLING|MOVING|UNKNOWN|-1|[0-2])\b"
+)
 _CAR_USER = re.compile(r"(?i)\b(?:current ?user(?: ?id)?|mCurrentUser(?:Id)?)\s*[:=]\s*(?P<u>\d+)")
 
 
@@ -191,10 +197,15 @@ def parse_car_service(text: str, first_line: int) -> Parsed:
         if out["power_state"] is None and in_power and (m := _CAR_POWER.search(line)):
             out["power_state"] = m["s"].upper()
             out["power_line"] = first_line + offset
-        if out["garage_mode"] is None and (m := _CAR_GARAGE.search(line)):
-            out["garage_mode"] = m["v"].lower() in ("true", "yes")
+        if out["garage_mode"] is None:
+            if m := _CAR_GARAGE.search(line):
+                out["garage_mode"] = (
+                    m["v"].lower() in ("true", "yes") if m["v"] else m["not"] is None
+                )
+            elif m := _CAR_GARAGE_STATE.search(line):
+                out["garage_mode"] = m["s"] == "ON"
         if out["driving_state"] is None and (m := _CAR_DRIVING.search(line)):
-            out["driving_state"] = m["s"].upper()
+            out["driving_state"] = DRIVING_STATES.get(m["s"], m["s"].upper())
         if out["current_user"] is None and (m := _CAR_USER.search(line)):
             out["current_user"] = int(m["u"])
     return out

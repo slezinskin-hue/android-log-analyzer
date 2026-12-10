@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import threading
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -52,12 +53,51 @@ def default_ui_dir() -> Path | None:
     return candidate if (candidate / "index.html").is_file() else None
 
 
+ENV_BASELINE = "ALA_BASELINE"
+
+
+def default_baseline_path() -> Path:
+    """``ALA_BASELINE`` (set by ``ala serve --baseline``) or ``ALA_HOME/known.yaml``."""
+    from ala.workspace import data_dir
+
+    env = os.environ.get(ENV_BASELINE)
+    return Path(env) if env else data_dir() / "known.yaml"
+
+
+class KnownRequest(BaseModel):
+    finding_id: str = Field(min_length=1)
+    reason: str = Field(min_length=1, max_length=500)
+    until: str | None = None  # YYYY-MM-DD
+
+
 def create_app(
     manager: SessionManager | None = None,
     ui_dir: Path | None = None,
     adb: Adb | None = None,
+    baseline_path: Path | None = None,
 ) -> FastAPI:
+    import datetime as dt
+
+    from ala.baseline import Baseline, BaselineError
+
     sessions = manager or SessionManager()
+    known_path = baseline_path or default_baseline_path()
+    known_lock = threading.Lock()  # edits read, change and write the file as one step
+
+    def baseline() -> Baseline:
+        try:
+            return Baseline.load(known_path, missing_ok=True)
+        except BaselineError as exc:
+            raise HTTPException(500, str(exc)) from None
+
+    def marked(report: dict[str, Any] | None) -> dict[str, Any] | None:
+        """The report with known problems marked (a copy; stored reports stay as they are)."""
+        if report is None:
+            return None
+        out = {**report, "findings": [dict(f) for f in report["findings"]]}
+        baseline().mark(out["findings"])
+        return out
+
     adb_client = adb or Adb()
 
     @asynccontextmanager
@@ -158,7 +198,54 @@ def create_app(
     @app.get("/api/sessions/{session_id}")
     def get_session(session_id: str) -> dict[str, Any]:
         h = handle(session_id)
-        return {"status": h.status(), "report": h.report()}
+        return {"status": h.status(), "report": marked(h.report())}
+
+    @app.get("/api/known")
+    def get_known() -> dict[str, Any]:
+        """The known-problems file the UI edits, with its entries."""
+        b = baseline()
+        return {
+            "path": str(known_path),
+            "entries": [{**e.to_yaml(), "expired": e.expired(b.today)} for e in b.entries],
+        }
+
+    @app.post("/api/known")
+    def add_known(req: KnownRequest) -> dict[str, Any]:
+        until = None
+        if req.until:
+            try:
+                until = dt.date.fromisoformat(req.until)
+            except ValueError:
+                raise HTTPException(422, "until must be a date like 2027-01-31") from None
+        try:
+            with known_lock:
+                entry = baseline().add(req.finding_id, req.reason, until)
+        except BaselineError as exc:
+            raise HTTPException(422, str(exc)) from None
+        return entry.to_yaml() | {"until": str(entry.until) if entry.until else None}
+
+    @app.delete("/api/known")
+    def remove_known(
+        finding: str,
+        rule_id: str | None = None,
+        title: str = "",
+        process: str | None = None,
+    ) -> dict[str, Any]:
+        """Remove the finding's own entry; ``rule_id``/``title``/``process`` (optional) let the
+        error say when a rule entry in the file still matches it."""
+        with known_lock:
+            b = baseline()
+            removed = b.remove(finding)
+        if not removed:
+            rule = rule_id or finding.split(":", 1)[0]
+            rule_based = b.match_values(finding, rule, title, process)
+            detail = (
+                "this finding is matched by a rule entry; edit the file to change it"
+                if rule_based
+                else "no known-problem entry for this finding"
+            )
+            raise HTTPException(404, f"{detail}: {known_path}")
+        return {"removed": finding}
 
     @app.get("/api/sessions/{session_id}/status")
     def get_status(session_id: str) -> dict[str, Any]:
@@ -241,7 +328,7 @@ def create_app(
         store = h.store
         if report is None or store is None:
             raise HTTPException(409, "the session is still being analyzed")
-        return render_html(report, store, Anonymizer() if anonymize else None)
+        return render_html(report, store, Anonymizer() if anonymize else None, baseline())
 
     @app.get("/api/compare", response_model=None)
     def compare_sessions(
@@ -260,6 +347,7 @@ def create_app(
                 raise HTTPException(409, f"session {sid} is still being analyzed")
             sides.append((report, store))
         data = compare_reports(sides[0][0], sides[0][1], sides[1][0], sides[1][1])
+        baseline().mark(data["findings"])
         data["base"]["session_id"], data["new"]["session_id"] = base, new
         if format == "html":
             return HTMLResponse(render_compare_html(data))
@@ -286,6 +374,7 @@ def create_app(
         if item is None:
             raise HTTPException(404, f"no finding {finding!r} in this session")
         item = {**item, "lines": evidence_lines(item["evidence"], store)}
+        baseline().mark([item])
         if anonymize:
             item = Anonymizer().data(item)
         return finding_jira(item) if format == "jira" else finding_markdown(item)

@@ -9,7 +9,6 @@ and again in live mode.
 from __future__ import annotations
 
 import re
-import statistics
 from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -24,6 +23,7 @@ MAX_SAMPLES = 40  # entries kept per group for evidence
 MAX_TIMELINE = 300  # timeline events per rule
 MAX_PENDING = 500  # open sequences per rule
 _PLACEHOLDER = re.compile(r"\{(\w+)\}")
+UNKNOWN_PROCESS = "unknown process"  # {process} when the PID has no known name
 
 Handler = Callable[[LogEntry, dict[str, str]], None]
 GroupKey = tuple[str, ...]
@@ -35,7 +35,7 @@ def render(template: str, values: dict[str, object]) -> str:
 
 
 def _fields(entry: LogEntry, groups: dict[str, str]) -> dict[str, object]:
-    values: dict[str, object] = {"tag": entry.tag, "process": entry.process or "?"}
+    values: dict[str, object] = {"tag": entry.tag, "process": entry.process or UNKNOWN_PROCESS}
     values["pid"] = entry.pid if entry.pid is not None else "?"
     values.update(groups)
     return values
@@ -103,7 +103,7 @@ class _State:
         if extra:
             description = f"{description}\n{extra}".strip()
         process = values.get("process")
-        if not isinstance(process, str) or process == "?":
+        if not isinstance(process, str) or process == UNKNOWN_PROCESS:
             names = [e.process for e in group.samples if e.process]
             process = max(set(names), key=names.count) if names else None
         signature = "|".join(_key(rule, values)) or "all"
@@ -202,8 +202,8 @@ class _RateState(_State):
             lo, hi = min(counts), max(counts)
             limit = rule.rate_max if rule.rate_max is not None else 0.0
             if rule.rate_factor is not None:
-                series = [counts.get(b, 0) for b in range(lo, hi + 1)]
-                limit = max(limit, rule.rate_factor * max(1.0, statistics.median(series)))
+                median = _median_with_zeros(list(counts.values()), hi - lo + 1)
+                limit = max(limit, rule.rate_factor * max(1.0, median))
             over = sorted(b for b, n in counts.items() if n > limit)
             if not over:
                 continue
@@ -399,6 +399,25 @@ class _AbsenceState(_State):
 
 def _copy(g: _Group) -> _Group:
     return _Group(dict(g.values), g.count, g.first_ts, g.last_ts, list(g.samples), list(g.times))
+
+
+def _median_with_zeros(counts: list[int], slots: int) -> float:
+    """Median over ``slots`` windows of which only ``counts`` are non-empty.
+
+    Never builds the full series: a log with a clock jump (RTC unset → 1970) can span
+    millions of windows.
+    """
+    zeros = max(0, slots - len(counts))
+    ordered = sorted(counts)
+
+    def at(i: int) -> int:  # i-th value of zeros followed by the sorted counts
+        return 0 if i < zeros else ordered[i - zeros]
+
+    n = zeros + len(ordered)
+    if n == 0:
+        return 0.0
+    mid = n // 2
+    return float(at(mid)) if n % 2 else (at(mid - 1) + at(mid)) / 2
 
 
 def _peak_in_window(times: list[int], window: int) -> int:

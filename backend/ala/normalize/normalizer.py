@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from datetime import UTC, datetime
 
-from ala.model import BootSegment, ClockJump, ClockKind, LogEntry
+from ala.model import BootSegment, ClockJump, ClockKind, LogBuffer, LogEntry
 from ala.timefmt import NS_PER_S, wall_to_ns
 
 BACKWARD_TOLERANCE_NS = 5 * NS_PER_S
@@ -36,6 +36,12 @@ _BOOT_MARKERS: dict[str, list[tuple[str, int]]] = {
     "boot_progress_enable_screen": [("", 6)],
 }
 STAGE_ENABLE_SCREEN = 6
+# "logcat -b all" prints the kernel buffer after main/system/events, so the boot's own
+# "init first stage" line can come later in the file but a few seconds *before* the first
+# lines of the segment. Such a marker from the kernel buffer opens the same boot, not a new
+# one. Markers from other buffers always open a new boot (a reboot whose clock came up a
+# little behind the previous one must still be seen).
+BOOT_PREFIX_NS = 5 * 60 * 1_000_000_000
 
 _PID_PATTERNS: dict[str, list[tuple[re.Pattern[str], int, int]]] = {
     # tag: [(pattern, pid group, name group)]
@@ -67,6 +73,7 @@ class Normalizer:
         self._ref_date: tuple[int, int, int] | None = None
         self._prev_ts: int | None = None
         self._ts_cache: tuple[str, int | None] = ("", None)
+        self._first_ts: dict[int, int] = {}  # boot id -> time of its first timed line (file order)
 
     # -- files ---------------------------------------------------------------------------
 
@@ -111,9 +118,13 @@ class Normalizer:
         if e.tag == "init" and "sys.boot_completed=1" in e.message:
             boot.boot_completed = True
         if ts is not None:
-            if boot.start_ts_ns is None:
+            self._first_ts.setdefault(boot.boot_id, ts)
+            if boot.start_ts_ns is None or (
+                ts < boot.start_ts_ns and _starts_segment(ts, self._first_ts[boot.boot_id])
+            ):
                 boot.start_ts_ns = ts
-            boot.end_ts_ns = ts
+            if boot.end_ts_ns is None or ts > boot.end_ts_ns or not jumped_back:
+                boot.end_ts_ns = ts
 
         patterns = _PID_PATTERNS.get(e.tag)
         if patterns:
@@ -180,7 +191,10 @@ class Normalizer:
         if current.max_stage is not None:
             new_boot = stage <= current.max_stage
         elif current.entry_count >= MID_RUN_ENTRIES or (jumped_back and current.entry_count):
-            new_boot = True
+            new_boot = not (
+                e.buffer is LogBuffer.KERNEL
+                and _starts_segment(e.ts_ns, self._first_ts.get(current.boot_id))
+            )
 
         if new_boot:
             current = BootSegment(len(self.boots), e.source_file, e.line_no, started_in_log=True)
@@ -197,6 +211,13 @@ class Normalizer:
 
     def finish(self) -> None:
         """Called once after all inputs."""
+
+
+def _starts_segment(marker_ts: int | None, segment_start: int | None) -> bool:
+    """A boot marker shortly before the segment's first time belongs to the same boot."""
+    if marker_ts is None or segment_start is None:
+        return False
+    return 0 <= segment_start - marker_ts <= BOOT_PREFIX_NS
 
 
 def _boot_stage(e: LogEntry) -> int | None:

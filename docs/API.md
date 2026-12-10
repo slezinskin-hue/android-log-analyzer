@@ -58,6 +58,7 @@ Spis treści:
 | GET | `/api/sessions/{session_id}/report.html` | raport HTML (`?anonymize=true` – z zamaskowanymi danymi osobowymi) |
 | GET | `/api/sessions/{session_id}/export` | jeden finding jako tekst do zgłoszenia (Jira albo Markdown) |
 | GET | `/api/compare` | porównanie dwóch sesji (JSON albo HTML) |
+| GET / POST / DELETE | `/api/known` | lista znanych problemów: odczyt, dodanie, usunięcie wpisu |
 | GET | `/` (i pliki statyczne) | zbudowany frontend albo strona z instrukcją |
 
 ## Status sesji (`SessionStatus`)
@@ -132,7 +133,7 @@ Sesja otwarta z dysku (`StoredSession`) zwraca status zapisany w `meta.json` ze 
 ### `GET /api/health`
 
 ```json
-{"status": "ok", "version": "0.1.0.dev0"}
+{"status": "ok", "version": "0.1.0"}
 ```
 
 ### `GET /api/devices`
@@ -348,6 +349,16 @@ Serie czasowe z kolejnych zrzutów `meminfo` i `cpuinfo` (`backend/ala/trends.py
 Raport HTML (`text/html`), taki sam jak z `ala analyze -o raport.html` ([USER_GUIDE.md §4](USER_GUIDE.md#raport-html)). Dla sesji na żywo – stan z chwili wywołania. `409`, gdy raportu jeszcze nie ma.
 
 Parametr `anonymize` (`bool`, domyślnie `false`): dane osobowe w całym raporcie, także w liniach dowodu, są zamieniane na spójne pseudonimy ([USER_GUIDE.md `anonymize`](USER_GUIDE.md#anonymize)).
+
+### `/api/known` – znane problemy
+
+Plik: `ala serve --baseline PLIK`, zmienna `ALA_BASELINE` albo `ALA_HOME/known.yaml` ([USER_GUIDE.md](USER_GUIDE.md#znane-problemy)). Findingi w `GET /api/sessions/{id}`, `report.html`, `/export` i `/api/compare` mają pole `known` (powód albo `null`), liczone przy każdym zapytaniu, więc zmiana pliku działa od razu.
+
+- `GET /api/known` → `{"path": "…/known.yaml", "entries": [{"id": "…", "reason": "BUG-1", "until": "2027-01-31", "expired": false}, …]}`
+- `POST /api/known` z `{"finding_id": "…", "reason": "BUG-1", "until": "2027-01-31"}` (`until` opcjonalne) dodaje albo zastępuje wpis z tym `id`; `422` przy pustym powodzie albo złej dacie.
+- `DELETE /api/known?finding=<id>` usuwa wpis z tym `id`. Opcjonalne `rule_id`, `title`, `process` pozwalają w błędzie `404` powiedzieć, że finding pasuje do wpisu z `rule` (taki zmienia się tylko w pliku).
+
+Edycje są wykonywane po kolei (blokada na plik), więc równoczesne kliknięcia nie gubią wpisów.
 
 ### `GET /api/compare`
 

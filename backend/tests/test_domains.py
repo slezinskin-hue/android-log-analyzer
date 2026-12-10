@@ -185,3 +185,34 @@ def test_analyze_with_private_rules(tmp_path: Path) -> None:
     res = runner.invoke(app, ["analyze", str(log), "--rules", str(bad)])
     assert res.exit_code == 2
     assert "missing 'category'" in res.output
+
+
+def test_android14_bluetooth_and_power_lines(run_log: RunLog) -> None:
+    res = run_log(
+        """
+        12-10 21:27:30.401   958  1011 I CarPowerManagementService: setCurrentState CpmsState canPostpone=false, carPowerStateListenerState=1, mShutdownType=1, CpmsState=WAIT_FOR_VHAL(0)
+        12-10 21:27:30.410   958  1011 I CarPowerManagementService: setCurrentState CpmsState canPostpone=false, carPowerStateListenerState=6, mShutdownType=1, CpmsState=ON(1)
+        12-10 21:27:35.564   667   769 D BluetoothManagerService: broadcastIntentStateChange: action=BLE_STATE_CHANGED prevState=OFF newState=BLE_TURNING_ON
+        12-10 21:27:35.667   667   769 D BluetoothManagerService: broadcastIntentStateChange: action=STATE_CHANGED prevState=OFF newState=TURNING_ON
+        12-10 21:27:35.900   667   769 D BluetoothManagerService: broadcastIntentStateChange: action=STATE_CHANGED prevState=TURNING_ON newState=ON
+        12-10 21:27:25.063   465   465 E AudioFlinger: loadHwModule() error -22 loading module a2dp
+        12-10 21:27:25.064   465   465 E AudioFlinger: loadHwModule() error -22 loading module primary
+        """
+    )
+    labels = [e.label for e in res.session.timeline]
+    assert labels.count("Car power state: WAIT_FOR_VHAL") == 1 and "Car power state: ON" in labels
+    assert [lbl for lbl in labels if lbl.startswith("Bluetooth adapter")] == [
+        "Bluetooth adapter: TURNING_ON",
+        "Bluetooth adapter: ON",
+    ]  # BLE_STATE_CHANGED duplicates are skipped
+    audio = [f for f in res.session.findings if f.rule_id == "audio.hal_error"]
+    assert [f.count for f in audio] == [1]  # only 'primary'; a2dp/usb modules may be missing
+
+
+def test_unknown_process_title(run_log: RunLog) -> None:
+    res = run_log(
+        "12-10 21:27:32.085   667   667 W Looper  : Slow delivery took 5369ms main h=x c=null m=0\n"
+    )
+    assert [f.title for f in res.session.findings] == [
+        "Slow message handling on thread main in unknown process"
+    ]

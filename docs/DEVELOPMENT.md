@@ -117,6 +117,7 @@ Bez aktywacji venv: `.venv\Scripts\python -m pytest -q`. Testy nie wymagają urz
 | `test_anonymize.py` | wzorce danych osobowych, spójne pseudonimy, `--keep`, `--map`, foldery i archiwa, raporty z `--anonymize` |
 | `test_compare_reports.py` | `ala compare` (dane, CLI, `--fail-on-new`), raporty Markdown i JUnit XML, tekst do Jiry, endpoint `/export`, anonimizowany raport HTML w API |
 | `test_dumpsys_domains.py` | parsery `thermalservice`, `bluetooth_manager` (bez danych osobowych), `car_service`, `audio`, findingi `dumpsys.thermal.status` i `dumpsys.bluetooth.crashed`, odporność na śmieci |
+| `test_baseline.py` | znane problemy: format pliku, dopasowanie, wygasanie, `--baseline`/`--write-baseline`, JUnit `skipped`, `compare --fail-on-new`, endpointy `/api/known`, Robot Framework |
 | `test_robot.py` | biblioteka Robot Framework: słowa kluczowe na plikach, analiza na żywo z `FakeAdb` i znacznikami `since`, wybór urządzenia, prawdziwy przebieg pliku `.robot` |
 | `test_domains.py` | wbudowane reguły domenowe na logu AAOS, SELinux (duplikaty, tryb permissive, propozycje polityki), `ala rules list/test`, `analyze --rules` |
 
@@ -197,6 +198,36 @@ def test_my_rule(run_log: RunLog) -> None:
 Użycie w testach API: `create_app(SessionManager(root=tmp_path, adb_factory=lambda: adb), ui_dir=None, adb=adb)` (zob. `tests/test_api.py`).
 
 Do ręcznych prób bez urządzenia można wskazać przez `ALA_ADB` własny skrypt, który odpowiada jak adb (`devices -l`, `-s S shell getprop`, `-s S logcat …`, `-s S shell dumpsys …`). Na Windows `ALA_ADB` musi wskazywać plik wykonywalny (np. `.exe` albo `.bat`/`.cmd`), bo jest uruchamiany przez `subprocess` bez powłoki.
+
+## 6a. Wydajność i emulator Android Automotive
+
+**Benchmark** (`backend/scripts/bench.py`): generuje logcat i bugreport z N mln linii (domyślnie 3) i mierzy każdy przypadek w osobnym procesie: czas, linie/s, szczytową pamięć oraz czas zapytań przeglądarki logów na bazie DuckDB.
+
+```powershell
+python scripts/bench.py D:\bench-data 3
+```
+
+Wyniki dla v0.1.0 (i7-14650HX, Windows 11, 3 mln linii ≈ 270 MB):
+
+| Przypadek | Czas | Linie/s | Szczyt pamięci |
+|---|---|---|---|
+| logcat, baza w pamięci | 19 s | ~160 tys. | 0,9 GB |
+| logcat, baza w pliku (`--db`) | 22 s | ~140 tys. | – |
+| bugreport (tekst) | 19 s | ~155 tys. | 1,7 GB |
+
+Zapytania na 3 mln wierszy: pierwsza i ostatnia strona 16–23 ms, `level:E` 60 ms, tekst z tagiem 67 ms, wyrażenie regularne 77 ms, wykres linii na minutę 7 ms. Bugreport trzyma całą treść w pamięci (sekcje logcata są scalane po czasie), stąd większy szczyt; strumieniowe czytanie bugreportu to kandydat do dalszej optymalizacji.
+
+**Emulator Android Automotive** do sprawdzania parserów i reguł bez prawdziwego IVI (Android SDK w `D:\Tools\Android\Sdk`, JDK 17+):
+
+```powershell
+sdkmanager --sdk_root=D:\Tools\Android\Sdk --install "emulator" "system-images/android-34-ext9/android-automotive/x86_64"
+avdmanager create avd -n ala_aaos -k "system-images;android-34-ext9;android-automotive;x86_64" -d automotive_1024p_landscape
+emulator -avd ala_aaos -port 5560 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+adb -s emulator-5560 shell dumpsys car_service > car_service.txt
+adb -s emulator-5560 logcat -d -b all -v threadtime > logcat.txt
+```
+
+Weryfikacja v0.1.0 na AAOS 14 (`sdk_gcar_x86_64`) znalazła i poprawiła: fałszywe restarty przy `logcat -b all` (bufor kernel na końcu), ok. 50 fałszywych `init.service_crash` z normalnych zakończeń usług (`status 0`), stan jazdy jako liczba i nowe brzmienie garage mode w `car_service`, nowe brzmienie zmiany stanu Bluetooth (`action=STATE_CHANGED … newState=`) i błąd `loadHwModule() … a2dp/usb` jako fałszywy błąd HAL audio. Tryb na żywo i biblioteka Robot Framework zostały uruchomione na emulatorze przez prawdziwe adb.
 
 ## 7. Jak dodać analizator
 

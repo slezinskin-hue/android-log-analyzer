@@ -48,7 +48,9 @@
     tag: [AudioFlinger, APM_AudioPolicyManager, AudioPolicyManager, AudioPolicyService,
           "audio_hw*", "AudioHAL*", "audiohal*", "android.hardware.audio*"]
     level: ">=E"
-    message: '(?i)fail|error|cannot|unable'
+    # loadHwModule() error -22 for a2dp/usb/r_submix at audioserver start only means the
+    # device has no such HAL module (normal on many IVIs and the emulator)
+    message: '(?i)^(?!.*loadHwModule\(\) error -22 loading module (?:a2dp|usb|r_submix|bluetooth|hearing_aid)\b).*(?:fail|error|cannot|unable)'
   hint: >-
     Opening or using an audio stream or device failed. Compare with the audio policy
     configuration (devices, mix ports) and check the HAL logs around this point.

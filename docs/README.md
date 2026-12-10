@@ -1,6 +1,6 @@
 # Dokumentacja Android Log Analyzer
 
-Dokumentacja opisuje kod w stanie gałęzi `feature/phase-6` (faza 6 z [PLAN.md](PLAN.md)). Rzeczy, które są dopiero w planach, są wyraźnie oznaczone jako *planowane* i odsyłają do planu.
+Dokumentacja opisuje kod w stanie gałęzi `feature/backlog` (fazy 0–6 z [PLAN.md](PLAN.md) i część fazy 7). Rzeczy, które są dopiero w planach, są wyraźnie oznaczone jako *planowane* i odsyłają do planu.
 
 | Dokument | Zawartość |
 |---|---|

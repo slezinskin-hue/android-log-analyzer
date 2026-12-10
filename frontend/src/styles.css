@@ -879,3 +879,63 @@ button.lane-chip.off {
   gap: 12px;
   align-items: center;
 }
+.health-good {
+  color: var(--c3);
+}
+.health-fair {
+  color: var(--c5);
+}
+.health-poor {
+  color: var(--c2);
+}
+.health-bad {
+  color: var(--c6);
+}
+/* session comparison */
+.st {
+  display: inline-block;
+  min-width: 70px;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+}
+button.st.off {
+  opacity: 0.35;
+}
+.st-new {
+  background: var(--c6);
+  color: #fff;
+}
+.st-changed {
+  background: var(--c5);
+  color: #fff;
+}
+.st-gone {
+  background: var(--c1);
+  color: #fff;
+}
+.st-same {
+  border-color: currentColor;
+  color: var(--muted);
+  background: transparent;
+}
+.up {
+  color: var(--c6);
+  font-weight: 600;
+}
+.down {
+  color: var(--c1);
+  font-weight: 600;
+}
+.compare-form {
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 12px;
+}
+.compare .table {
+  margin-bottom: 16px;
+}

@@ -26,7 +26,7 @@ Wymagania: Python 3.12+, Node.js 22+ (CI używa Pythona 3.12 i Node 22).
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1                # Linux/macOS: source .venv/bin/activate
-pip install -e ".[dev]"                   # pytest, pytest-cov, hypothesis, httpx, ruff, mypy, types-PyYAML, robotframework
+pip install -e ".[dev]"                   # pytest, pytest-cov, hypothesis, httpx2, ruff, mypy, types-PyYAML, robotframework
 python -m ala serve --reload --no-open    # API (+ zbudowany UI) na http://127.0.0.1:8000
 ```
 
@@ -116,6 +116,7 @@ Bez aktywacji venv: `.venv\Scripts\python -m pytest -q`. Testy nie wymagają urz
 | `test_rules.py` | silnik reguł YAML: walidacja, pięć typów reguł, globy tagów, oś czasu, powtarzalność `finalize`, nadpisywanie i wyłączanie reguł, `ALA_RULES` |
 | `test_anonymize.py` | wzorce danych osobowych, spójne pseudonimy, `--keep`, `--map`, foldery i archiwa, raporty z `--anonymize` |
 | `test_compare_reports.py` | `ala compare` (dane, CLI, `--fail-on-new`), raporty Markdown i JUnit XML, tekst do Jiry, endpoint `/export`, anonimizowany raport HTML w API |
+| `test_dumpsys_domains.py` | parsery `thermalservice`, `bluetooth_manager` (bez danych osobowych), `car_service`, `audio`, findingi `dumpsys.thermal.status` i `dumpsys.bluetooth.crashed`, odporność na śmieci |
 | `test_robot.py` | biblioteka Robot Framework: słowa kluczowe na plikach, analiza na żywo z `FakeAdb` i znacznikami `since`, wybór urządzenia, prawdziwy przebieg pliku `.robot` |
 | `test_domains.py` | wbudowane reguły domenowe na logu AAOS, SELinux (duplikaty, tryb permissive, propozycje polityki), `ala rules list/test`, `analyze --rules` |
 

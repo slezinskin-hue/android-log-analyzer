@@ -238,3 +238,56 @@ def test_export_api(client: TestClient, tmp_path: Path) -> None:
     )
     html = client.get(f"/api/sessions/{sid}/report.html", params={"anonymize": True}).text
     assert "00:11:22:AA" not in html and "02:00:00:00:00:01" in html
+
+
+def test_compare_api(client: TestClient, pair: tuple[Path, Path]) -> None:
+    ids = []
+    for path in pair:
+        sid = upload(client, path)
+        wait_status(client, sid, {"ready"})
+        ids.append(sid)
+    data = client.get("/api/compare", params={"base": ids[0], "new": ids[1]}).json()
+    assert data["base"]["session_id"] == ids[0] and data["new"]["session_id"] == ids[1]
+    assert data["summary"]["new"] == 1
+    assert {"score", "grade", "by_category"} <= set(data["new"]["health"])
+    html = client.get("/api/compare", params={"base": ids[0], "new": ids[1], "format": "html"})
+    assert html.status_code == 200 and "Log Comparison" in html.text and "Health score" in html.text
+    assert client.get("/api/compare", params={"base": ids[0], "new": "nope"}).status_code == 404
+
+
+# -- health score -----------------------------------------------------------------------------
+
+
+def test_health_score() -> None:
+    from ala.model import Category, Finding
+    from ala.report.health import health, report_health
+
+    def f(sev: Severity, count: int = 1, cat: Category = Category.CRASH, sig: str = "x") -> Finding:
+        return Finding(
+            rule_id="r", category=cat, severity=sev, title="t", signature=sig, count=count
+        )
+
+    assert health([]) == {"score": 100, "grade": "good", "by_category": {}}
+    assert health([f(Severity.INFO)])["score"] == 100
+    assert health([f(Severity.MEDIUM)])["score"] == 94
+    assert health([f(Severity.HIGH)]) == {
+        "score": 85,
+        "grade": "fair",
+        "by_category": {"crash": 10.0},
+    }
+    assert health([f(Severity.CRITICAL)])["grade"] == "poor"  # 66
+    assert health([f(Severity.HIGH, 10)])["by_category"] == {"crash": 20.0}  # repeats: up to 2x
+    many = health([f(Severity.CRITICAL, sig=str(i)) for i in range(10)])
+    assert many["grade"] == "bad" and 0 < many["score"] < 5  # never exactly 0
+    mixed = health([f(Severity.HIGH), f(Severity.LOW, cat=Category.AUDIO, sig="a")])
+    assert list(mixed["by_category"]) == ["crash", "audio"]  # most points lost first
+    old_report = {"findings": [{"severity": "high", "count": 1, "category": "crash"}]}
+    assert report_health(old_report)["score"] == 85  # saved before the health score existed
+
+
+def test_health_in_reports(mixed_data: dict) -> None:
+    assert mixed_data["health"]["score"] == 65
+    assert "**Health score:** 65/100 (poor)" in markdown_report(mixed_data)
+    root = ET.fromstring(junit_xml(mixed_data))
+    props = {p.get("name"): p.get("value") for p in root.iter("property")}
+    assert props["health_score"] == "65"

@@ -22,6 +22,7 @@
   <tr><td>Screen on after boot (median)</td><td class="num">{{ base.enable_screen_ms_median ~ " ms" if base.enable_screen_ms_median is not none else "-" }}</td><td class="num">{{ new.enable_screen_ms_median ~ " ms" if new.enable_screen_ms_median is not none else "-" }}</td></tr>
   <tr><td>Error lines (E/F) per 1000</td><td class="num">{{ base.errors_per_1000 }}</td><td class="num">{{ new.errors_per_1000 }}</td></tr>
   <tr><td>Findings</td><td class="num">{{ base.findings }}</td><td class="num">{{ new.findings }}</td></tr>
+  <tr><td>Health score</td><td class="num health-{{ base.health.grade }}">{{ base.health.score }} ({{ base.health.grade }})</td><td class="num health-{{ new.health.grade }}">{{ new.health.score }} ({{ new.health.grade }})</td></tr>
 </table></div>
 
 <div class="sevbar">

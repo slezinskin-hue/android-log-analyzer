@@ -6,6 +6,7 @@ from typing import Any
 
 from ala import __version__
 from ala.model import Finding, Level, Session
+from ala.report.health import health
 from ala.store import Store
 from ala.timefmt import format_duration, format_ts
 
@@ -123,6 +124,7 @@ def report_data(session: Session, store: Store, *, with_lines: bool = False) -> 
             for b in session.boots
         ],
         "summary": {"findings": len(session.findings), "by_severity": severities},
+        "health": health(session.findings),
         "findings": findings,
         "stats": {
             "levels": {lvl.name.lower(): n for lvl, n in store.level_counts().items()},

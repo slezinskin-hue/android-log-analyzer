@@ -121,7 +121,7 @@ Analiza jest **jednoprzebiegowa i strumieniowa**: plik logcata nie jest wczytywa
 | `ala.engine` | `backend/ala/engine.py` | Potok plikowy (`analyze`, `_Pipeline`), routing sekcji bugreportu, `merge_findings`. |
 | `ala.ingest` | `backend/ala/ingest/source.py`, `detect.py` | `InputSource`, rozwijanie katalogów i archiwów, kolejność plików rotowanych, kodowanie, detekcja rodzaju i formatu. |
 | `ala.parsers.logcat` | `backend/ala/parsers/logcat/formats.py`, `parser.py` | Wyrażenia regularne dla formatów `-v`, `LogcatParser` (pliki), `LineFeeder` (linia po linii, także na żywo), grupowanie wielolinijkowych wpisów. |
-| `ala.parsers.dumpsys` | `backend/ala/parsers/dumpsys/splitter.py`, `parsers.py`, `__init__.py` | Podział pełnego dumpsys na usługi, rozpoznawanie pojedynczej usługi, rejestr parserów (`PARSERS`), `parse_section` odporne na błędy parsera. |
+| `ala.parsers.dumpsys` | `backend/ala/parsers/dumpsys/splitter.py`, `parsers.py`, `domains.py`, `__init__.py` | Podział pełnego dumpsys na usługi, rozpoznawanie pojedynczej usługi, rejestr parserów (`PARSERS`), `parse_section` odporne na błędy parsera. |
 | `ala.parsers.bugreport` | `backend/ala/parsers/bugreport.py` | Indeks sekcji tekstu `dumpstate` (`index_bugreport`), klasyfikacja sekcji (`BugreportSection.kind`). |
 | `ala.parsers.kernel` | `backend/ala/parsers/kernel/__init__.py` | `parse_dmesg`: `dmesg` i `dmesg -T` → `LogEntry` z tagiem `kernel`. |
 | `ala.parsers.tombstone` | `backend/ala/parsers/tombstone/__init__.py` | `Tombstone` (wspólny dla plików tombstone i zrzutu `DEBUG` w logcacie), `parse_tombstone`, `java_report_entries` (raporty Java crash reporterów). |
@@ -131,7 +131,7 @@ Analiza jest **jednoprzebiegowa i strumieniowa**: plik logcata nie jest wczytywa
 | `ala.store` | `backend/ala/store/duck.py` | `Store` (DuckDB), `LogWriter` (wsadowy zapis przez Arrow), zapytania do logów, statystyk i sekcji dumpsys. |
 | `ala.analyzers` | `backend/ala/analyzers/*.py` | Kontrakt `Analyzer`/`BaseAnalyzer`, `AnalysisContext`, wbudowane analizatory (`default_analyzers()`), wspólne pomocniki (`common.py`). |
 | `ala.correlate` | `backend/ala/correlate/__init__.py` | Powiązania między findingami (`related`) i kontekst w opisach. |
-| `ala.report` | `backend/ala/report/data.py`, `render.py`, `text.py`, `compare.py`, `templates/*.j2` | Dane raportu (`report_data`), JSON, samodzielny plik HTML (Jinja2, wspólne style w `_style.html.j2`), Markdown, JUnit XML, tekst do Jiry (`text.py`), porównanie dwóch analiz (`compare.py` + `compare.html.j2`). |
+| `ala.report` | `backend/ala/report/data.py`, `render.py`, `text.py`, `compare.py`, `templates/*.j2` | Dane raportu (`report_data`), JSON, samodzielny plik HTML (Jinja2, wspólne style w `_style.html.j2`), Markdown, JUnit XML, tekst do Jiry (`text.py`), porównanie dwóch analiz (`compare.py` + `compare.html.j2`; `compare_reports` działa na danych raportu i magazynie, więc porównuje też sesje na żywo i otwarte z dysku), health score (`health.py`). |
 | `ala.anonymize` | `backend/ala/anonymize.py` | `Anonymizer`: wzorce danych osobowych i spójne pseudonimy (`text`, `data` dla zagnieżdżonych danych raportu); używany przez `ala anonymize`, `--anonymize` raportów i API. |
 | `ala.robot` | `backend/ala/robot.py` | Biblioteka Robot Framework `AndroidLogAnalyzer` (analiza plików i na żywo, znaczniki `since`, asercje); [ROBOT_FRAMEWORK.md](ROBOT_FRAMEWORK.md). |
 | `ala.api` | `backend/ala/api/app.py`, `sessions.py` | FastAPI (`create_app`), menedżer sesji (`SessionManager`, `FileSession`, `LiveHandle`, `StoredSession`). |
@@ -392,9 +392,9 @@ CLI `ala analyze` nie tworzy folderu sesji (baza w pamięci, chyba że podano `-
 
 ## 10. Różnice względem planu
 
-Poniższe elementy z [PLAN.md](PLAN.md) **nie są jeszcze zaimplementowane** (stan kodu w gałęzi `feature/phase-6`):
+Poniższe elementy z [PLAN.md](PLAN.md) **nie są jeszcze zaimplementowane** (stan kodu w gałęzi `feature/backlog`):
 
 - analiza zrzutów dumpsys usług domenowych (`bluetooth_manager`, `audio`, `car_service`, `thermalservice` …) – reguły YAML widzą tylko logcat i dmesg (faza 5 zrealizowana częściowo),
-- health score, porównanie sesji w UI (jest w CLI: `ala compare`), wysyłanie zgłoszeń prosto do Jiry przez jej API (jest kopiowanie tekstu zgłoszenia), anonimizacja nazw kontaktów i urządzeń (faza 6),
+- wysyłanie zgłoszeń prosto do Jiry przez jej API (jest kopiowanie tekstu zgłoszenia), anonimizacja nazw kontaktów i urządzeń (faza 6),
 - WebSocket z postępem (postęp jest odpytywany przez REST), archiwa `.7z` i `.tar.gz`, format logcata `raw`,
-- pakowanie do `.exe`, podsumowanie AI (faza 7).
+- pakowanie do `.exe` (na razie `start.bat` / `ala.bat`), podsumowanie AI – otwarta decyzja ze względu na politykę danych (faza 7).

@@ -29,6 +29,10 @@ _SIGNATURES: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("package", re.compile(r"^Packages:$|^Database versions:$|^Activity Resolver Table:$")),
     ("batterystats", re.compile(r"^Battery History |^Statistics since last charge:")),
     ("SurfaceFlinger", re.compile(r"^Build configuration:.*\b(?:HWC|SF)\b|^SurfaceFlinger ")),
+    ("thermalservice", re.compile(r"^IsStatusOverride: (?:true|false)$|^Thermal Status: \d$")),
+    ("bluetooth_manager", re.compile(r"^Bluetooth Status$")),
+    ("car_service", re.compile(r"^\*Dump car service\*$|^\*CarPowerManagementService\*$")),
+    ("audio", re.compile(r"^MediaFocusControl dump time:|^Audio Focus stack entries")),
 )
 
 

@@ -2,12 +2,16 @@ import { useEffect, useMemo, useState } from "react";
 import {
   api,
   type ActivityParsed,
+  type AudioParsed,
+  type BluetoothParsed,
+  type CarServiceParsed,
   type CpuinfoParsed,
   type DumpsysList,
   type DumpsysParsed,
   type GfxinfoParsed,
   type MeminfoParsed,
   type PackageParsed,
+  type ThermalParsed,
 } from "../api";
 import { fileName, formatBytes, formatKb, formatNumber } from "../format";
 
@@ -147,6 +151,14 @@ function Summary({ parsed, filter }: { parsed: DumpsysParsed; filter: string }) 
       return <Packages p={parsed} filter={filter} />;
     case "activity":
       return <Activity p={parsed} filter={filter} />;
+    case "thermalservice":
+      return <Thermal p={parsed} filter={filter} />;
+    case "bluetooth_manager":
+      return <Bluetooth p={parsed} filter={filter} />;
+    case "car_service":
+      return <CarService p={parsed} filter={filter} />;
+    case "audio":
+      return <Audio p={parsed} filter={filter} />;
     default:
       return <p className="muted">No structured view for this service; see Raw.</p>;
   }
@@ -370,6 +382,150 @@ function Activity({ p, filter }: { p: ActivityParsed; filter: string }) {
                 <td>{x.name}</td>
                 <td className="num">{x.pid}</td>
                 <td>{x.reason ?? ""}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </>
+  );
+}
+
+const yesNo = (v: boolean | null) => (v === null ? "-" : v ? "yes" : "no");
+
+function Thermal({ p, filter }: { p: ThermalParsed; filter: string }) {
+  const rows = p.temperatures.filter((t) => match(filter, t.name, t.type, t.status_name));
+  return (
+    <>
+      <div className="cards">
+        <Card label="Thermal status" value={p.status_name ?? "-"} />
+        <Card label="Forced from shell" value={yesNo(p.override)} />
+        <Card label="HAL ready" value={yesNo(p.hal_ready)} />
+        <Card label="Cooling devices active" value={String(p.cooling.filter((c) => c.value > 0).length)} />
+      </div>
+      {rows.length > 0 && (
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Sensor</th>
+              <th>Type</th>
+              <th className="num">°C</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((t) => (
+              <tr key={t.name} className={t.status >= 3 ? "lvl-E" : t.status >= 2 ? "lvl-W" : undefined}>
+                <td>{t.name}</td>
+                <td>{t.type}</td>
+                <td className="num">{t.value ?? "-"}</td>
+                <td>{t.status_name}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </>
+  );
+}
+
+function Bluetooth({ p, filter }: { p: BluetoothParsed; filter: string }) {
+  const log = p.enable_log.filter((e) => match(filter, e.time, e.event));
+  return (
+    <>
+      <div className="cards">
+        <Card label="Enabled" value={yesNo(p.enabled)} />
+        <Card label="State" value={p.state ?? "-"} />
+        <Card label="Crashes since boot" value={p.crash_count === null ? "-" : String(p.crash_count)} />
+        <Card label="BLE apps" value={p.ble_apps === null ? "-" : String(p.ble_apps)} />
+        <Card label="Bonded devices" value={p.bonded_devices === null ? "-" : String(p.bonded_devices)} />
+      </div>
+      {log.length > 0 && (
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Enable log</th>
+            </tr>
+          </thead>
+          <tbody>
+            {log.map((e, i) => (
+              <tr key={i} className={/crash/i.test(e.event) ? "lvl-E" : undefined}>
+                <td>{e.time}</td>
+                <td>{e.event}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </>
+  );
+}
+
+function CarService({ p, filter }: { p: CarServiceParsed; filter: string }) {
+  const services = p.services.filter((s) => match(filter, s));
+  return (
+    <>
+      <div className="cards">
+        <Card label="Power state" value={p.power_state ?? "-"} />
+        <Card label="Garage mode running" value={yesNo(p.garage_mode)} />
+        <Card label="Driving state" value={p.driving_state ?? "-"} />
+        <Card label="Current user" value={p.current_user === null ? "-" : String(p.current_user)} />
+      </div>
+      {services.length > 0 && <p className="muted small">Services in this dump: {services.join(", ")}</p>}
+    </>
+  );
+}
+
+function Audio({ p, filter }: { p: AudioParsed; filter: string }) {
+  const focus = p.focus.filter((f) => match(filter, f.package, f.usage, f.gain));
+  const streams = p.streams.filter((s) => match(filter, s.name, s.device));
+  return (
+    <>
+      <div className="cards">
+        <Card label="Ringer mode" value={p.ringer_mode ?? "-"} />
+        <Card label="Focus holders" value={String(p.focus.length)} />
+        <Card label="Muted streams" value={String(p.streams.filter((s) => s.muted).length)} />
+      </div>
+      {focus.length > 0 && (
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Focus stack (last is top)</th>
+              <th>Usage</th>
+              <th>Gain</th>
+              <th>Loss</th>
+            </tr>
+          </thead>
+          <tbody>
+            {focus.map((f, i) => (
+              <tr key={i}>
+                <td>{f.package}</td>
+                <td>{f.usage ?? "-"}</td>
+                <td>{f.gain ?? "-"}</td>
+                <td>{f.loss ?? "-"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {streams.length > 0 && (
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Stream</th>
+              <th>Muted</th>
+              <th className="num">Volume</th>
+              <th>Device</th>
+            </tr>
+          </thead>
+          <tbody>
+            {streams.map((s) => (
+              <tr key={s.name}>
+                <td>{s.name}</td>
+                <td>{yesNo(s.muted)}</td>
+                <td className="num">{s.index === null ? "-" : `${s.index}${s.max !== null ? ` / ${s.max}` : ""}`}</td>
+                <td>{s.device ?? "-"}</td>
               </tr>
             ))}
           </tbody>

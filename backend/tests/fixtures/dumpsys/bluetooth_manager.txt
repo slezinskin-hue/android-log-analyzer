@@ -1,0 +1,34 @@
+Bluetooth Status
+  enabled: true
+  state: ON
+  address: 00:11:22:33:44:55
+  name: Demo Car
+  time since enabled: 00:42:10.512
+
+Enable log:
+  12-10 09:00:20  Enabled by android, Reason: SYSTEM_BOOT
+  12-10 09:08:00  Disabled due to CRASH by android
+  12-10 09:08:01  Enabled by android, Reason: RESTARTED
+  12-10 09:20:00  Disabled due to CRASH by android
+  12-10 09:20:02  Enabled by android, Reason: RESTARTED
+
+Bluetooth crashed 2 times
+
+2 BLE apps registered
+  com.example.keyfob
+  com.example.tpms
+
+Bluetooth Service Connected: com.android.bluetooth
+
+AdapterProperties
+  Name: Demo Car
+  Address: 00:11:22:33:44:55
+  BluetoothClass: 200408
+  ScanMode: SCAN_MODE_CONNECTABLE
+  State: ON
+Bonded devices:
+  00:11:22:00:00:01 [ BR/EDR ] Demo Phone One
+  00:11:22:00:00:02 [ DUAL ] Demo Phone Two
+
+Profile: A2dpSinkService
+  mA2dpSinkStateMachines: 1

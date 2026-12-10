@@ -1,0 +1,17 @@
+*Dump car service*
+*CarFeatureController*
+ mEnabledFeatures:[android.car.input, car_bluetooth, car_navigation_service]
+*CarPowerManagementService*
+mCurrentState: CpmsState [state=ON, carPowerStateListenerState=ON, canPostpone=false, canSleep=false]
+mShutdownStartTime: 0
+mLastSleepEntryTime: 0
+mGarageModeShouldExitImmediately: false
+*CarUserService*
+ Current user: 10
+ Initial user: 10
+*CarDrivingStateService*
+ Driving state: PARKED (since 12-10 09:00:30)
+*GarageModeService*
+ GarageMode is running: false
+*CarAudioService*
+ Run in legacy mode? false

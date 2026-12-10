@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
 import { Home } from "./components/Home";
+import { CompareView } from "./components/CompareView";
 import { SessionView } from "./components/SessionView";
 import { useRoute } from "./route";
 
@@ -38,6 +39,8 @@ export function App() {
         </div>
       ) : route.page === "session" ? (
         <SessionView key={route.id} id={route.id} tab={route.tab} />
+      ) : route.page === "compare" ? (
+        <CompareView key={`${route.base}/${route.new}`} base={route.base} newer={route.new} />
       ) : (
         <Home />
       )}

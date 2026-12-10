@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildQuery, fileName, formatBytes, levelChar } from "./format";
-import { parseHash, sessionHref } from "./route";
+import { compareHref, parseHash, sessionHref } from "./route";
 
 describe("format", () => {
   it("builds the log query from level and text", () => {
@@ -26,5 +26,10 @@ describe("route", () => {
     expect(parseHash("#/session/abc/log")).toEqual({ page: "session", id: "abc", tab: "log" });
     expect(parseHash("#/session/abc/bogus")).toEqual({ page: "session", id: "abc", tab: "overview" });
     expect(parseHash(sessionHref("a b", "findings"))).toEqual({ page: "session", id: "a b", tab: "findings" });
+  });
+
+  it("parses and builds compare routes", () => {
+    expect(parseHash(compareHref("s 1", "s2"))).toEqual({ page: "compare", base: "s 1", new: "s2" });
+    expect(parseHash("#/compare/only-one")).toEqual({ page: "home" });
   });
 });

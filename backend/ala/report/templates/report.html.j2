@@ -19,6 +19,7 @@
   <div class="card"><div class="label">Duration</div><div class="value">{{ session.duration or "-" }}</div></div>
   <div class="card"><div class="label">Boots</div><div class="value">{{ session.boots }}</div></div>
   <div class="card"><div class="label">Findings</div><div class="value">{{ summary.findings }}</div></div>
+  {% if health is defined %}<div class="card"><div class="label">Health score</div><div class="value health-{{ health.grade }}">{{ health.score }}/100 <span class="meta">{{ health.grade }}</span></div></div>{% endif %}
 </div>
 <div class="sevbar">
 {% for sev in ["critical", "high", "medium", "low", "info"] %}

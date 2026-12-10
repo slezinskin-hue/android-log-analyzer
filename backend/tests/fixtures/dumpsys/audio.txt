@@ -1,0 +1,28 @@
+MediaFocusControl dump time: 9:30:00 AM
+
+Audio Focus stack entries (last is top of stack):
+  source:android.os.BinderProxy@1a2b -- pack: com.example.media -- client: android.media.AudioManager@3c4d -- gain: GAIN -- flags: DELAY_OK -- loss: LOSS_TRANSIENT -- notified: true -- limbo false -- uid: 10086 -- attr: AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_MUSIC flags=0x800 tags= bundle=null -- sdk:34
+  source:android.os.BinderProxy@5e6f -- pack: com.example.nav -- client: android.media.AudioManager@7a8b -- gain: GAIN_TRANSIENT_MAY_DUCK -- flags:  -- loss: none -- notified: true -- limbo false -- uid: 10087 -- attr: AudioAttributes: usage=USAGE_ASSISTANCE_NAVIGATION_GUIDANCE content=CONTENT_TYPE_SPEECH flags=0x800 tags= bundle=null -- sdk:34
+
+Ringer mode: 
+- mode (internal) = NORMAL
+- mode (external) = NORMAL
+
+Stream volumes (device: index)
+- STREAM_VOICE_CALL:
+   Muted: false
+   Muted Internally: false
+   Min: 1
+   Max: 40
+   streamVolume:24
+   Current: 2 (speaker): 24, 40000000 (default): 24
+- STREAM_MUSIC:
+   Muted: true
+   Muted Internally: false
+   Min: 0
+   Max: 40
+   streamVolume:0
+   Current: 2 (speaker): 0, 40000000 (default): 20
+
+Audio routes:
+  mMainType=0x0

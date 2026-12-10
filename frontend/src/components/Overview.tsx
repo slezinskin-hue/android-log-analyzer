@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, SEVERITIES, type RateBucket, type Report, type SessionStatus, type Trends } from "../api";
+import { api, SEVERITIES, type HealthScore, type RateBucket, type Report, type SessionStatus, type Trends } from "../api";
 import { fileName, formatKb, formatNumber } from "../format";
 import { MultiLineChart } from "./Charts";
 
@@ -21,6 +21,7 @@ export function Overview({ id, status, report }: Props) {
           <Card label="Duration" value={report.session.duration ?? "-"} />
           <Card label="Boots" value={String(report.session.boots)} />
           <Card label="Findings" value={String(report.summary.findings)} />
+          {report.health && <HealthCard health={report.health} />}
         </div>
       )}
       {report && (
@@ -188,6 +189,21 @@ function LiveInfo({ status }: { status: SessionStatus }) {
       {status.directory && (
         <div className="small muted">Recording: {status.directory}</div>
       )}
+    </div>
+  );
+}
+
+function HealthCard({ health }: { health: HealthScore }) {
+  const worst = Object.entries(health.by_category)
+    .slice(0, 3)
+    .map(([category, points]) => `${category} −${points}`)
+    .join(", ");
+  return (
+    <div className="card" title={worst ? `Most points lost: ${worst}` : "No findings cost points"}>
+      <div className="label">Health score</div>
+      <div className={`value health-${health.grade}`}>
+        {health.score}/100 <span className="muted small">{health.grade}</span>
+      </div>
     </div>
   );
 }

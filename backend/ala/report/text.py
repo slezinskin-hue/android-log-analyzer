@@ -83,8 +83,11 @@ def markdown_report(data: dict[str, Any]) -> str:
     out += [
         "",
         f"**Findings:** {data['summary']['findings']}" + (f" ({counts})" if counts else ""),
-        "",
     ]
+    if data.get("health"):
+        h = data["health"]
+        out += ["", f"**Health score:** {h['score']}/100 ({h['grade']})"]
+    out.append("")
     if not data["findings"]:
         out.append("No problems found.")
     for f in data["findings"]:
@@ -136,6 +139,7 @@ def junit_xml(data: dict[str, Any], fail_at: Severity = Severity.HIGH) -> str:
         ("fail_at", fail_at.name.lower()),
         ("entries", str(data["session"]["entries"])),
         ("build", (data["session"].get("device") or {}).get("build_fingerprint") or ""),
+        ("health_score", str((data.get("health") or {}).get("score", ""))),
     ):
         ET.SubElement(props, "property", name=key, value=_xml(value))
     for f in findings:

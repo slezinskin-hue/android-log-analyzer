@@ -1,4 +1,4 @@
-"""Findings from parsed dumpsys snapshots: memory, CPU and UI jank, including trends."""
+"""Findings from parsed dumpsys snapshots: memory, CPU, UI jank, thermal and Bluetooth."""
 
 from __future__ import annotations
 
@@ -21,6 +21,13 @@ LEAK_MIN_SNAPSHOTS = 3
 LEAK_MIN_GROWTH_KB = 50 * 1024
 LEAK_MIN_GROWTH_RATIO = 0.3
 LEAK_RISING_SHARE = 0.75
+THERMAL_SEVERITY = {  # ThermalStatus → finding severity (from MODERATE up)
+    2: Severity.MEDIUM,
+    3: Severity.HIGH,
+    4: Severity.HIGH,
+    5: Severity.CRITICAL,
+    6: Severity.CRITICAL,
+}
 
 
 def _sections(ctx: AnalysisContext, kind: str) -> list[DumpsysSection]:
@@ -50,6 +57,8 @@ class DumpsysAnalyzer(BaseAnalyzer):
             *self._memory_growth(ctx),
             *self._cpu(ctx),
             *self._jank(ctx),
+            *self._thermal(ctx),
+            *self._bluetooth(ctx),
         ]
 
     # -- memory --------------------------------------------------------------------------
@@ -250,3 +259,86 @@ class DumpsysAnalyzer(BaseAnalyzer):
                 )
             )
         return findings
+
+    # -- thermal -------------------------------------------------------------------------
+
+    def _thermal(self, ctx: AnalysisContext) -> list[Finding]:
+        worst: tuple[int, DumpsysSection] | None = None
+        hot: dict[str, dict[str, Any]] = {}
+        snapshots = 0
+        for s in _sections(ctx, "thermalservice"):
+            assert s.parsed is not None
+            status = s.parsed.get("status")
+            if status is not None and s.parsed.get("override"):
+                continue  # forced from the shell for testing, not a real state
+            if status is not None and status >= 2:
+                snapshots += 1
+                if worst is None or status > worst[0]:
+                    worst = (status, s)
+            for t in s.parsed.get("temperatures", []):
+                if t["status"] >= 2 and t["status"] >= hot.get(t["name"], {}).get("status", -1):
+                    hot[t["name"]] = t
+        if worst is None:
+            return []
+        status, section = worst
+        name = (section.parsed or {}).get("status_name") or str(status)
+        sensors = sorted(hot.values(), key=lambda t: (-t["status"], -(t["value"] or 0)))
+        details = ", ".join(
+            f"{t['name']} {t['value']:g} °C ({t['status_name']})" for t in sensors[:6] if t["value"]
+        )
+        return [
+            Finding(
+                rule_id="dumpsys.thermal.status",
+                category=Category.THERMAL,
+                severity=THERMAL_SEVERITY.get(status, Severity.CRITICAL),
+                title=f"Thermal status {name} in dumpsys thermalservice",
+                signature="status",
+                description=(
+                    f"Thermal status {name} ({status}) in {snapshots} snapshot(s)"
+                    + ((section.time and f", worst at {section.time}") or "")
+                    + "."
+                    + (f" Hottest sensors: {details}." if details else "")
+                ),
+                count=snapshots,
+                hint=(
+                    "The framework is throttling (MODERATE and up slows the CPU/GPU, EMERGENCY "
+                    "and SHUTDOWN turn things off). Check the cooling of the unit and which "
+                    "sensor is hot; compare with 'Thermal throttling' findings from the log."
+                ),
+                evidence=[_ev(section, None)],
+            )
+        ]
+
+    # -- bluetooth -----------------------------------------------------------------------
+
+    def _bluetooth(self, ctx: AnalysisContext) -> list[Finding]:
+        best: tuple[int, DumpsysSection] | None = None
+        for s in _sections(ctx, "bluetooth_manager"):
+            assert s.parsed is not None
+            n = s.parsed.get("crash_count")
+            if n and (best is None or n > best[0]):
+                best = (n, s)
+        if best is None:
+            return []
+        n, section = best
+        return [
+            Finding(
+                rule_id="dumpsys.bluetooth.crashed",
+                category=Category.BLUETOOTH,
+                severity=Severity.HIGH,
+                title=f"Bluetooth stack crashed {n} time(s) (dumpsys bluetooth_manager)",
+                signature="crashed",
+                description=(
+                    f"BluetoothManagerService counted {n} crash(es) of the Bluetooth process "
+                    "since the device started."
+                    + (f" Snapshot at {section.time}." if section.time else "")
+                ),
+                count=n,
+                hint=(
+                    "The Bluetooth stack restarted after crashing. Look for a crash of "
+                    "com.android.bluetooth in the log or tombstones, and for HCI errors; the "
+                    "'Enable log' in the snapshot shows when it was restarted."
+                ),
+                evidence=[_ev(section, (section.parsed or {}).get("crash_line"))],
+            )
+        ]

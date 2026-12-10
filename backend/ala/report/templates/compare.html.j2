@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log Comparison</title>
+{% include "_style.html.j2" %}
+</head>
+<body>
+<main>
+<h1>Log Comparison</h1>
+<div class="muted">Android Log Analyzer {{ tool.version }} · generated {{ generated_at }}</div>
+
+<div class="table-wrap" style="margin-top:20px"><table>
+  <tr><th></th><th>Base</th><th>New</th></tr>
+  <tr><td>Inputs</td><td>{{ base.inputs|join(", ") }}</td><td>{{ new.inputs|join(", ") }}</td></tr>
+  <tr><td>Build</td><td>{{ base.build or "-" }}</td><td>{{ new.build or "-" }}</td></tr>
+  <tr><td>Time</td><td>{{ base.start_ts or "-" }} – {{ base.end_ts or "-" }}</td><td>{{ new.start_ts or "-" }} – {{ new.end_ts or "-" }}</td></tr>
+  <tr><td>Duration</td><td>{{ base.duration or "-" }}</td><td>{{ new.duration or "-" }}</td></tr>
+  <tr><td>Log entries</td><td class="num">{{ "{:,}".format(base.entries) }}</td><td class="num">{{ "{:,}".format(new.entries) }}</td></tr>
+  <tr><td>Boots (completed)</td><td class="num">{{ base.boots }} ({{ base.boots_completed }})</td><td class="num">{{ new.boots }} ({{ new.boots_completed }})</td></tr>
+  <tr><td>Screen on after boot (median)</td><td class="num">{{ base.enable_screen_ms_median ~ " ms" if base.enable_screen_ms_median is not none else "-" }}</td><td class="num">{{ new.enable_screen_ms_median ~ " ms" if new.enable_screen_ms_median is not none else "-" }}</td></tr>
+  <tr><td>Error lines (E/F) per 1000</td><td class="num">{{ base.errors_per_1000 }}</td><td class="num">{{ new.errors_per_1000 }}</td></tr>
+  <tr><td>Findings</td><td class="num">{{ base.findings }}</td><td class="num">{{ new.findings }}</td></tr>
+</table></div>
+
+<div class="sevbar">
+{% for status in ("new", "changed", "gone", "same") %}
+  <span class="st st-{{ status }}">{{ status }}: {{ summary.get(status, 0) }}</span>
+{% endfor %}
+</div>
+
+<h2>Findings</h2>
+{% if findings %}
+<div class="table-wrap"><table>
+  <tr><th>Status</th><th>Severity</th><th>Finding</th><th>Category</th><th class="num">Base</th><th class="num">New</th></tr>
+  {% for f in findings %}
+  <tr>
+    <td><span class="st st-{{ f.status }}">{{ f.status }}</span></td>
+    <td>{% if f.base_severity and f.new_severity and f.base_severity != f.new_severity %}<span class="sev sev-{{ f.base_severity }}">{{ f.base_severity }}</span> → {% endif %}<span class="sev sev-{{ f.severity }}">{{ f.severity }}</span></td>
+    <td>{{ f.title }}<div class="meta">{{ f.rule_id }}</div></td>
+    <td>{{ f.category }}</td>
+    <td class="num">{{ f.base_count }}</td>
+    <td class="num{% if f.new_count > f.base_count %} up{% elif f.new_count < f.base_count %} down{% endif %}">{{ f.new_count }}</td>
+  </tr>
+  {% endfor %}
+</table></div>
+{% else %}
+<div class="empty">No findings in either log.</div>
+{% endif %}
+
+<h2>Tags that changed</h2>
+{% if tags %}
+<div class="table-wrap"><table>
+  <tr><th>Tag</th><th>Change</th><th class="num">Base lines</th><th class="num">Base share</th><th class="num">New lines</th><th class="num">New share</th></tr>
+  {% for t in tags %}
+  <tr><td>{{ t.tag }}{% if t.errors %} <span class="meta">(E/F only)</span>{% endif %}</td><td class="{{ 'up' if t.change in ('new', 'more') else 'down' }}">{{ t.change }}{% if t.factor %} ×{{ t.factor }}{% endif %}</td>
+      <td class="num">{{ t.base_count }}</td><td class="num">{{ t.base_share }}%</td><td class="num">{{ t.new_count }}</td><td class="num">{{ t.new_share }}%</td></tr>
+  {% endfor %}
+</table></div>
+{% else %}
+<div class="empty">No tag changed noticeably (share of lines at least 3× higher or lower).</div>
+{% endif %}
+
+<h2>Log levels</h2>
+<div class="table-wrap"><table>
+  <tr><th>Level</th><th class="num">Base</th><th class="num">New</th></tr>
+  {% for lvl, counts in levels.items() %}<tr><td>{{ lvl }}</td><td class="num">{{ counts[0] }}</td><td class="num">{{ counts[1] }}</td></tr>{% endfor %}
+</table></div>
+
+<footer>Findings are matched by rule and signature. Tag shares are relative to each log's total lines, so logs of different length can be compared.</footer>
+</main>
+</body>
+</html>

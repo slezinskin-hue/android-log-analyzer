@@ -6,7 +6,7 @@ import os
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 import duckdb
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
@@ -233,13 +233,40 @@ def create_app(
         return {"memory": memory_trend(store), "cpu": cpu_trend(store)}
 
     @app.get("/api/sessions/{session_id}/report.html", response_class=HTMLResponse)
-    def report_html(session_id: str) -> str:
+    def report_html(session_id: str, anonymize: bool = False) -> str:
+        from ala.anonymize import Anonymizer
+
         h = handle(session_id)
         report = h.report()
         store = h.store
         if report is None or store is None:
             raise HTTPException(409, "the session is still being analyzed")
-        return render_html(report, store)
+        return render_html(report, store, Anonymizer() if anonymize else None)
+
+    @app.get("/api/sessions/{session_id}/export", response_class=PlainTextResponse)
+    def export_finding(
+        session_id: str,
+        finding: str,
+        format: Literal["jira", "markdown"] = "jira",
+        anonymize: bool = False,
+    ) -> str:
+        """One finding as text for a bug report: Jira wiki markup or Markdown."""
+        from ala.anonymize import Anonymizer
+        from ala.report.data import evidence_lines
+        from ala.report.text import finding_jira, finding_markdown
+
+        h = handle(session_id)
+        report = h.report()
+        store = h.store
+        if report is None or store is None:
+            raise HTTPException(409, "the session is still being analyzed")
+        item = next((f for f in report["findings"] if f["id"] == finding), None)
+        if item is None:
+            raise HTTPException(404, f"no finding {finding!r} in this session")
+        item = {**item, "lines": evidence_lines(item["evidence"], store)}
+        if anonymize:
+            item = Anonymizer().data(item)
+        return finding_jira(item) if format == "jira" else finding_markdown(item)
 
     ui = ui_dir if ui_dir is not None else default_ui_dir()
     if ui is not None:

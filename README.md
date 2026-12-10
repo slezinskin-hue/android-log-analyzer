@@ -2,7 +2,7 @@
 
 Narzędzie do kompleksowej analizy logów z urządzeń z Androidem. Wczytujesz **logcat**, **dumpsys** albo **bugreport**, a program sam rozpoznaje format, parsuje dane i pokazuje, co poszło nie tak: crashe, ANR-y, restarty, problemy z pamięcią, wydajnością, Bluetooth, audio, zasilaniem i inne.
 
-> **Status:** faza 5. Analiza logcata, dumpsys, bugreportu (`.zip`/`.txt`), dmesg, tombstone'ów i śladów ANR z pliku albo na żywo z urządzenia (adb), w przeglądarce i z linii poleceń, ze wspólną osią czasu i powiązaniami między problemami. Moduły domenowe (Bluetooth, audio, Android Automotive, zasilanie, termika, Wi-Fi, SELinux) i własne reguły w YAML. Pełny plan: [docs/PLAN.md](docs/PLAN.md).
+> **Status:** faza 6. Analiza logcata, dumpsys, bugreportu (`.zip`/`.txt`), dmesg, tombstone'ów i śladów ANR z pliku albo na żywo z urządzenia (adb), w przeglądarce i z linii poleceń, ze wspólną osią czasu i powiązaniami między problemami. Moduły domenowe (Bluetooth, audio, Android Automotive, zasilanie, termika, Wi-Fi, SELinux) i własne reguły w YAML. Porównanie dwóch logów, anonimizacja, raporty do CI (JUnit, Markdown), zgłoszenia do Jiry i biblioteka Robot Framework. Pełny plan: [docs/PLAN.md](docs/PLAN.md).
 >
 > Uruchomienie środowiska deweloperskiego: [CONTRIBUTING.md](CONTRIBUTING.md#środowisko).
 
@@ -38,6 +38,20 @@ python -m ala serve                               # http://127.0.0.1:8000
 python -m ala analyze logcat.txt --rules D:\ivi-rules        # wbudowane + własne reguły
 python -m ala rules test D:\ivi-rules\radio.yaml sample.txt  # czy reguła łapie swój przypadek
 python -m ala rules list                                     # aktywne reguły
+```
+
+## Porównanie, CI, anonimizacja i Robot Framework (faza 6)
+
+- **Porównanie dwóch logów** (`ala compare ok.txt fail.txt`): nowe, zniknięte i zmienione problemy, tagi, które nagle przybyły lub ubyły, czas startu; raport HTML/JSON/Markdown i `--fail-on-new high` do wykrywania regresji w CI.
+- **Raporty do CI:** JUnit XML (`--junit wynik.xml`: każdy problem ≥ progu to nieudany test w Jenkinsie/GitLabie) i Markdown.
+- **Jira:** w UI przyciski *Copy for Jira* (wiki markup z liniami logu) i *Copy as Markdown* przy każdym problemie.
+- **Anonimizacja** (`ala anonymize`, `--anonymize`, *Anonymized report* w UI): adresy MAC i IP, telefony, e-maile, IMEI/IMSI, numery seryjne, VIN, SSID i GPS zamieniane na spójne pseudonimy (ten sam MAC → ten sam pseudonim, więc korelacja dalej działa).
+- **Robot Framework** (`Library  ala.robot.AndroidLogAnalyzer`): testy same sprawdzają logi, także na żywo w trakcie każdego testu (`Mark Findings` + `since=`). Opis: [docs/ROBOT_FRAMEWORK.md](docs/ROBOT_FRAMEWORK.md).
+
+```powershell
+python -m ala compare przebieg_ok.txt przebieg_fail.txt -o diff.html --fail-on-new high
+python -m ala analyze logcat.txt --junit ala.xml --fail-on high
+python -m ala anonymize bugreport.zip -o bugreport_anon
 ```
 
 ## Dumpsys
@@ -95,7 +109,7 @@ Pełna dokumentacja jest w [docs/](docs/README.md): architektura, obsługiwane f
 Szczegóły i kolejność w [docs/PLAN.md](docs/PLAN.md):
 
 - **Dumpsys usług domenowych** — `bluetooth_manager`, `audio`, `car_service`, `thermalservice` (dokończenie fazy 5).
-- **Porównanie dwóch logów**, JUnit XML, eksport do Jiry, anonimizacja, biblioteka Robot Framework (faza 6).
+- **Porównanie sesji w UI** i health score (dokończenie fazy 6).
 - **Pakowanie do jednego `.exe`**, opcjonalne podsumowanie AI (faza 7).
 
 ## Stos technologiczny

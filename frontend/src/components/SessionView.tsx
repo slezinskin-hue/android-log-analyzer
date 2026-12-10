@@ -117,9 +117,20 @@ export function SessionView({ id, tab }: { id: string; tab: Tab }) {
             </button>
           )}
           {report && (
-            <a className="button" href={api.reportUrl(id)} target="_blank" rel="noreferrer">
-              HTML report
-            </a>
+            <>
+              <a className="button" href={api.reportUrl(id)} target="_blank" rel="noreferrer">
+                HTML report
+              </a>
+              <a
+                className="button"
+                href={api.reportUrl(id, true)}
+                target="_blank"
+                rel="noreferrer"
+                title="MAC and IP addresses, phone numbers, e-mails, IMEI, serial numbers … replaced by pseudonyms"
+              >
+                Anonymized report
+              </a>
+            </>
           )}
         </div>
       </div>

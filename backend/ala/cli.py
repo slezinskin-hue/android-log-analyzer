@@ -95,10 +95,18 @@ def analyze(
         typer.Argument(exists=True, help="Log files, directories or .zip/.gz archives."),
     ],
     output: Annotated[
-        Path | None, typer.Option("--output", "-o", help="Write a report (.html or .json).")
+        Path | None,
+        typer.Option("--output", "-o", help="Write a report (.html, .json, .md or JUnit .xml)."),
     ] = None,
     fmt: Annotated[
-        str | None, typer.Option("--format", "-f", help="Report format: html or json.")
+        str | None,
+        typer.Option("--format", "-f", help="Report format: html, json, md or junit."),
+    ] = None,
+    junit: Annotated[
+        Path | None,
+        typer.Option(
+            help="Also write findings as JUnit XML (failures from --fail-on, default high)."
+        ),
     ] = None,
     year: Annotated[
         int | None, typer.Option(help="Year of the log, if timestamps have none.")
@@ -114,6 +122,13 @@ def analyze(
     ] = None,
     limit: Annotated[int, typer.Option(help="Findings to list in the console.")] = 25,
     rules: RulesOption = None,
+    anonymize: Annotated[
+        bool,
+        typer.Option(
+            "--anonymize",
+            help="Mask personal data (MAC, IP, phone numbers, e-mails …) in the written report.",
+        ),
+    ] = False,
 ) -> None:
     """Analyze log files and print the problems found."""
     from ala.analyzers import default_analyzers
@@ -122,10 +137,13 @@ def analyze(
 
     threshold = _parse_severity(fail_on)
     if output is not None:
+        from ala.report.render import REPORT_FORMATS
+
         report_fmt = (fmt or output.suffix.lstrip(".") or "html").lower()
-        if report_fmt not in ("html", "htm", "json"):
+        if report_fmt not in REPORT_FORMATS:
             raise typer.BadParameter(
-                f"unknown report format {report_fmt!r}: use .html or .json (or --format)",
+                f"unknown report format {report_fmt!r}: use .html, .json, .md or .xml "
+                "(or --format)",
                 param_hint="--output/--format",
             )
     if db is not None and db.exists():
@@ -152,9 +170,18 @@ def analyze(
             err.print("[red]None of the inputs is a log file this tool understands.[/red]")
             raise typer.Exit(EXIT_NO_INPUT)
         _print_findings(session.findings, limit)
+        from ala.anonymize import Anonymizer
+
+        anon = Anonymizer() if anonymize else None
+        fail_at = threshold if threshold is not None else Severity.HIGH
         if output is not None:
-            written = write_report(result, output, fmt)
+            written = write_report(result, output, fmt, anon, fail_at)
             console.print(f"{written.upper()} report: [bold]{output}[/bold]")
+        if junit is not None:
+            write_report(result, junit, "junit", anon, fail_at)
+            console.print(f"JUnit report: [bold]{junit}[/bold]")
+        if anon is not None and (output is not None or junit is not None):
+            _print_masked(anon)
     finally:
         result.close()
 
@@ -192,6 +219,231 @@ def _print_findings(findings: list[Finding], limit: int) -> None:
     console.print(table)
     if len(findings) > limit:
         console.print(f"[dim]… and {len(findings) - limit} more (full list in the report)[/dim]")
+
+
+@app.command()
+def compare(
+    base: Annotated[
+        Path,
+        typer.Argument(exists=True, help="Reference log: file, folder or archive (the good run)."),
+    ],
+    new: Annotated[
+        Path,
+        typer.Argument(
+            exists=True, help="Log to check: file, folder or archive (the failing run)."
+        ),
+    ],
+    output: Annotated[
+        Path | None,
+        typer.Option("--output", "-o", help="Write the comparison (.html, .json or .md)."),
+    ] = None,
+    fmt: Annotated[
+        str | None, typer.Option("--format", "-f", help="Report format: html, json or md.")
+    ] = None,
+    year: Annotated[
+        int | None, typer.Option(help="Year of the logs, if timestamps have none.")
+    ] = None,
+    fail_on_new: Annotated[
+        str | None,
+        typer.Option(
+            "--fail-on-new",
+            help="Exit with code 1 if a finding of at least this severity is new or got worse.",
+        ),
+    ] = None,
+    limit: Annotated[int, typer.Option(help="Findings to list in the console.")] = 40,
+    rules: RulesOption = None,
+    anonymize: Annotated[
+        bool, typer.Option("--anonymize", help="Mask personal data in the written report.")
+    ] = False,
+) -> None:
+    """Compare two logs: new, gone and changed findings, tags and boot KPIs."""
+    from ala.analyzers import default_analyzers
+    from ala.anonymize import Anonymizer
+    from ala.engine import analyze as run_analysis
+    from ala.report.compare import compare_data, regressions, write_compare
+
+    threshold = _parse_severity(fail_on_new)
+    if output is not None:
+        report_fmt = (fmt or output.suffix.lstrip(".") or "html").lower()
+        if report_fmt not in ("html", "htm", "json", "md", "markdown"):
+            raise typer.BadParameter(
+                f"unknown report format {report_fmt!r}: use .html, .json or .md (or --format)",
+                param_hint="--output/--format",
+            )
+    rule_set = _use_rules(rules)
+    with console.status("Analyzing base…"):
+        res_base = run_analysis([base], year=year, analyzers=default_analyzers(rule_set))
+    try:
+        with console.status("Analyzing new…"):
+            res_new = run_analysis([new], year=year, analyzers=default_analyzers(rule_set))
+        try:
+            data = compare_data(res_base, res_new)
+        finally:
+            res_new.close()
+    finally:
+        res_base.close()
+
+    b, n, summary = data["base"], data["new"], data["summary"]
+    console.print(
+        f"Base: {b['entries']:,} lines, {b['findings']} findings · "
+        f"New: {n['entries']:,} lines, {n['findings']} findings"
+    )
+    console.print(
+        f"[red]new {summary.get('new', 0)}[/red] · [yellow]changed {summary.get('changed', 0)}"
+        f"[/yellow] · [blue]gone {summary.get('gone', 0)}[/blue] · same {summary.get('same', 0)}"
+    )
+    shown = [r for r in data["findings"] if r["status"] != "same"][:limit]
+    if shown:
+        table = Table(show_edge=False)
+        for col in ("Status", "Severity", "Finding", "Base", "New"):
+            table.add_column(col, justify="right" if col in ("Base", "New") else "left")
+        for r in shown:
+            sev = Severity.parse(r["severity"])
+            style = SEVERITY_STYLE[sev]
+            label = r["severity"]
+            if r["base_severity"] and r["new_severity"] and r["base_severity"] != r["new_severity"]:
+                label = f"{r['base_severity']} → {r['new_severity']}"
+            table.add_row(
+                r["status"],
+                f"[{style}]{label}[/{style}]",
+                r["title"],
+                str(r["base_count"]),
+                str(r["new_count"]),
+            )
+        console.print(table)
+    if data["tags"]:
+        tags = ", ".join(
+            f"{t['tag']}{' (E/F)' if t['errors'] else ''} {t['change']}"
+            + (f" ×{t['factor']}" if t["factor"] else "")
+            for t in data["tags"][:8]
+        )
+        console.print(f"Tags: {tags}")
+    if output is not None:
+        anon = Anonymizer() if anonymize else None
+        written = write_compare(data, output, fmt, anon)
+        console.print(f"{written.upper()} comparison: [bold]{output}[/bold]")
+    if threshold is not None and regressions(data, threshold):
+        raise typer.Exit(EXIT_FINDINGS)
+
+
+@app.command()
+def anonymize(
+    paths: Annotated[
+        list[Path], typer.Argument(exists=True, help="Log files, folders or .zip/.gz archives.")
+    ],
+    output: Annotated[
+        Path,
+        typer.Option(
+            "--output",
+            "-o",
+            help="Output file (one input file) or folder (several files, folders, archives).",
+        ),
+    ],
+    keep: Annotated[
+        list[str] | None,
+        typer.Option(help="Kind of data to leave as is (repeatable): mac, ip, email, phone, …"),
+    ] = None,
+    map_file: Annotated[
+        Path | None,
+        typer.Option(
+            "--map",
+            help="Also write the original → pseudonym table as JSON (contains the real data!).",
+        ),
+    ] = None,
+) -> None:
+    """Mask personal data in logs before sharing them; the same value gets the same pseudonym."""
+    import json
+
+    from ala.anonymize import KINDS, Anonymizer
+    from ala.ingest import InputSource, expand_inputs, open_text
+    from ala.ingest import detect as detect_source
+
+    unknown = sorted(set(keep or []) - set(KINDS))
+    if unknown:
+        raise typer.BadParameter(
+            f"unknown kind(s): {', '.join(unknown)} (use {', '.join(KINDS)})", param_hint="--keep"
+        )
+    anon = Anonymizer(kinds=frozenset(KINDS) - set(keep or []))
+    jobs: list[tuple[InputSource, Path]] = []
+    for root in paths:
+        for src in expand_inputs([root]):
+            if src.member is not None:
+                rel = Path(src.path.stem) / src.member
+            elif root.is_dir():
+                rel = src.path.relative_to(root)
+            else:
+                rel = Path(src.path.name)
+            jobs.append((src, rel))
+    single = len(jobs) == 1 and len(paths) == 1 and not paths[0].is_dir()
+    if single and output.is_dir():
+        single = False
+    written: list[Path] = []
+    skipped: list[str] = []
+    used: set[Path] = set()
+    inputs = {p.resolve() for p in paths}
+    for src, rel in jobs:
+        name = rel.with_suffix("") if rel.suffix == ".gz" else rel
+        dest = output if single else output / name
+        n = 1
+        while dest in used:
+            n += 1
+            dest = dest.with_name(f"{name.stem}_{n}{name.suffix}")
+        used.add(dest)
+        if dest.resolve() in inputs or dest.resolve() == src.path.resolve():
+            raise typer.BadParameter(f"{dest} is an input file; choose another output")
+        det = detect_source(src)
+        with open_text(src, det.encoding) as fh:
+            first = fh.read(65536)
+            if "\x00" in first:
+                skipped.append(src.name)
+                continue
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            with dest.open("w", encoding="utf-8", newline="\n") as out:
+                pending = first
+                while pending:
+                    *complete, pending = pending.split("\n")
+                    for line in complete:
+                        out.write(anon.text(line) + "\n")
+                    chunk = fh.read(1 << 20)
+                    if not chunk:
+                        if pending:
+                            out.write(anon.text(pending))
+                        break
+                    pending += chunk
+        written.append(dest)
+    for d in written:
+        console.print(f"Written: {d}")
+    for skipped_name in skipped:
+        err.print(f"[yellow]Skipped (not text): {skipped_name}[/yellow]")
+    _print_masked(anon)
+    if map_file is not None:
+        map_file.write_text(
+            json.dumps({k: dict(v) for k, v in anon.mapping.items()}, indent=2, ensure_ascii=False),
+            encoding="utf-8",
+        )
+        err.print(
+            f"[yellow]{map_file} maps pseudonyms back to the real data: keep it private.[/yellow]"
+        )
+
+
+def _print_masked(anon: object) -> None:
+    from ala.anonymize import Anonymizer
+
+    assert isinstance(anon, Anonymizer)
+    summary = anon.summary()
+    if not summary:
+        console.print("No personal data patterns found.")
+        return
+    table = Table(title="Masked", title_justify="left", show_edge=False)
+    for col in ("Kind", "Distinct values", "Replacements"):
+        table.add_column(col, justify="left" if col == "Kind" else "right")
+    for kind, (distinct, total) in summary.items():
+        table.add_row(kind, str(distinct), str(total))
+    console.print(table)
+    console.print(
+        "[dim]Pattern based: names of contacts, devices or accounts are not detected. "
+        "Check the result before sharing it.[/dim]"
+    )
 
 
 @app.command()

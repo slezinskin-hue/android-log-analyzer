@@ -173,6 +173,14 @@ class LiveSession:
         self.stop()
         self.store.close()
 
+    def refresh_findings(self) -> list[Finding]:
+        """Findings for everything received so far (not only up to the last periodic update)."""
+        with self._lock:
+            if not self._stop.is_set():
+                self._writer.flush()
+                self._recompute()
+            return list(self.session.findings)
+
     def wait(self, timeout: float | None = None) -> bool:
         """Wait until the session stops; True if it has."""
         return self._stop.wait(timeout)

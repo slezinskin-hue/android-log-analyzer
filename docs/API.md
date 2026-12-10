@@ -55,7 +55,8 @@ Spis treści:
 | GET | `/api/sessions/{session_id}/dumpsys/{index}` | surowy tekst sekcji |
 | GET | `/api/sessions/{session_id}/dumpsys/{index}/parsed` | sparsowana sekcja |
 | GET | `/api/sessions/{session_id}/trends` | trendy pamięci i CPU ze zrzutów |
-| GET | `/api/sessions/{session_id}/report.html` | raport HTML |
+| GET | `/api/sessions/{session_id}/report.html` | raport HTML (`?anonymize=true` – z zamaskowanymi danymi osobowymi) |
+| GET | `/api/sessions/{session_id}/export` | jeden finding jako tekst do zgłoszenia (Jira albo Markdown) |
 | GET | `/` (i pliki statyczne) | zbudowany frontend albo strona z instrukcją |
 
 ## Status sesji (`SessionStatus`)
@@ -345,10 +346,39 @@ Serie czasowe z kolejnych zrzutów `meminfo` i `cpuinfo` (`backend/ala/trends.py
 
 Raport HTML (`text/html`), taki sam jak z `ala analyze -o raport.html` ([USER_GUIDE.md §4](USER_GUIDE.md#raport-html)). Dla sesji na żywo – stan z chwili wywołania. `409`, gdy raportu jeszcze nie ma.
 
+Parametr `anonymize` (`bool`, domyślnie `false`): dane osobowe w całym raporcie, także w liniach dowodu, są zamieniane na spójne pseudonimy ([USER_GUIDE.md `anonymize`](USER_GUIDE.md#anonymize)).
+
+### `GET /api/sessions/{session_id}/export`
+
+Jeden finding jako tekst do zgłoszenia (`text/plain`), z liniami dowodu (do 20).
+
+| Parametr | Domyślnie | Opis |
+|---|---|---|
+| `finding` | wymagany | `id` findingu (`rule_id:signature`, jak w raporcie). |
+| `format` | `jira` | `jira` – wiki markup Jira Server / Data Center (`h3.`, `{noformat}`), `markdown` – Markdown. |
+| `anonymize` | `false` | Zamaskuj dane osobowe. |
+
+Błędy: `404` (nie ma sesji albo findingu o tym `id`), `409` (analiza trwa), `422` (inny `format`).
+
+```text
+h3. [MEDIUM] Bluetooth profile connection failed (A2dpSinkStateMachine)
+
+*Rule:* bt.profile_connect_failed | *Category:* bluetooth | *Count:* 1 | *Seen:* 2026-12-10 10:00:00.000
+
+*Hint:* The profile went from CONNECTING straight back to DISCONNECTED. …
+
+*Log:*
+{noformat}
+      1  12-10 10:00:00.000  1500  1560 I A2dpSinkStateMachine: Connection state 02:00:00:00:00:01: CONNECTING->DISCONNECTED
+{noformat}
+
+_Found by Android Log Analyzer._
+```
+
 ### `GET /`
 
 Jeśli istnieje zbudowany frontend (`ALA_UI_DIR` albo `frontend/dist` z `index.html`), pod `/` montowane są pliki statyczne (`StaticFiles(html=True)`). W przeciwnym razie `/` zwraca krótką stronę HTML z instrukcją zbudowania UI.
 
 ## Brak w API
 
-Nie ma endpointów do usuwania sesji, zmiany opcji działającej sesji na żywo ani WebSocketu z postępem (postęp i zmiany są odpytywane). Porównanie sesji, eksport do Jiry i anonimizacja są *planowane* ([PLAN.md](PLAN.md)).
+Nie ma endpointów do usuwania sesji, zmiany opcji działającej sesji na żywo ani WebSocketu z postępem (postęp i zmiany są odpytywane). Porównanie dwóch sesji jest dostępne tylko w CLI (`ala compare`); w UI jest *planowane*.

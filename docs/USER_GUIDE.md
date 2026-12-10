@@ -56,7 +56,9 @@ Definicje: `backend/ala/cli.py`.
 
 | Polecenie | Do czego |
 |---|---|
-| [`analyze`](#analyze) | analiza plików, lista problemów w konsoli, raport HTML/JSON, kod wyjścia dla CI |
+| [`analyze`](#analyze) | analiza plików, lista problemów w konsoli, raport HTML/JSON/Markdown/JUnit, kod wyjścia dla CI |
+| [`compare`](#compare) | porównanie dwóch logów: nowe, zniknięte i zmienione problemy, tagi, KPI startu |
+| [`anonymize`](#anonymize) | maskowanie danych osobowych w logach przed udostępnieniem |
 | [`detect`](#detect) | jaki to plik: rodzaj, format, kodowanie |
 | [`devices`](#devices) | urządzenia widoczne dla adb, opcjonalnie `adb connect` |
 | [`live`](#live) | analiza podłączonego urządzenia na żywo, w konsoli |
@@ -74,8 +76,10 @@ ala analyze [OPCJE] ŚCIEŻKA...
 | Argument / opcja | Domyślnie | Opis |
 |---|---|---|
 | `ŚCIEŻKA...` | wymagane | Pliki, katalogi, archiwa `.zip`/`.gz`. Muszą istnieć (inaczej błąd użycia, kod 2). Kilka plików jest analizowanych jako jedna sesja (np. `logcat.0 … logcat.N`, bugreport + osobne tombstone'y). |
-| `--output`, `-o PLIK` | – | Zapisz raport. Format z rozszerzenia (`.html`, `.htm`, `.json`) albo z `--format`. |
-| `--format`, `-f FORMAT` | z rozszerzenia, a bez niego `html` | `html` albo `json`. |
+| `--output`, `-o PLIK` | – | Zapisz raport. Format z rozszerzenia (`.html`, `.htm`, `.json`, `.md`, `.xml` = JUnit) albo z `--format`. |
+| `--format`, `-f FORMAT` | z rozszerzenia, a bez niego `html` | `html`, `json`, `md` (Markdown) albo `junit`. |
+| `--junit PLIK` | – | Dodatkowo zapisz findingi jako JUnit XML ([§4](#raport-junit-xml)); próg porażki z `--fail-on`, domyślnie `high`. |
+| `--anonymize` | wyłączone | Zamaskuj dane osobowe w zapisywanych raportach (`-o`, `--junit`), także w liniach dowodu; konsola pokazuje tabelę *Masked*. Zob. [`anonymize`](#anonymize). |
 | `--year ROK` | wnioskowany | Rok dla logów bez roku w znacznikach czasu ([FORMATS.md §11.1](FORMATS.md#111-czas-i-rok)). |
 | `--db PLIK` | baza w pamięci | Zachowaj sparsowane dane w pliku DuckDB (do własnych zapytań SQL). Plik nie może istnieć (inaczej błąd parametru i kod 2), żeby stare dane nie mieszały się z nowymi. |
 | `--fail-on WAGA` | – | Kod wyjścia 1, jeśli jest finding o wadze co najmniej `WAGA` (`critical`, `high`, `medium`, `low`, `info`, wielkość liter bez znaczenia). Nieznana wartość → błąd użycia (kod 2). |
@@ -196,6 +200,61 @@ ala rules test PLIK_REGUŁ LOG... [--year ROK] [--limit N]
 
 Pisanie reguł: [RULES.md](RULES.md).
 
+### `compare`
+
+```text
+ala compare [OPCJE] BAZA NOWY
+```
+
+Analizuje dwa logi (każdy może być plikiem, folderem albo archiwum, np. dwa bugreporty) i porównuje wyniki: przebieg OK z przebiegiem z błędem albo stary build z nowym.
+
+| Opcja | Domyślnie | Opis |
+|---|---|---|
+| `--output`, `-o PLIK` | – | Zapisz porównanie: `.html`, `.json` albo `.md`. |
+| `--format`, `-f` | z rozszerzenia | `html`, `json` albo `md`. |
+| `--year ROK` | wnioskowany | Rok dla obu logów. |
+| `--fail-on-new WAGA` | – | Kod 1, gdy jest **nowy** finding o wadze ≥ `WAGA` albo finding, którego waga **wzrosła** do co najmniej `WAGA`. |
+| `--limit N` | 40 | Ile zmian wypisać w konsoli. |
+| `--rules`, `--anonymize` | – | Jak w `analyze`. |
+
+Co zawiera wynik:
+
+- **Findingi** dopasowane po `id` (reguła + sygnatura): `new` (tylko w nowym logu), `gone` (tylko w bazowym), `changed` (inna waga albo liczba wystąpień), `same`. Najpierw nowe, potem zmienione, zniknięte, bez zmian; w obrębie grupy po wadze.
+- **Tagi**: udział tagu w liniach logu (żeby porównywać logi różnej długości); pokazywane są tagi nowe, zniknięte oraz takie, których udział wzrósł lub spadł co najmniej 3× (przy co najmniej 20 liniach); osobno tagi błędów (E/F), które pojawiły się lub zniknęły.
+- **Podsumowanie** obu stron: pliki, build, czas, liczba linii, starty (zakończone), mediana *Screen on after boot*, linie błędów na 1000, liczba findingów; tabela poziomów logu.
+
+Konsola: liczby `new` / `changed` / `gone` / `same`, tabela zmian (status, waga – także `medium → high`, tytuł, liczniki) i do 8 zmian tagów.
+
+Uwaga: sygnatury części reguł zawierają PID (np. `dumpsys.meminfo.growth`), więc ten sam problem w nowym przebiegu może się pokazać jako `gone` + `new`.
+
+### `anonymize`
+
+```text
+ala anonymize ŚCIEŻKA... -o WYJŚCIE [--keep RODZAJ]... [--map PLIK]
+```
+
+Zamienia dane osobowe na pseudonimy, zachowując resztę logu bez zmian (formaty dalej się parsują). **Ta sama wartość dostaje ten sam pseudonim** w całym przebiegu, także między plikami, więc da się dalej śledzić np. jedno urządzenie Bluetooth.
+
+| Rodzaj (`--keep`) | Co jest wykrywane | Pseudonim |
+|---|---|---|
+| `mac` | adresy MAC (`:` albo `-`, także przed dwukropkiem `…:56: CONNECTING`); bez `00:00:…` i `ff:ff:…` | `02:00:00:00:00:01` (adres lokalny, kształt MAC zachowany) |
+| `ip` | IPv4; bez `0.0.0.0`, `127.*`, `255.*` | adresy dokumentacyjne `192.0.2.1`, … |
+| `email` | adresy e-mail | `user1@example.com` |
+| `phone` | numery z `+` (np. `+48 600 700 800`) oraz liczby po `number=`, `phone=`, `msisdn=`, `caller=`, `tel:` | same zera i numer kolejny, ta sama długość |
+| `imei` | wartości po `imei`, `imsi`, `iccid`, `meid` | cyfry tej samej długości |
+| `serial` | `ro.serialno`, `ro.boot.serialno`, `androidboot.serialno`, `serial=`, `serialno=` | `SERIAL000001` |
+| `vin` | 17-znakowe numery VIN (wielkie litery bez I, O, Q i cyfry, co najmniej jedna litera i cyfra) | `ANONVIN0000000001` |
+| `ssid` | `ssid="…"` | `ssid-1` |
+| `location` | `Location[gps lat,lon …`, `lat=`, `lon=`, `lng=` | `0.000000` |
+
+- **WYJŚCIE**: dla jednego pliku – plik; dla kilku plików, folderu albo archiwum – folder, w którym powstaje ta sama struktura (folder wejściowy odtworzony względnie, archiwum `x.zip` jako folder `x/`, `.gz` bez rozszerzenia `.gz`). Pliki binarne są pomijane z komunikatem *Skipped (not text)*. Plik wyjściowy nie może być plikiem wejściowym.
+- Wynik zawsze w UTF-8 z końcami linii `\n`.
+- `--keep` pozostawia wskazany rodzaj bez zmian (można powtórzyć); nieznana nazwa → kod 2.
+- `--map PLIK` zapisuje tabelę *oryginał → pseudonim* (JSON). **Zawiera prawdziwe dane** – nie udostępniaj jej razem z logiem.
+- Konsola pokazuje tabelę *Masked* (rodzaj, różnych wartości, zamian).
+
+**Ograniczenia:** wykrywanie opiera się na wzorcach. Nie rozpoznaje imion i nazwisk z kontaktów, nazw urządzeń Bluetooth („Telefon Jana”), nazw kont ani treści wiadomości. Przed udostępnieniem przejrzyj wynik. Więcej: [SECURITY_PRIVACY.md](SECURITY_PRIVACY.md#5-dane-osobowe-w-logach).
+
 ## 4. Raporty i CI
 
 ### Raport HTML
@@ -252,14 +311,31 @@ Uwaga: raport zawiera fragmenty logu (linie dowodu), więc dotyczą go te same z
 
 `ts_ns` to nanosekundy, ale zegar urządzenia jest w nich zapisany „jak UTC”, bez konwersji strefy ([FORMATS.md §11.1](FORMATS.md#111-czas-i-rok)). `id` findingu (`rule_id:signature`) jest stabilny między uruchomieniami na tym samym logu, więc nadaje się do porównań i list wyjątków w CI.
 
-Nieznane rozszerzenie pliku wyjściowego (np. `-o raport.txt`) jest odrzucane **przed** analizą jako błąd parametru `unknown report format 'txt': use .html or .json (or --format)`, z kodem wyjścia 2 – podaj `.html`/`.json` albo `--format`.
+Nieznane rozszerzenie pliku wyjściowego (np. `-o raport.txt`) jest odrzucane **przed** analizą jako błąd parametru `unknown report format 'txt': use .html, .json, .md or .xml (or --format)`, z kodem wyjścia 2 – podaj obsługiwane rozszerzenie albo `--format`.
+
+### Raport Markdown
+
+`-o raport.md` (albo `-f md`): nagłówek z plikami, liczbą linii, czasem, startami i buildem, liczniki wag, potem każdy finding jako sekcja `### [HIGH] Tytuł` z regułą, kategorią, licznikiem, procesem i czasem, opisem (wieloliniowy w bloku kodu), podpowiedzią (cytat) i do 20 linii dowodu w bloku kodu. Nadaje się do wklejenia w opis PR, wiki albo zgłoszenie (GitHub, GitLab, Jira Cloud).
+
+### Raport JUnit XML
+
+`--junit wynik.xml` (albo `-o wynik.xml`, `-f junit`): findingi jako przypadki testowe, które Jenkins (*Publish JUnit test result report*), GitLab i GitHub Actions pokazują w wynikach testów.
+
+- jeden `testsuite` o nazwie z plikami wejściowymi; właściwości `fail_at`, `entries`, `build`,
+- każdy finding to `testcase` (`classname="ala.<kategoria>"`, `name="[waga] tytuł"`); findingi o wadze ≥ progu mają `<failure>` (`type` = `rule_id`, treść: reguła, licznik, opis, podpowiedź, do 40 linii logu), pozostałe przechodzą (szczegóły w `<system-out>`),
+- próg to `--fail-on`, a bez niego `high`; bez findingów suite ma jeden przechodzący przypadek *no problems found*,
+- znaki sterujące z logów (np. kody ANSI) są zastępowane `�`, żeby XML był poprawny.
+
+### Zgłoszenie do Jiry
+
+W UI karta findingu ma przyciski **Copy for Jira** (wiki markup Jira Server / Data Center: `h3.`, `{noformat}` z liniami logu, znaki `{ } [ ] |` escapowane) i **Copy as Markdown** (Jira Cloud, GitHub, GitLab). Tekst trafia do schowka; ten sam tekst daje API `GET /api/sessions/{id}/export?finding=…&format=jira|markdown` ([API.md](API.md#get-apisessionssession_idexport)). Narzędzie niczego nie wysyła do Jiry samo.
 
 ### Kody wyjścia
 
 | Kod | Kiedy |
 |---|---|
 | 0 | Analiza się udała i (jeśli podano `--fail-on`) nie ma findingów o wadze ≥ progu. |
-| 1 | `--fail-on`: jest finding o wadze ≥ progu (`EXIT_FINDINGS`). Również nieobsłużony wyjątek (np. nieznany format raportu). |
+| 1 | `--fail-on`: jest finding o wadze ≥ progu (`EXIT_FINDINGS`); `compare --fail-on-new`: nowy albo cięższy finding ≥ progu; `rules test`: któraś reguła nic nie znalazła. Również nieobsłużony wyjątek. |
 | 2 | Żadne wejście nie zostało rozpoznane (`None of the inputs is a log file this tool understands.`, `EXIT_NO_INPUT`); błąd adb w `devices`/`live` (brak adb, brak urządzenia, kilka urządzeń bez `--serial`, nieudany `connect`); błąd użycia (nieistniejąca ścieżka, zła wartość opcji – zwraca Typer/Click). |
 
 ### Użycie w CI
@@ -267,13 +343,18 @@ Nieznane rozszerzenie pliku wyjściowego (np. `-o raport.txt`) jest odrzucane **
 ```bash
 # Jenkins / GitHub Actions: zbierz log po teście i przerwij przy problemach high lub gorszych
 adb -s "$SERIAL" logcat -d -b all -v threadtime -v year > logcat.txt
-python -m ala analyze logcat.txt --fail-on high -o ala-report.html
-# kod 1 → są findingi >= high; kod 2 → plik nierozpoznany; raport HTML jako artefakt buildu
+python -m ala analyze logcat.txt --fail-on high -o ala-report.html --junit ala-junit.xml
+# kod 1 → są findingi >= high; kod 2 → plik nierozpoznany; raport HTML jako artefakt buildu,
+# JUnit XML do wyników testów (Jenkins: junit 'ala-junit.xml')
+
+# regresja względem przebiegu referencyjnego
+python -m ala compare reference/logcat.txt logcat.txt --fail-on-new high -o ala-diff.html
 ```
 
 - Raport jest zapisywany przed sprawdzeniem `--fail-on`, więc jest dostępny także przy kodzie 1.
-- Do automatycznych porównań używaj raportu JSON i pól `rule_id`, `severity`, `id`.
-- JUnit XML, Markdown, eksport do Jiry, `ala compare` i biblioteka Robot Framework są *planowane* (faza 6, [PLAN.md §7](PLAN.md#7-cli-i-integracja-z-ci)).
+- Do automatycznych porównań używaj raportu JSON i pól `rule_id`, `severity`, `id` albo `ala compare`.
+- Raporty, które opuszczają firmę, generuj z `--anonymize`.
+- Testy w Robot Framework mogą sprawdzać logi same, także na żywo w trakcie każdego testu: [ROBOT_FRAMEWORK.md](ROBOT_FRAMEWORK.md).
 
 ## 5. Interfejs w przeglądarce
 
@@ -289,12 +370,12 @@ Uruchom `python -m ala serve` i otwórz http://127.0.0.1:8000. Plakietka w prawy
 
 ### Widok sesji
 
-Nagłówek: tytuł (nazwy plików albo model i serial), rodzaj (*File analysis* / *Live session*), stan, liczba linii, dla sesji na żywo linie/s, liczba findingów, przycisk *Stop* (aktywna sesja na żywo) i *HTML report* (otwiera raport w nowej karcie). Aktywne sesje są odpytywane co sekundę; raport odświeża się, gdy zmieni się jego wersja. Adres zakładki ma postać `#/session/<id>/<zakładka>`, więc można go zapisać.
+Nagłówek: tytuł (nazwy plików albo model i serial), rodzaj (*File analysis* / *Live session*), stan, liczba linii, dla sesji na żywo linie/s, liczba findingów, przycisk *Stop* (aktywna sesja na żywo), *HTML report* (otwiera raport w nowej karcie) i *Anonymized report* (ten sam raport z zamaskowanymi danymi osobowymi, zob. [`anonymize`](#anonymize)). Aktywne sesje są odpytywane co sekundę; raport odświeża się, gdy zmieni się jego wersja. Adres zakładki ma postać `#/session/<id>/<zakładka>`, więc można go zapisać.
 
 | Zakładka | Zawartość |
 |---|---|
 | **Overview** | Karty (*Log entries*, *From*, *To*, *Duration*, *Boots*, *Findings*), liczniki wag, urządzenie (producent, model, Android, strefa czasowa, jądro, build). Dla sesji na żywo: stan, linie, usługi dumpsys i interwał, liczba zrzutów i ponownych połączeń, folder nagrania. Wykres *Lines per minute*; gdy są co najmniej 2 zrzuty: *Free RAM over time*, *Biggest processes over time* (6 procesów o najwyższym szczycie), *CPU over time*. Tabele *Top tags*, *Top error tags (E/F)*, *Chattiest processes*, *Levels*, *Boots*, *Inputs*. |
-| **Findings** | Przyciski wag (włącz/wyłącz), filtr tekstowy (tytuł, kategoria, proces, reguła). Karta findingu: opis, podpowiedź, linie dowodu (pierwsze 3 zakresy), *Related* (klik przenosi do powiązanego findingu), reguła, proces, *last seen*, **Show in log** – przechodzi do zakładki *Log* i podświetla pierwszą linię dowodu. Pierwsze 3 findingi `critical`/`high` są rozwinięte. |
+| **Findings** | Przyciski wag (włącz/wyłącz), filtr tekstowy (tytuł, kategoria, proces, reguła). Karta findingu: opis, podpowiedź, linie dowodu (pierwsze 3 zakresy), *Related* (klik przenosi do powiązanego findingu), reguła, proces, *last seen*, **Copy for Jira** / **Copy as Markdown** – kopiuje finding z liniami logu do schowka ([§4](#zgłoszenie-do-jiry)), **Show in log** – przechodzi do zakładki *Log* i podświetla pierwszą linię dowodu. Pierwsze 3 findingi `critical`/`high` są rozwinięte. |
 | **Timeline** | Tory *Boot & clock*, *System*, *Crashes & ANRs*, *Processes*, *Memory*, a z reguł YAML także *Power*, *Car*, *Bluetooth*, *Audio*, *Network*, *Thermal* i tory własnych reguł (przyciski ukrywają tory). Kropki na osi; większe dla findingów `critical`/`high`; klik przenosi do findingu. Gdy zakres czasu przekracza 2 dni (skoki zegara), kropki są rozmieszczone po kolejności, nie po czasie (z informacją pod osią). Tabela zdarzeń (do 1000). |
 | **Log** | Wirtualizowana przeglądarka (płynna przy milionach linii, strony po 200 wierszy pobierane w miarę przewijania): numer linii, czas, PID, TID, poziom, tag, treść; podpowiedź z nazwą procesu po najechaniu. Lista poziomów (*All levels*, *Debug+*, *Info+*, *Warning+*, *Error+*) i pole zapytania ([§6](#6-język-zapytań-przeglądarki-logów)); filtr działa po 300 ms bez pisania. W sesji na żywo opcja *Follow* (przewijanie na koniec; wyłącza się po przewinięciu w górę). Niedostępna, dopóki analiza pliku trwa. |
 | **dumpsys** (na żywo) / **Sections** (pliki) | Widoczna dla sesji na żywo i dla sesji z sekcjami (dumpsys, sekcje bugreportu, tombstone'y, ślady ANR). Lista sekcji (najnowsze na górze, plakietka *parsed* dla sparsowanych, nieudane zrzuty jako *failed*). Widok *Summary* dla meminfo (RAM, ZRAM, procesy, grupy OOM i kategorie), cpuinfo (load, CPU, I/O wait, procesy), gfxinfo (klatki, % zacinających się, percentyle), package (wersje, SDK, instalator; pakiety systemowe opcjonalnie), activity (wznowiona aktywność, fokus, lista LRU). Widok *Raw* z filtrem linii. |

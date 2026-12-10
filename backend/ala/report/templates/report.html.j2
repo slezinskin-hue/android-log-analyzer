@@ -4,64 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Log Analysis Report</title>
-<style>
-:root {
-  --bg: #f6f7f9; --surface: #fff; --text: #1c1d21; --muted: #676a73; --border: #dcdee3;
-  --code-bg: #f1f2f5;
-  --critical: #b42318; --high: #d1530a; --medium: #b88a00; --low: #3b6fb6; --info: #6b7280;
-  --accent: #2f6fdb; --err-line: #d14343;
-  color-scheme: light dark;
-  font-family: system-ui, "Segoe UI", Roboto, sans-serif;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #121316; --surface: #1b1c20; --text: #e9eaee; --muted: #9a9ca5; --border: #31333a;
-    --code-bg: #16171a;
-    --critical: #ff6b5e; --high: #ff9447; --medium: #e5c04a; --low: #7aa7f0; --info: #a0a4ad;
-    --accent: #7aa7f0; --err-line: #ff7b7b;
-  }
-}
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.45; }
-main { max-width: 1200px; margin: 0 auto; padding: 24px 16px 64px; }
-h1 { font-size: 1.6rem; margin: 0 0 4px; }
-h2 { font-size: 1.2rem; margin: 32px 0 12px; }
-.muted { color: var(--muted); }
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 20px; }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
-.card .label { font-size: .8rem; color: var(--muted); }
-.card .value { font-size: 1.25rem; font-weight: 600; margin-top: 2px; overflow-wrap: anywhere; }
-.sev { display: inline-block; min-width: 72px; text-align: center; font-size: .75rem; font-weight: 700;
-  text-transform: uppercase; letter-spacing: .03em; border-radius: 999px; padding: 2px 8px;
-  border: 1px solid currentColor; }
-.sev-critical { color: var(--critical); } .sev-high { color: var(--high); }
-.sev-medium { color: var(--medium); } .sev-low { color: var(--low); } .sev-info { color: var(--info); }
-.sevbar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-details.finding { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; }
-details.finding > summary { cursor: pointer; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; list-style: none; }
-details.finding > summary::-webkit-details-marker { display: none; }
-details.finding[open] > summary { border-bottom: 1px solid var(--border); }
-.title { font-weight: 600; flex: 1 1 320px; overflow-wrap: anywhere; }
-.meta { font-size: .85rem; color: var(--muted); }
-.count { font-weight: 700; }
-.body { padding: 12px 14px; }
-.body p { margin: 0 0 10px; }
-.hint { border-left: 3px solid var(--accent); padding: 6px 10px; background: var(--code-bg); border-radius: 4px; margin-bottom: 10px; }
-pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px; padding: 10px; overflow-x: auto;
-  font: 12px/1.45 ui-monospace, "Cascadia Mono", Consolas, monospace; margin: 0 0 10px; white-space: pre; }
-pre.desc { white-space: pre-wrap; font-family: inherit; font-size: .9rem; }
-table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; font-size: .9rem; }
-th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
-th { color: var(--muted); font-weight: 600; font-size: .8rem; }
-td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
-.table-wrap { overflow-x: auto; }
-svg.chart { width: 100%; height: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
-.legend { font-size: .85rem; color: var(--muted); margin-top: 6px; }
-.legend b.total { color: var(--accent); } .legend b.errors { color: var(--err-line); }
-.empty { padding: 16px; background: var(--surface); border: 1px dashed var(--border); border-radius: 10px; }
-footer { margin-top: 40px; font-size: .8rem; color: var(--muted); }
-</style>
+{% include "_style.html.j2" %}
 </head>
 <body>
 <main>

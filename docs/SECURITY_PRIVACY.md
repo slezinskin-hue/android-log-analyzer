@@ -112,13 +112,13 @@ Logi z Androida, szczególnie z Bluetooth, synchronizacji telefonu i systemów s
 | SSID, adresy IP | Wi-Fi, `ConnectivityService`, `netd` |
 | nazwy i wersje zainstalowanych aplikacji | dumpsys `package` |
 
-Narzędzie **nie anonimizuje** danych (funkcja `ala anonymize` i spójne maskowanie są *planowane* w fazie 6, [PLAN.md §8](PLAN.md#8-prywatność-i-anonimizacja)). Raporty HTML i JSON zawierają linie dowodów z logu, opisy findingów z nazwami procesów i odcisk builda, a raport JSON także ścieżki plików wejściowych (z nazwą użytkownika w ścieżce katalogu domowego).
+**Anonimizacja** (`ala anonymize`, `--anonymize` w `analyze` i `compare`, *Anonymized report* i parametr `anonymize` w API, `Write Log Report  anonymize=True` w Robot Framework) zamienia na spójne pseudonimy adresy MAC i IP, e-maile, numery telefonów, IMEI/IMSI/ICCID/MEID, numery seryjne, VIN, SSID i współrzędne GPS ([USER_GUIDE.md `anonymize`](USER_GUIDE.md#anonymize)). Wykrywanie opiera się na wzorcach: **nie** obejmuje imion i nazwisk z kontaktów, nazw urządzeń Bluetooth, nazw kont ani treści wiadomości, a nietypowo zapisany numer może zostać pominięty. Plik `--map` zawiera prawdziwe dane. Bez anonimizacji raporty HTML i JSON zawierają linie dowodów z logu, opisy findingów z nazwami procesów i odcisk builda, a raport JSON także ścieżki plików wejściowych (z nazwą użytkownika w ścieżce katalogu domowego).
 
 ## 6. Zalecenia dla prawdziwych logów
 
 1. **Nie commituj surowych logów** ani raportów z nich (zob. [CONTRIBUTING.md](../CONTRIBUTING.md#logi-i-prywatność)); do repozytorium trafiają tylko zanonimizowane fragmenty w `backend/tests/fixtures/`, a test prywatności musi przechodzić.
 2. **Trzymaj `ALA_HOME` poza katalogami synchronizowanymi** z chmurą i poza repozytorium; usuwaj foldery sesji, gdy przestają być potrzebne (zawierają pełne logi i bazę DuckDB).
-3. **Raport przed wysłaniem przejrzyj** – dowody w raporcie to dosłowne linie logu. Do zgłoszeń (Jira, issues) wklejaj tylko niezbędny fragment, po ręcznym zamaskowaniu MAC-ów (np. na `00:11:22:xx:xx:xx`), numerów, e-maili, VIN, numerów seryjnych.
+3. **Raport przed wysłaniem przejrzyj** – dowody w raporcie to dosłowne linie logu. Logi i raporty wychodzące poza zespół generuj z anonimizacją (`ala anonymize`, `--anonymize`), a potem sprawdź wynik pod kątem tego, czego wzorce nie wykrywają (nazwy kontaktów i urządzeń). Do zgłoszeń wklejaj tylko niezbędny fragment.
 4. **Nie wystawiaj serwera na sieć** (`--host 0.0.0.0`) na wspólnym stanowisku; API nie ma uwierzytelniania.
 5. **Na stanowisku z kilkoma urządzeniami zawsze podawaj `--serial`**; usługi dumpsys podawaj bez argumentów albo z argumentami z §1.2.
 6. **Pliki z niezaufanych źródeł** (bugreporty od osób trzecich) analizuj jak każde dane: narzędzie tylko je czyta i nie wykonuje ich zawartości, ale baza i raport będą zawierały ich treść; nie otwieraj takich raportów z założeniem, że są „czyste”.

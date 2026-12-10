@@ -13,20 +13,28 @@ Logi z Androida (zwłaszcza z Bluetooth i synchronizacji telefonu) zawierają da
 - Gałąź główna: `main`. Zmiany przez pull requesty z gałęzi `feature/...`, `fix/...`, `rules/...`.
 - Commity w stylu [Conventional Commits](https://www.conventionalcommits.org/): `feat(parser): ...`, `fix(bt): ...`, `docs: ...`, `test: ...`.
 
-## Środowisko (gdy powstanie kod)
+## Środowisko
 
-```bash
-# backend
-cd backend
+Wymagania: Python 3.12+, Node.js 22+.
+
+**Backend** (z katalogu `backend/`):
+
+```powershell
 python -m venv .venv
-.venv/Scripts/activate      # Windows; na Linux/macOS: source .venv/bin/activate
+.venv\Scripts\Activate.ps1        # Linux/macOS: source .venv/bin/activate
 pip install -e ".[dev]"
-ruff check . && mypy ala && pytest
+ruff check . ; ruff format --check . ; mypy ala ; pytest
+python -m ala serve --reload      # API na http://127.0.0.1:8000
+```
 
-# frontend
-cd frontend
+Narzędzie uruchamiaj przez `python -m ala`. Plik `ala.exe` w `.venv\Scripts` to automatycznie wygenerowany przez pip launcher; niektóre antywirusy (np. Norton) błędnie oznaczają go jako podejrzany.
+
+**Frontend** (z katalogu `frontend/`):
+
+```powershell
 npm ci
-npm run lint && npm test
+npm run dev                       # UI na http://localhost:5173 (proxy /api → backend)
+npm run lint ; npm run typecheck ; npm test ; npm run build
 ```
 
 ## Nowe reguły analizy

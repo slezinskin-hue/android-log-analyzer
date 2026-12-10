@@ -2,7 +2,9 @@
 
 Narzędzie do kompleksowej analizy logów z urządzeń z Androidem. Wczytujesz **logcat**, **dumpsys** albo **bugreport**, a program sam rozpoznaje format, parsuje dane i pokazuje, co poszło nie tak: crashe, ANR-y, restarty, problemy z pamięcią, wydajnością, Bluetooth, audio, zasilaniem i inne.
 
-> **Status:** faza projektowania. Pełny plan: [docs/PLAN.md](docs/PLAN.md).
+> **Status:** faza 0 — szkielet projektu (model danych, CLI, API, UI). Analiza logów pojawi się w fazie 1. Pełny plan: [docs/PLAN.md](docs/PLAN.md).
+>
+> Uruchomienie środowiska deweloperskiego: [CONTRIBUTING.md](CONTRIBUTING.md#środowisko).
 
 ## Planowane możliwości
 
@@ -17,6 +19,8 @@ Narzędzie do kompleksowej analizy logów z urządzeń z Androidem. Wczytujesz *
 - **Prywatność** — działa w pełni lokalnie, anonimizacja adresów MAC, numerów telefonów, VIN itp.
 
 ## Planowany sposób użycia
+
+Po instalacji (`pip install`) dostępna jest komenda `ala`; równoważnie `python -m ala`.
 
 ```bash
 ala analyze bugreport.zip -o raport.html     # raport HTML

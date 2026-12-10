@@ -1,0 +1,33 @@
+--------- beginning of main
+12-10 08:00:01.000     0     0 I init    : init first stage started!
+--------- beginning of events
+12-10 08:00:05.120   612   612 I boot_progress_start: 5120
+--------- beginning of system
+12-10 08:00:09.840   815   842 I ActivityManager: System now ready
+12-10 08:00:12.302   815   815 I boot_progress_enable_screen: 12302
+12-10 08:00:12.950   815   905 I ActivityManager: Start proc 1420:com.example.launcher/u0a51 for top-activity {com.example.launcher/com.example.launcher.Home}
+12-10 08:00:13.400   815   905 I ActivityManager: Start proc 1488:com.example.media/u0a62 for service {com.example.media/com.example.media.PlayerService}
+12-10 08:00:14.001  1420  1420 D Launcher: onCreate
+12-10 08:00:15.233  1420  1420 I Choreographer: Skipped 74 frames!  The application may be doing too much work on its main thread.
+12-10 08:00:16.010   402   402 W auditd  : type=1400 audit(0.0:41): avc: denied { read } for comm="media.codec" name="vendor_cfg" dev="dm-3" ino=1123 scontext=u:r:mediacodec:s0 tcontext=u:object_r:vendor_file:s0 tclass=file permissive=0
+12-10 08:00:20.500  1488  1510 I MediaPlayer: prepare() source=file:///sdcard/Music/track01.mp3
+--------- beginning of crash
+12-10 08:00:21.731  1488  1488 E AndroidRuntime: FATAL EXCEPTION: main
+12-10 08:00:21.731  1488  1488 E AndroidRuntime: Process: com.example.media, PID: 1488
+12-10 08:00:21.731  1488  1488 E AndroidRuntime: java.lang.IllegalStateException: Player not prepared
+12-10 08:00:21.731  1488  1488 E AndroidRuntime: 	at com.example.media.Player.start(Player.java:88)
+12-10 08:00:21.731  1488  1488 E AndroidRuntime: 	at com.example.media.PlayerService.onStartCommand(PlayerService.java:41)
+12-10 08:00:21.731  1488  1488 E AndroidRuntime: 	at android.app.ActivityThread.handleServiceArgs(ActivityThread.java:4950)
+12-10 08:00:21.731  1488  1488 E AndroidRuntime: Caused by: java.io.FileNotFoundException: /sdcard/Music/track01.mp3: open failed: ENOENT (No such file or directory)
+12-10 08:00:21.731  1488  1488 E AndroidRuntime: 	at libcore.io.IoBridge.open(IoBridge.java:574)
+12-10 08:00:21.760   815  2001 I ActivityManager: Process com.example.media (pid 1488) has died: fg  SVC
+12-10 08:00:22.001   815   905 I ActivityManager: Start proc 1602:com.example.media/u0a62 for service {com.example.media/com.example.media.PlayerService}
+12-10 08:00:30.115  1100  1130 I BluetoothAdapterService: Connection state changed: device=00:11:22:33:44:55 state=CONNECTED profile=HEADSET_CLIENT
+12-10 08:00:41.877  1100  1130 W HeadsetClientStateMachine: Disconnected: device=00:11:22:33:44:55 reason=CONNECTION_TIMEOUT
+12-10 08:00:45.000   815   833 E ActivityManager: ANR in com.example.launcher (com.example.launcher/.Home)
+12-10 08:00:45.000   815   833 E ActivityManager: PID: 1420
+12-10 08:00:45.000   815   833 E ActivityManager: Reason: Input dispatching timed out (Waiting to send non-key event because the touched window has not finished processing certain input events that were delivered to it over 500.0ms ago.)
+12-10 08:00:45.000   815   833 E ActivityManager: Load: 4.12 / 3.05 / 1.80
+12-10 08:00:52.430   355   355 I lowmemorykiller: Kill 'com.example.weather' (1755), uid 10070, oom_score_adj 900 to free 61240kB rss, 22116kB swap; reason: low watermark is breached
+12-10 08:00:55.000   815   830 I chatty  : uid=1000(system) ActivityManager identical 14 lines
+12-10 08:01:00.000   815   830 I ActivityManager: Displayed com.example.launcher/.Home: +1s204ms

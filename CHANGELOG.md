@@ -2,6 +2,20 @@
 
 Format według [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersje według [SemVer](https://semver.org/lang/pl/). Do wersji 1.0 format danych (raport JSON, API, pliki reguł i znanych problemów) może się jeszcze zmieniać.
 
+## [Unreleased]
+
+### Dodane
+- `ala collect` i `collect.bat`: jednorazowe zebranie logów z urządzenia do folderu (logcat `-b all`, dmesg, getprop, dumpsys usług IVI, opcjonalnie bugreport, `collect.json` z opisem), tylko do odczytu. Gdy podłączonych jest kilka urządzeń, `collect` i `live` pytają, z którego zbierać.
+- `boot.soft_restart`: restart Androida bez restartu jądra (crash system_server, Watchdog) jako osobny problem zamiast „Device rebooted”.
+- `boot.previous` (info): koniec poprzedniego uruchomienia z `LAST LOGCAT` w bugreporcie.
+- Test regresji z usterkami wywołanymi na emulatorze AAOS 14 (crash Java, crashe natywne, ANR, pętla crashy, crash system_server): każda daje dokładnie jeden problem.
+
+### Poprawione
+- Bugreport z Androida 14: bufor jądra był czytany dwa razy (`SYSTEM LOG` i `KERNEL LOG`), co podwajało zdarzenia jądra i dawało fałszywy restart; bufory w sekcji są teraz scalane osobno, a `LAST LOGCAT` nie jest liczony jako restart.
+- Plik `anr_*`: procesy zrzucone tylko dla kontekstu (system_server, surfaceflinger …) nie są już zgłaszane jako ANR; proces z ANR jest brany z linii `Subject:`.
+- Start bootu liczony od linii jądra `Linux version`, nie od `init first stage`.
+- `dumpsys` z nazwą usługi zaczynającą się od `-` jest odrzucany.
+
 ## [0.1.0] – 2026-12-10
 
 Pierwsze wydanie: fazy 0–6 z [docs/PLAN.md](docs/PLAN.md).

@@ -36,6 +36,10 @@ _BOOT_MARKERS: dict[str, list[tuple[str, int]]] = {
     "boot_progress_enable_screen": [("", 6)],
 }
 STAGE_ENABLE_SCREEN = 6
+STAGE_PROGRESS_START = 2
+# A real boot reaches boot_progress_start within a minute or two of the kernel start.
+SOFT_RESTART_MS = 180_000
+STAGE_KERNEL = -1  # "Linux version ..." from the kernel buffer, before init
 # "logcat -b all" prints the kernel buffer after main/system/events, so the boot's own
 # "init first stage" line can come later in the file but a few seconds *before* the first
 # lines of the segment. Such a marker from the kernel buffer opens the same boot, not a new
@@ -190,7 +194,11 @@ class Normalizer:
         new_boot = False
         if current.max_stage is not None:
             new_boot = stage <= current.max_stage
-        elif current.entry_count >= MID_RUN_ENTRIES or (jumped_back and current.entry_count):
+        elif (
+            current.entry_count >= MID_RUN_ENTRIES
+            or (jumped_back and current.entry_count)
+            or (stage == STAGE_KERNEL and current.entry_count)  # nothing precedes this line
+        ):
             new_boot = not (
                 e.buffer is LogBuffer.KERNEL
                 and _starts_segment(e.ts_ns, self._first_ts.get(current.boot_id))
@@ -198,6 +206,12 @@ class Normalizer:
 
         if new_boot:
             current = BootSegment(len(self.boots), e.source_file, e.line_no, started_in_log=True)
+            # boot_progress_start carries the kernel uptime in ms: long after kernel start
+            # means only the Android runtime restarted.
+            value = e.message.strip()
+            current.soft_restart = (
+                stage == STAGE_PROGRESS_START and value.isdigit() and int(value) > SOFT_RESTART_MS
+            )
             self.boots.append(current)
         else:
             current.started_in_log = current.started_in_log or stage <= 2
@@ -221,6 +235,8 @@ def _starts_segment(marker_ts: int | None, segment_start: int | None) -> bool:
 
 
 def _boot_stage(e: LogEntry) -> int | None:
+    if e.buffer is LogBuffer.KERNEL and e.message.startswith("Linux version "):
+        return STAGE_KERNEL  # the very first kernel line of a boot
     markers = _BOOT_MARKERS.get(e.tag)
     if not markers:
         return None

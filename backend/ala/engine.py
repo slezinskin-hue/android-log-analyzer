@@ -7,6 +7,7 @@ bugreports (whose sections are routed to the same parsers).
 from __future__ import annotations
 
 import heapq
+import re
 import uuid
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Iterator
@@ -216,7 +217,7 @@ class _Pipeline:
         # Crash reporters also write ANR thread dumps and Java crashes in the same wrapper.
         procs = parse_traces(text, src.name)
         if procs:
-            self._add_traces(procs, from_anr=True)
+            self._add_traces(procs, from_anr=True, subject=_anr_subject(text))
             info.format, info.lines_parsed = "traces", info.lines_total
             info.note = (
                 f"ANR traces of {', '.join(sorted({p['process'] or str(p['pid']) for p in procs}))}"
@@ -232,19 +233,30 @@ class _Pipeline:
 
     def _traces_file(self, src: InputSource, encoding: str, info: InputFile) -> None:
         text = _read(src, encoding)
-        procs = self._add_traces(parse_traces(text, src.name), from_anr=True)
+        procs = self._add_traces(parse_traces(text, src.name), True, _anr_subject(text))
         self._raw_section(f"ANR traces {src.file_name}", text, src.name, 1)
         info.lines_total = info.lines_parsed = _line_count(text)
         info.note = (
             f"ANR traces of {', '.join(sorted({p['process'] or str(p['pid']) for p in procs}))}"
         )
 
-    def _add_traces(self, procs: list[dict[str, Any]], from_anr: bool) -> list[dict[str, Any]]:
+    def _add_traces(
+        self, procs: list[dict[str, Any]], from_anr: bool, subject: str | None = None
+    ) -> list[dict[str, Any]]:
         """Keep thread dumps; ``from_anr`` marks dumps taken because of an ANR (not, e.g., the
-        bugreport's "VM TRACES JUST NOW" snapshot)."""
+        bugreport's "VM TRACES JUST NOW" snapshot).
+
+        An ANR file holds the process that stopped responding (named in its "Subject:" line,
+        else the first dump) and, only as context, system_server, surfaceflinger, ... A frozen
+        app may have no dump at all, so with a subject only a dump it names counts.
+        """
         known = {(p["pid"], p["time"]): p for p in self.anr_traces}
-        for p in procs:
-            p["from_anr"] = from_anr
+        for i, p in enumerate(procs):
+            if subject is not None:
+                name = p.get("process") or ""
+                p["from_anr"] = from_anr and bool(name) and _names_process(subject, name)
+            else:
+                p["from_anr"] = from_anr and i == 0
             twin = known.get((p["pid"], p["time"]))
             if twin is None:  # traces.txt in the bugreport and anr_* files hold the same dump
                 self.anr_traces.append(p)
@@ -270,6 +282,13 @@ class _Pipeline:
 
         counts: dict[str, int] = defaultdict(int)
         logcat = index.of_kind("logcat")
+        # When logcat already carries the kernel buffer, a dmesg-style KERNEL LOG repeats it.
+        kernel_in_logcat = any(
+            _BUFFER_START.match(all_lines[n - 1]) and "of kernel" in all_lines[n - 1]
+            for section in logcat
+            if " -L" not in f" {section.command}"
+            for n in range(section.start_line, min(section.end_line, len(all_lines)) + 1)
+        )
         if logcat:
             stats = ParseStats()
             self.consume(self._merged_logcat(src.name, all_lines, logcat, stats), src.name)
@@ -281,7 +300,9 @@ class _Pipeline:
                 continue
             counts[kind] += 1
             lines = _slice(all_lines, section)
-            if kind == "kernel":
+            if kind == "kernel" and (
+                not kernel_in_logcat or section.title.upper().startswith("LAST KMSG")
+            ):
                 self.consume(parse_dmesg(lines, src.name), src.name)
                 continue
             text = "\n".join(line for _, line in lines)
@@ -297,7 +318,9 @@ class _Pipeline:
                 at_anr = (
                     "AT LAST ANR" in section.title.upper() or "/data/anr/anr_" in section.command
                 )
-                self._add_traces(parse_traces(text, src.name, section.start_line), from_anr=at_anr)
+                self._add_traces(
+                    parse_traces(text, src.name, section.start_line), at_anr, _anr_subject(text)
+                )
             elif kind == "tombstone":
                 tomb = parse_tombstone(text, src.name, section.start_line)
                 if tomb is not None:
@@ -322,16 +345,35 @@ class _Pipeline:
         sections: list[BugreportSection],
         stats: ParseStats,
     ) -> Iterator[LogEntry]:
-        """Entries of all logcat sections, merged by time (main, system, events, ...)."""
+        """Entries of all logcat sections, merged by time (main, system, events, ...).
+
+        A section prints its buffers one after another ("beginning of main", "... of kernel",
+        ...), each sorted on its own, so every buffer becomes its own stream for the merge.
+        A buffer already read from an earlier section is skipped: since Android 14 the
+        kernel buffer is both in SYSTEM LOG and in KERNEL LOG (logcat -b kernel), and reading
+        it twice doubled every kernel event and looked like an extra boot. LAST LOGCAT (-L,
+        the previous boot) is kept apart from the current boot's buffers.
+        """
         streams = []
+        seen: set[tuple[bool, str]] = set()
         for section in sections:
+            if " -S" in f" {section.command}":  # LOG STATISTICS: a table, not log lines
+                continue
+            previous_boot = " -L" in f" {section.command}"
+            if previous_boot:
+                self.session.previous_boot_logs.append((name, section.start_line, section.end_line))
             numbered = _slice(all_lines, section)
             det = detect_lines([line for _, line in numbered[:200]])
             fmt = det.format if det.kind is SourceKind.LOGCAT and det.format else None
             if fmt is None or fmt == "long":
                 fmt = BUGREPORT_LOGCAT_DEFAULT_FORMAT
-            feeder = self.parser.feeder(name, fmt, stats)
-            streams.append(_feed(feeder.feed, numbered))
+            for buffer, part in _split_buffers(numbered):
+                key = (previous_boot, buffer)
+                if buffer and key in seen:
+                    continue
+                seen.add(key)
+                feeder = self.parser.feeder(name, fmt, stats)
+                streams.append(_feed(feeder.feed, part))
         return heapq.merge(*streams, key=_sort_key)
 
 
@@ -342,6 +384,22 @@ def _feed(
         entry = feed(line, n)
         if entry is not None:
             yield entry
+
+
+_BUFFER_START = re.compile(r"^-{9} beginning of (\S+)")
+
+
+def _split_buffers(
+    numbered: list[tuple[int, str]],
+) -> list[tuple[str, list[tuple[int, str]]]]:
+    """Cut a logcat dump at its "--------- beginning of <buffer>" lines (marker kept)."""
+    parts: list[tuple[str, list[tuple[int, str]]]] = [("", [])]
+    for n, line in numbered:
+        m = _BUFFER_START.match(line)
+        if m:
+            parts.append((m.group(1), []))
+        parts[-1][1].append((n, line))
+    return [(buffer, lines) for buffer, lines in parts if lines]
 
 
 def _sort_key(entry: LogEntry) -> str:
@@ -404,3 +462,16 @@ def merge_findings(findings: list[Finding]) -> list[Finding]:
         merged.values(),
         key=lambda f: (-f.severity, f.first_ts_ns is None, f.first_ts_ns or 0, f.title),
     )
+
+
+def _anr_subject(text: str) -> str | None:
+    """The "Subject: ..." line an ANR file starts with (Android 11+), if any."""
+    for line in text.splitlines()[:5]:
+        if line.startswith("Subject: "):
+            return line[len("Subject: ") :]
+    return None
+
+
+def _names_process(subject: str, process: str) -> bool:
+    # "Input dispatching timed out (4510d07 com.example/com.example.Main (server) ..."
+    return re.search(rf"(?<![\w.]){re.escape(process)}(?![\w.])", subject) is not None

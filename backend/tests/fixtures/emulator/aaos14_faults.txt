@@ -1,0 +1,1037 @@
+--------- beginning of main
+--------- beginning of events
+--------- beginning of kernel
+--------- beginning of system
+--------- beginning of radio
+2026-12-10 22:15:31.491  2180  2180 D AndroidRuntime: Shutting down VM
+--------- beginning of crash
+2026-12-10 22:15:31.492  2180  2180 E AndroidRuntime: FATAL EXCEPTION: main
+2026-12-10 22:15:31.492  2180  2180 E AndroidRuntime: Process: com.android.car.media, PID: 2180
+2026-12-10 22:15:31.492  2180  2180 E AndroidRuntime: android.app.RemoteServiceException$CrashedByAdbException: shell-induced crash
+2026-12-10 22:15:31.492  2180  2180 E AndroidRuntime: 	at android.app.ActivityThread.throwRemoteServiceException(ActivityThread.java:2120)
+2026-12-10 22:15:31.492  2180  2180 E AndroidRuntime: 	at android.app.ActivityThread.-$$Nest$mthrowRemoteServiceException(Unknown Source:0)
+2026-12-10 22:15:31.492  2180  2180 E AndroidRuntime: 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2399)
+2026-12-10 22:15:31.492  2180  2180 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:106)
+2026-12-10 22:15:31.492  2180  2180 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:205)
+2026-12-10 22:15:31.492  2180  2180 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:294)
+2026-12-10 22:15:31.492  2180  2180 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:8253)
+2026-12-10 22:15:31.492  2180  2180 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
+2026-12-10 22:15:31.492  2180  2180 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+2026-12-10 22:15:31.492  2180  2180 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+2026-12-10 22:15:31.493   655  2213 I am_crash: [2180,10,com.android.car.media,818462277,android.app.RemoteServiceException$CrashedByAdbException,shell-induced crash,ActivityThread.java,2120,0]
+2026-12-10 22:15:31.496   655  2213 I sysui_multi_action: [757,316,758,4,759,-1]
+2026-12-10 22:15:31.501   655  1040 I ActivityManager: Process com.android.car.media (pid 2180) has died: prcp FGS 
+2026-12-10 22:15:31.501   655  1040 I am_proc_died: [10,2180,com.android.car.media,200,4]
+2026-12-10 22:15:33.835     0     0 I init    : starting service 'btlinux-1.1'...
+2026-12-10 22:15:33.854     0     0 I init    : ... started service 'btlinux-1.1' has pid 6228
+2026-12-10 22:15:33.859     0     0 I init    : Service 'btlinux-1.1' (pid 6228) exited with status 0
+2026-12-10 22:15:33.859     0     0 I init    : Sending signal 9 to service 'btlinux-1.1' (pid 6228) process group...
+2026-12-10 22:15:34.651   530   530 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+2026-12-10 22:15:34.651   530   530 F DEBUG   : Build fingerprint: 'google/sdk_gcar_x86_64/emulator_car64_x86_64:14/UAA1.250512.001.A1/17031044:userdebug/dev-keys'
+2026-12-10 22:15:34.651   530   530 F DEBUG   : Revision: '0'
+2026-12-10 22:15:34.651   530   530 F DEBUG   : ABI: 'x86_64'
+2026-12-10 22:15:34.651   530   530 F DEBUG   : Timestamp: 2026-12-10 22:15:34.592751016+0100
+2026-12-10 22:15:34.651   530   530 F DEBUG   : Process uptime: 501s
+2026-12-10 22:15:34.651   530   530 F DEBUG   : Cmdline: media.extractor aextractor
+2026-12-10 22:15:34.651   530   530 F DEBUG   : pid: 530, tid: 530, name: mediaextractor  >>> media.extractor <<<
+2026-12-10 22:15:34.651   530   530 F DEBUG   : uid: 1040
+2026-12-10 22:15:34.651   530   530 F DEBUG   : signal 0 (SIGSEGV), code 0 (SI_USER from pid 6231, uid 0), fault addr --------
+2026-12-10 22:15:34.651   530   530 F DEBUG   :     rax fffffffffffffffc  rbx 0000744280c27e20  rcx 00007444a055b527  rdx 00007ffc1f575eb0
+2026-12-10 22:15:34.651   530   530 F DEBUG   :     r8  fe62f09803864286  r9  00007443f0c1fa63  r10 00000000ffffff00  r11 0000000000000206
+2026-12-10 22:15:34.651   530   530 F DEBUG   :     r12 0000000000000000  r13 0000000000000000  r14 0000744280c27f40  r15 0000744280c27ec8
+2026-12-10 22:15:34.651   530   530 F DEBUG   :     rdi 0000000000000005  rsi 00000000c0306201
+2026-12-10 22:15:34.651   530   530 F DEBUG   :     rbp 0000000000000001  rsp 00007ffc1f575d98  rip 00007444a055b527
+2026-12-10 22:15:34.651   530   530 F DEBUG   : 5 total frames
+2026-12-10 22:15:34.651   530   530 F DEBUG   : backtrace:
+2026-12-10 22:15:34.651   530   530 F DEBUG   :       #00 pc 00000000000b8527  /apex/com.android.runtime/lib64/bionic/libc.so (__ioctl+7) (BuildId: 627fa002ea9ffdfba6f231ae3a8c8609)
+2026-12-10 22:15:34.651   530   530 F DEBUG   :       #01 pc 000000000006b438  /apex/com.android.runtime/lib64/bionic/libc.so (ioctl+216) (BuildId: 627fa002ea9ffdfba6f231ae3a8c8609)
+2026-12-10 22:15:34.651   530   530 F DEBUG   :       #02 pc 0000000000083927  /system/lib64/libbinder.so (android::IPCThreadState::joinThreadPool(bool)+343) (BuildId: af0604d4331b003351329f2603114ec6)
+2026-12-10 22:15:34.651   530   530 F DEBUG   :       #03 pc 000000000000223a  /system/bin/mediaextractor (main.cfi+458) (BuildId: 83ff3e499f12a05fa166ec53f3a2afb4)
+2026-12-10 22:15:34.651   530   530 F DEBUG   :       #04 pc 00000000000529ff  /apex/com.android.runtime/lib64/bionic/libc.so (__libc_init+95) (BuildId: 627fa002ea9ffdfba6f231ae3a8c8609)
+2026-12-10 22:15:34.655   241   241 E tombstoned: Tombstone written to: tombstone_00
+2026-12-10 22:15:34.639     0     0 I init    : Service 'mediaextractor' (pid 530) received signal 11
+2026-12-10 22:15:34.640     0     0 I init    : Sending signal 9 to service 'mediaextractor' (pid 530) process group...
+2026-12-10 22:15:34.641     0     0 I init    : starting service 'mediaextractor'...
+2026-12-10 22:15:34.658     0     0 I init    : ... started service 'mediaextractor' has pid 6233
+2026-12-10 22:15:34.714  6233  6233 I libc    : malloc_limit: Allocation limit enabled, max size 518986940 bytes
+2026-12-10 22:15:38.837     0     0 I init    : starting service 'btlinux-1.1'...
+2026-12-10 22:15:38.862     0     0 I init    : ... started service 'btlinux-1.1' has pid 6239
+2026-12-10 22:15:38.867     0     0 I init    : Service 'btlinux-1.1' (pid 6239) exited with status 0
+2026-12-10 22:15:38.868     0     0 I init    : Sending signal 9 to service 'btlinux-1.1' (pid 6239) process group...
+2026-12-10 22:15:41.510   655   756 D ActivityManager: freezing 1903 com.google.process.gservices
+2026-12-10 22:15:41.510   655   756 D ActivityManager: freezing 2249 android.process.acore
+2026-12-10 22:15:41.511   655   756 D ActivityManager: freezing 2394 com.google.process.gapps
+2026-12-10 22:15:43.841     0     0 I init    : starting service 'btlinux-1.1'...
+2026-12-10 22:15:43.858     0     0 I init    : ... started service 'btlinux-1.1' has pid 6244
+2026-12-10 22:15:43.863     0     0 I init    : Service 'btlinux-1.1' (pid 6244) exited with status 0
+2026-12-10 22:15:43.864     0     0 I init    : Sending signal 9 to service 'btlinux-1.1' (pid 6244) process group...
+2026-12-10 22:15:45.316   655   767 W InputDispatcher: Dispatching key to aa56793 com.android.car.mapsplaceholder/com.android.car.mapsplaceholder.MapsPlaceholderActivity even though there are other unprocessed events
+2026-12-10 22:15:47.863   655   767 W InputDispatcher: Dispatching key to aa56793 com.android.car.mapsplaceholder/com.android.car.mapsplaceholder.MapsPlaceholderActivity even though there are other unprocessed events
+2026-12-10 22:15:48.364   655   767 W InputDispatcher: Dispatching key to aa56793 com.android.car.mapsplaceholder/com.android.car.mapsplaceholder.MapsPlaceholderActivity even though there are other unprocessed events
+2026-12-10 22:15:48.844     0     0 I init    : starting service 'btlinux-1.1'...
+2026-12-10 22:15:48.866     0     0 I init    : ... started service 'btlinux-1.1' has pid 6266
+2026-12-10 22:15:48.871     0     0 I init    : Service 'btlinux-1.1' (pid 6266) exited with status 0
+2026-12-10 22:15:48.871     0     0 I init    : Sending signal 9 to service 'btlinux-1.1' (pid 6266) process group...
+2026-12-10 22:15:49.816   655   767 W InputDispatcher: Window 4510d07 com.android.car.carlauncher/com.android.car.carlauncher.CarLauncher (server) is unresponsive: 4510d07 com.android.car.carlauncher/com.android.car.carlauncher.CarLauncher (server) is not responding. Waited 5003ms for TouchModeEvent(inTouchMode=false)
+2026-12-10 22:15:49.816   655   767 W InputDispatcher: Canceling events for 4510d07 com.android.car.carlauncher/com.android.car.carlauncher.CarLauncher (server) because it is unresponsive
+2026-12-10 22:15:49.817   655   767 I WindowManager: ANR in Window{4510d07 u10 com.android.car.carlauncher/com.android.car.carlauncher.CarLauncher}. Reason:Input dispatching timed out (4510d07 com.android.car.carlauncher/com.android.car.carlauncher.CarLauncher (server) is not responding. Waited 5003ms for TouchModeEvent(inTouchMode=false)).
+2026-12-10 22:15:49.825   655  6269 D ActivityManager: created ANR temporary file:/data/anr/temp_anr_344235100788336134.txt
+2026-12-10 22:15:49.825   655  6269 I ActivityManager: Collecting stacks for pid 1587 into temporary file temp_anr_344235100788336134.txt
+2026-12-10 22:15:49.825   655  6270 I am_anr  : [10,1587,com.android.car.carlauncher,818462277,Input dispatching timed out (4510d07 com.android.car.carlauncher/com.android.car.carlauncher.CarLauncher (server) is not responding. Waited 5003ms for TouchModeEvent(inTouchMode=false)).]
+2026-12-10 22:15:49.826   241   241 I tombstoned: registered intercept for pid 1587 and type kDebuggerdJavaBacktrace
+2026-12-10 22:15:49.827   655  6270 I ActivityManager: dumpStackTraces pids={1009=true, 1138=true, 1165=true, 1225=true, 1244=true, 1356=true, 1378=true, 1483=true, 1630=true, 1689=true, 1781=true, 1834=true, 1858=true, 1903=true, 1988=true, 2018=true, 2073=true, 2211=true, 2249=true, 2278=true, 2335=true, 2394=true, 2502=true, 2552=true, 2583=true, 2644=true, 2723=true, 2755=true, 2819=true, 2875=true, 2916=true, 2950=true, 2985=true, 3007=true, 3033=true, 3066=true, 3090=true, 3131=true, 3160=true, 3176=true, 3207=true, 3253=true, 3283=true, 3309=true, 3340=true, 3385=true, 3415=true, 3434=true, 3468=true, 3508=true, 3562=true, 3590=true, 3630=true, 3659=true, 3687=true, 3714=true, 3747=true}
+2026-12-10 22:15:49.827   655  6270 I ActivityManager: Dumping to /data/anr/anr_2026-12-10-22-15-49-827
+2026-12-10 22:15:50.063   655  6271 I ActivityManager: Skipping next CPU consuming process, not a java proc: 655
+2026-12-10 22:15:53.851     0     0 I init    : starting service 'btlinux-1.1'...
+2026-12-10 22:15:53.874     0     0 I init    : ... started service 'btlinux-1.1' has pid 6282
+2026-12-10 22:15:53.880     0     0 I init    : Service 'btlinux-1.1' (pid 6282) exited with status 0
+2026-12-10 22:15:53.880     0     0 I init    : Sending signal 9 to service 'btlinux-1.1' (pid 6282) process group...
+2026-12-10 22:15:58.859     0     0 I init    : starting service 'btlinux-1.1'...
+2026-12-10 22:15:58.874     0     0 I init    : ... started service 'btlinux-1.1' has pid 6286
+2026-12-10 22:15:58.879     0     0 I init    : Service 'btlinux-1.1' (pid 6286) exited with status 0
+2026-12-10 22:15:58.880     0     0 I init    : Sending signal 9 to service 'btlinux-1.1' (pid 6286) process group...
+2026-12-10 22:15:59.829   241   241 I tombstoned: intercept for pid 1587 and type kDebuggerdJavaBacktrace terminated: due to timeout
+2026-12-10 22:15:59.830   655  6269 E system_server: libdebuggerd_client: failed to read status response from tombstoned: timeout reached?
+2026-12-10 22:15:59.833   655  6269 W ActivityManager: Dumping Java threads failed, initiating native stack dump.
+2026-12-10 22:15:59.834   241   241 I tombstoned: registered intercept for pid 1587 and type kDebuggerdNativeBacktrace
+2026-12-10 22:16:01.840   655  6269 E system_server: libdebuggerd_client: failed to read status response from tombstoned: Try again
+2026-12-10 22:16:01.840   241   241 I tombstoned: intercept for pid 1587 and type kDebuggerdNativeBacktrace terminated: due to input
+2026-12-10 22:16:01.843   655  6269 W ActivityManager: Native stack dump failed!
+2026-12-10 22:16:01.843   655  6269 E ActivityManager: Aborted stack trace dump (current primary pid=1587); deadline exceeded.
+2026-12-10 22:16:01.844   655  6270 I ActivityManager: Collecting stacks for pid 655
+2026-12-10 22:16:01.845   241   241 I tombstoned: registered intercept for pid 655 and type kDebuggerdJavaBacktrace
+2026-12-10 22:16:01.936   241   241 I tombstoned: found intercept fd 512 for pid 655 and type kDebuggerdJavaBacktrace
+2026-12-10 22:16:01.936   241   241 W tombstoned: skipping tombstone file creation due to intercept
+2026-12-10 22:16:01.939   655  6270 I ActivityManager: Collecting stacks for pid 1863
+2026-12-10 22:16:01.939   241   241 I tombstoned: registered intercept for pid 1863 and type kDebuggerdJavaBacktrace
+2026-12-10 22:16:01.953   241   241 I tombstoned: found intercept fd 512 for pid 1863 and type kDebuggerdJavaBacktrace
+2026-12-10 22:16:01.953   241   241 W tombstoned: skipping tombstone file creation due to intercept
+2026-12-10 22:16:01.954   655  6270 I ActivityManager: Collecting stacks for pid 1104
+2026-12-10 22:16:01.955   241   241 I tombstoned: registered intercept for pid 1104 and type kDebuggerdJavaBacktrace
+2026-12-10 22:16:01.996   241   241 I tombstoned: found intercept fd 512 for pid 1104 and type kDebuggerdJavaBacktrace
+2026-12-10 22:16:01.996   241   241 W tombstoned: skipping tombstone file creation due to intercept
+2026-12-10 22:16:01.998   655  6270 I ActivityManager: Collecting stacks for pid 1078
+2026-12-10 22:16:01.999   241   241 I tombstoned: registered intercept for pid 1078 and type kDebuggerdJavaBacktrace
+2026-12-10 22:16:02.016   241   241 I tombstoned: found intercept fd 512 for pid 1078 and type kDebuggerdJavaBacktrace
+2026-12-10 22:16:02.017   241   241 W tombstoned: skipping tombstone file creation due to intercept
+2026-12-10 22:16:02.018   655  6270 I ActivityManager: Collecting stacks for pid 1044
+2026-12-10 22:16:02.019   241   241 I tombstoned: registered intercept for pid 1044 and type kDebuggerdJavaBacktrace
+2026-12-10 22:16:02.037   241   241 I tombstoned: found intercept fd 512 for pid 1044 and type kDebuggerdJavaBacktrace
+2026-12-10 22:16:02.037   241   241 W tombstoned: skipping tombstone file creation due to intercept
+2026-12-10 22:16:02.039   655  6270 I ActivityManager: Collecting stacks for pid 1057
+2026-12-10 22:16:02.040   241   241 I tombstoned: registered intercept for pid 1057 and type kDebuggerdJavaBacktrace
+2026-12-10 22:16:02.050   241   241 I tombstoned: found intercept fd 512 for pid 1057 and type kDebuggerdJavaBacktrace
+2026-12-10 22:16:02.051   241   241 W tombstoned: skipping tombstone file creation due to intercept
+2026-12-10 22:16:02.052   655  6270 I ActivityManager: Collecting stacks for pid 1042
+2026-12-10 22:16:02.052   241   241 I tombstoned: registered intercept for pid 1042 and type kDebuggerdJavaBacktrace
+2026-12-10 22:16:02.071   241   241 I tombstoned: found intercept fd 512 for pid 1042 and type kDebuggerdJavaBacktrace
+2026-12-10 22:16:02.071   241   241 W tombstoned: skipping tombstone file creation due to intercept
+2026-12-10 22:16:02.072   655  6270 I ActivityManager: Collecting stacks for pid 1011
+2026-12-10 22:16:02.073   241   241 I tombstoned: registered intercept for pid 1011 and type kDebuggerdJavaBacktrace
+2026-12-10 22:16:02.086   241   241 I tombstoned: found intercept fd 512 for pid 1011 and type kDebuggerdJavaBacktrace
+2026-12-10 22:16:02.086   241   241 W tombstoned: skipping tombstone file creation due to intercept
+2026-12-10 22:16:02.087   655  6270 I ActivityManager: Collecting stacks for pid 887
+2026-12-10 22:16:02.088   241   241 I tombstoned: registered intercept for pid 887 and type kDebuggerdJavaBacktrace
+2026-12-10 22:16:02.110   241   241 I tombstoned: found intercept fd 512 for pid 887 and type kDebuggerdJavaBacktrace
+2026-12-10 22:16:02.111   241   241 W tombstoned: skipping tombstone file creation due to intercept
+2026-12-10 22:16:02.112   655  6270 I ActivityManager: dumpStackTraces nativepids=[183, 195, 377, 378, 455, 465, 493, 520, 532, 533, 539, 6233]
+2026-12-10 22:16:02.113   655  6270 I ActivityManager: Collecting stacks for native pid 183
+2026-12-10 22:16:02.113   241   241 I tombstoned: registered intercept for pid 183 and type kDebuggerdNativeBacktrace
+2026-12-10 22:16:02.113   183   183 I libc    : Requested dump for pid 183 (binder:183_2)
+2026-12-10 22:16:02.119  6292  6292 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdNativeBacktrace
+2026-12-10 22:16:02.119   241   241 I tombstoned: found intercept fd 512 for pid 183 and type kDebuggerdNativeBacktrace
+2026-12-10 22:16:02.120  6292  6292 I crash_dump64: performing dump of process 183 (target tid = 183)
+2026-12-10 22:16:02.123   241   241 W tombstoned: skipping tombstone file creation due to intercept
+2026-12-10 22:16:02.104     0     0 I init    : Untracked pid 6292 exited with status 0
+2026-12-10 22:16:02.105     0     0 I init    : Untracked pid 6292 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:02.105     0     0 I init    : Untracked pid 6294 exited with status 0
+2026-12-10 22:16:02.106     0     0 I init    : Untracked pid 6294 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:02.126   655  6270 I ActivityManager: Collecting stacks for native pid 195
+2026-12-10 22:16:02.126   241   241 I tombstoned: registered intercept for pid 195 and type kDebuggerdNativeBacktrace
+2026-12-10 22:16:02.127   195   195 I libc    : Requested dump for pid 195 (binder:195_2)
+2026-12-10 22:16:02.132  6297  6297 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdNativeBacktrace
+2026-12-10 22:16:02.132   241   241 I tombstoned: found intercept fd 512 for pid 195 and type kDebuggerdNativeBacktrace
+2026-12-10 22:16:02.132  6297  6297 I crash_dump64: performing dump of process 195 (target tid = 195)
+2026-12-10 22:16:02.136   241   241 W tombstoned: skipping tombstone file creation due to intercept
+2026-12-10 22:16:02.138   655  6270 I ActivityManager: Collecting stacks for native pid 377
+2026-12-10 22:16:02.138   241   241 I tombstoned: registered intercept for pid 377 and type kDebuggerdNativeBacktrace
+2026-12-10 22:16:02.139   377   377 I libc    : Requested dump for pid 377 (binder:377_2)
+2026-12-10 22:16:02.118     0     0 I init    : Untracked pid 6297 exited with status 0
+2026-12-10 22:16:02.118     0     0 I init    : Untracked pid 6297 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:02.119     0     0 I init    : Untracked pid 6299 exited with status 0
+2026-12-10 22:16:02.119     0     0 I init    : Untracked pid 6299 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:02.145  6302  6302 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdNativeBacktrace
+2026-12-10 22:16:02.145   241   241 I tombstoned: found intercept fd 512 for pid 377 and type kDebuggerdNativeBacktrace
+2026-12-10 22:16:02.145  6302  6302 I crash_dump64: performing dump of process 377 (target tid = 377)
+2026-12-10 22:16:02.150   241   241 W tombstoned: skipping tombstone file creation due to intercept
+2026-12-10 22:16:02.132     0     0 I init    : Untracked pid 6302 exited with status 0
+2026-12-10 22:16:02.132     0     0 I init    : Untracked pid 6302 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:02.133     0     0 I init    : Untracked pid 6304 exited with status 0
+2026-12-10 22:16:02.153   655  6270 I ActivityManager: Collecting stacks for native pid 378
+2026-12-10 22:16:02.154   241   241 I tombstoned: registered intercept for pid 378 and type kDebuggerdNativeBacktrace
+2026-12-10 22:16:02.154   378   378 I libc    : Requested dump for pid 378 (binder:378_3)
+2026-12-10 22:16:02.134     0     0 I init    : Untracked pid 6304 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:02.160  6307  6307 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdNativeBacktrace
+2026-12-10 22:16:02.160   241   241 I tombstoned: found intercept fd 512 for pid 378 and type kDebuggerdNativeBacktrace
+2026-12-10 22:16:02.160  6307  6307 I crash_dump64: performing dump of process 378 (target tid = 378)
+2026-12-10 22:16:02.171   241   241 W tombstoned: skipping tombstone file creation due to intercept
+2026-12-10 22:16:02.153     0     0 I init    : Untracked pid 6307 exited with status 0
+2026-12-10 22:16:02.153     0     0 I init    : Untracked pid 6307 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:02.154     0     0 I init    : Untracked pid 6309 exited with status 0
+2026-12-10 22:16:02.174   655  6270 I ActivityManager: Collecting stacks for native pid 455
+2026-12-10 22:16:02.174   241   241 I tombstoned: registered intercept for pid 455 and type kDebuggerdNativeBacktrace
+2026-12-10 22:16:02.174   455   455 I libc    : Requested dump for pid 455 (audioserver)
+2026-12-10 22:16:02.154     0     0 I init    : Untracked pid 6309 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:02.186  6312  6312 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdNativeBacktrace
+2026-12-10 22:16:02.186   241   241 I tombstoned: found intercept fd 512 for pid 455 and type kDebuggerdNativeBacktrace
+2026-12-10 22:16:02.186  6312  6312 I crash_dump64: performing dump of process 455 (target tid = 455)
+2026-12-10 22:16:02.200   241   241 W tombstoned: skipping tombstone file creation due to intercept
+2026-12-10 22:16:02.182     0     0 I init    : Untracked pid 6312 exited with status 0
+2026-12-10 22:16:02.183     0     0 I init    : Untracked pid 6312 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:02.184     0     0 I init    : Untracked pid 6314 exited with status 0
+2026-12-10 22:16:02.184     0     0 I init    : Untracked pid 6314 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:02.204   655  6270 I ActivityManager: Collecting stacks for native pid 465
+2026-12-10 22:16:02.205   241   241 I tombstoned: registered intercept for pid 465 and type kDebuggerdNativeBacktrace
+2026-12-10 22:16:02.205   465   465 I libc    : Requested dump for pid 465 (surfaceflinger)
+2026-12-10 22:16:02.214  6317  6317 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdNativeBacktrace
+2026-12-10 22:16:02.214   241   241 I tombstoned: found intercept fd 512 for pid 465 and type kDebuggerdNativeBacktrace
+2026-12-10 22:16:02.214  6317  6317 I crash_dump64: performing dump of process 465 (target tid = 465)
+2026-12-10 22:16:02.230   241   241 W tombstoned: skipping tombstone file creation due to intercept
+2026-12-10 22:16:02.212     0     0 I init    : Untracked pid 6317 exited with status 0
+2026-12-10 22:16:02.212     0     0 I init    : Untracked pid 6317 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:02.213     0     0 I init    : Untracked pid 6319 exited with status 0
+2026-12-10 22:16:02.232   655  6270 I ActivityManager: Collecting stacks for native pid 493
+2026-12-10 22:16:02.233   241   241 I tombstoned: registered intercept for pid 493 and type kDebuggerdNativeBacktrace
+2026-12-10 22:16:02.233   493   493 I libc    : Requested dump for pid 493 (drmserver)
+2026-12-10 22:16:02.214     0     0 I init    : Untracked pid 6319 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:02.238  6323  6323 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdNativeBacktrace
+2026-12-10 22:16:02.239   241   241 I tombstoned: found intercept fd 512 for pid 493 and type kDebuggerdNativeBacktrace
+2026-12-10 22:16:02.239  6323  6323 I crash_dump64: performing dump of process 493 (target tid = 493)
+2026-12-10 22:16:02.242   241   241 W tombstoned: skipping tombstone file creation due to intercept
+2026-12-10 22:16:02.246   655  6270 I ActivityManager: Collecting stacks for native pid 520
+2026-12-10 22:16:02.246   241   241 I tombstoned: registered intercept for pid 520 and type kDebuggerdNativeBacktrace
+2026-12-10 22:16:02.246   520   520 I libc    : Requested dump for pid 520 (binder:520_2)
+2026-12-10 22:16:02.224     0     0 I init    : Untracked pid 6323 exited with status 0
+2026-12-10 22:16:02.225     0     0 I init    : Untracked pid 6323 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:02.226     0     0 I init    : Untracked pid 6325 exited with status 0
+2026-12-10 22:16:02.226     0     0 I init    : Untracked pid 6325 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:02.253  6328  6328 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdNativeBacktrace
+2026-12-10 22:16:02.253   241   241 I tombstoned: found intercept fd 512 for pid 520 and type kDebuggerdNativeBacktrace
+2026-12-10 22:16:02.253  6328  6328 I crash_dump64: performing dump of process 520 (target tid = 520)
+2026-12-10 22:16:02.257   241   241 W tombstoned: skipping tombstone file creation due to intercept
+2026-12-10 22:16:02.239     0     0 I init    : Untracked pid 6328 exited with status 0
+2026-12-10 22:16:02.240     0     0 I init    : Untracked pid 6328 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:02.240     0     0 I init    : Untracked pid 6330 exited with status 0
+2026-12-10 22:16:02.261   655  6270 I ActivityManager: Collecting stacks for native pid 532
+2026-12-10 22:16:02.261   241   241 I tombstoned: registered intercept for pid 532 and type kDebuggerdNativeBacktrace
+2026-12-10 22:16:02.261   532   532 I libc    : Requested dump for pid 532 (mediametrics)
+2026-12-10 22:16:02.241     0     0 I init    : Untracked pid 6330 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:02.267  6333  6333 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdNativeBacktrace
+2026-12-10 22:16:02.267   241   241 I tombstoned: found intercept fd 512 for pid 532 and type kDebuggerdNativeBacktrace
+2026-12-10 22:16:02.268  6333  6333 I crash_dump64: performing dump of process 532 (target tid = 532)
+2026-12-10 22:16:02.272   241   241 W tombstoned: skipping tombstone file creation due to intercept
+2026-12-10 22:16:02.275   655  6270 I ActivityManager: Collecting stacks for native pid 533
+2026-12-10 22:16:02.275   241   241 I tombstoned: registered intercept for pid 533 and type kDebuggerdNativeBacktrace
+2026-12-10 22:16:02.276   533   533 I libc    : Requested dump for pid 533 (mediaserver)
+2026-12-10 22:16:02.254     0     0 I init    : Untracked pid 6333 exited with status 0
+2026-12-10 22:16:02.254     0     0 I init    : Untracked pid 6333 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:02.255     0     0 I init    : Untracked pid 6335 exited with status 0
+2026-12-10 22:16:02.255     0     0 I init    : Untracked pid 6335 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:02.282  6338  6338 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdNativeBacktrace
+2026-12-10 22:16:02.282   241   241 I tombstoned: found intercept fd 512 for pid 533 and type kDebuggerdNativeBacktrace
+2026-12-10 22:16:02.282  6338  6338 I crash_dump64: performing dump of process 533 (target tid = 533)
+2026-12-10 22:16:02.286   241   241 W tombstoned: skipping tombstone file creation due to intercept
+2026-12-10 22:16:02.268     0     0 I init    : Untracked pid 6338 exited with status 0
+2026-12-10 22:16:02.268     0     0 I init    : Untracked pid 6338 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:02.269     0     0 I init    : Untracked pid 6340 exited with status 0
+2026-12-10 22:16:02.269     0     0 I init    : Untracked pid 6340 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:02.289   655  6270 I ActivityManager: Collecting stacks for native pid 539
+2026-12-10 22:16:02.289   241   241 I tombstoned: registered intercept for pid 539 and type kDebuggerdNativeBacktrace
+2026-12-10 22:16:02.290   241   241 I tombstoned: found intercept fd 512 for pid 539 and type kDebuggerdNativeBacktrace
+2026-12-10 22:16:02.325   241   241 W tombstoned: skipping tombstone file creation due to intercept
+2026-12-10 22:16:02.326   655  6270 I ActivityManager: Collecting stacks for native pid 6233
+2026-12-10 22:16:02.327   241   241 I tombstoned: registered intercept for pid 6233 and type kDebuggerdNativeBacktrace
+2026-12-10 22:16:02.327   241   241 I tombstoned: found intercept fd 512 for pid 6233 and type kDebuggerdNativeBacktrace
+2026-12-10 22:16:02.332   241   241 W tombstoned: skipping tombstone file creation due to intercept
+2026-12-10 22:16:02.334   655  6270 I ActivityManager: dumpStackTraces extraPids=[1378]
+2026-12-10 22:16:02.334   655  6270 I ActivityManager: Collecting stacks for extra pid 1378
+2026-12-10 22:16:02.334   241   241 I tombstoned: registered intercept for pid 1378 and type kDebuggerdJavaBacktrace
+2026-12-10 22:16:02.381   241   241 I tombstoned: found intercept fd 512 for pid 1378 and type kDebuggerdJavaBacktrace
+2026-12-10 22:16:02.381   241   241 W tombstoned: skipping tombstone file creation due to intercept
+2026-12-10 22:16:02.383   655  6270 I ActivityManager: Done dumping
+2026-12-10 22:16:02.387   655  6270 E ActivityManager: ANR in com.android.car.carlauncher (com.android.car.carlauncher/.CarLauncher)
+2026-12-10 22:16:02.387   655  6270 E ActivityManager: PID: 1587
+2026-12-10 22:16:02.387   655  6270 E ActivityManager: Reason: Input dispatching timed out (4510d07 com.android.car.carlauncher/com.android.car.carlauncher.CarLauncher (server) is not responding. Waited 5003ms for TouchModeEvent(inTouchMode=false)).
+2026-12-10 22:16:02.387   655  6270 E ActivityManager: Parent: com.android.car.carlauncher/.CarLauncher
+2026-12-10 22:16:02.387   655  6270 E ActivityManager: ErrorId: f6fbaffc-001c-43e0-bb0c-759d98c8e3de
+2026-12-10 22:16:02.387   655  6270 E ActivityManager: Frozen: false
+2026-12-10 22:16:02.387   655  6270 E ActivityManager: Load: 0.08 / 0.25 / 0.18
+2026-12-10 22:16:02.387   655  6270 E ActivityManager: ----- Output from /proc/pressure/memory -----
+2026-12-10 22:16:02.387   655  6270 E ActivityManager: some avg10=0.00 avg60=0.00 avg300=0.06 total=1526934
+2026-12-10 22:16:02.387   655  6270 E ActivityManager: full avg10=0.00 avg60=0.00 avg300=0.04 total=1102240
+2026-12-10 22:16:02.387   655  6270 E ActivityManager: ----- End output from /proc/pressure/memory -----
+2026-12-10 22:16:02.387   655  6270 E ActivityManager: ----- Output from /proc/pressure/cpu -----
+2026-12-10 22:16:02.387   655  6270 E ActivityManager: some avg10=0.59 avg60=0.51 avg300=1.34 total=20202726
+2026-12-10 22:16:02.387   655  6270 E ActivityManager: full avg10=0.00 avg60=0.00 avg300=0.00 total=0
+2026-12-10 22:16:02.387   655  6270 E ActivityManager: ----- End output from /proc/pressure/cpu -----
+2026-12-10 22:16:02.387   655  6270 E ActivityManager: ----- Output from /proc/pressure/io -----
+2026-12-10 22:16:02.387   655  6270 E ActivityManager: some avg10=0.00 avg60=0.00 avg300=0.29 total=5288196
+2026-12-10 22:16:02.387   655  6270 E ActivityManager: full avg10=0.00 avg60=0.00 avg300=0.13 total=2635112
+2026-12-10 22:16:02.387   655  6270 E ActivityManager: ----- End output from /proc/pressure/io -----
+2026-12-10 22:16:02.387   655  6270 E ActivityManager: 
+2026-12-10 22:16:02.387   655  6270 E ActivityManager: CPU usage from 1ms to 12558ms later (2026-12-10 22:15:49.826 to 2026-12-10 22:16:02.383):
+2026-12-10 22:16:02.387   655  6270 E ActivityManager: 2.4% TOTAL: 0.5% user + 0.9% kernel + 0.1% iowait + 0.7% irq + 0% softirq
+2026-12-10 22:16:02.387   655  6270 E ActivityManager: CPU usage from 6ms to 234ms later (2026-12-10 22:15:49.831 to 2026-12-10 22:15:50.059):
+2026-12-10 22:16:02.387   655  6270 E ActivityManager: 5.4% TOTAL: 1% user + 3.2% kernel + 1% irq
+2026-12-10 22:16:02.389   655   682 I sysui_multi_action: [757,317,758,4,759,-1]
+2026-12-10 22:16:02.389   655   682 W ActivityTaskManager:   Not force finishing home activity com.android.car.carlauncher/.CarLauncher
+2026-12-10 22:16:02.389   655   682 I am_kill : [10,1587,com.android.car.carlauncher,100,user request after error]
+2026-12-10 22:16:02.390   655  6270 D ActivityManager: Completed ANR of com.android.car.carlauncher in 12572ms, latency 1ms
+2026-12-10 22:16:02.396   655  4919 I am_proc_died: [10,1587,com.android.car.carlauncher,100,2]
+2026-12-10 22:16:02.396   655  1040 I WindowManager: WIN DEATH: Window{4510d07 u10 com.android.car.carlauncher/com.android.car.carlauncher.CarLauncher}
+2026-12-10 22:16:02.399   655  2348 W WindowManager: Cannot find window which accessibility connection is added to
+2026-12-10 22:16:02.481   655   681 I sysui_multi_action: [757,803,799,window_time_0,802,516]
+2026-12-10 22:16:02.484   655   684 W ActivityManager: setHasOverlayUi called on unknown pid: 1587
+2026-12-10 22:16:02.485   655   681 I sysui_multi_action: [757,803,799,window_time_0,802,0]
+2026-12-10 22:16:02.736     0     0 I init    : starting service 'artd'...
+2026-12-10 22:16:02.759     0     0 I init    : ... started service 'artd' has pid 6366
+2026-12-10 22:16:02.759     0     0 I init    : Control message: Processed ctl.interface_start for 'aidl/artd' from pid: 159 (/system/bin/servicemanager)
+2026-12-10 22:16:02.921   655  1040 D ActivityManager: sync unfroze 2211 com.google.android.carassistant:search for 7
+2026-12-10 22:16:03.466   655   681 I sysui_multi_action: [757,803,799,window_time_0,802,1]
+2026-12-10 22:16:03.471   655   684 I am_kill : [10,2644,com.android.car.mapsplaceholder,905,remove task]
+2026-12-10 22:16:03.479   655   677 I am_proc_died: [10,2644,com.android.car.mapsplaceholder,905,19]
+2026-12-10 22:16:03.484   655   684 W ActivityManager: setHasOverlayUi called on unknown pid: 2644
+2026-12-10 22:16:03.542   655   677 I ActivityTaskManager: START u10 {act=android.intent.action.MAIN cat=[android.intent.category.APP_MAPS] flg=0x10800000 cmp=com.android.car.mapsplaceholder/.MapsPlaceholderActivity} with LAUNCH_SINGLE_TASK from uid 1010159 (realCallingUid=10210) (BAL_ALLOW_ALLOWLISTED_COMPONENT) result code=0
+2026-12-10 22:16:03.866   655   681 I sysui_multi_action: [319,150,321,42,322,332,325,537,757,761,758,7,759,1,806,com.android.car.mapsplaceholder,871,com.android.car.mapsplaceholder.MapsPlaceholderActivity,904,com.android.car.carlauncher,905,0,945,78,1320,12,1321,1]
+2026-12-10 22:16:03.866   655   681 I ActivityTaskManager: Displayed com.android.car.mapsplaceholder/.MapsPlaceholderActivity for user 10: +332ms
+2026-12-10 22:16:03.863     0     0 I init    : starting service 'btlinux-1.1'...
+2026-12-10 22:16:03.893     0     0 I init    : ... started service 'btlinux-1.1' has pid 6431
+2026-12-10 22:16:03.904     0     0 I init    : Service 'btlinux-1.1' (pid 6431) exited with status 0
+2026-12-10 22:16:03.905     0     0 I init    : Sending signal 9 to service 'btlinux-1.1' (pid 6431) process group...
+2026-12-10 22:16:08.866     0     0 I init    : starting service 'btlinux-1.1'...
+2026-12-10 22:16:08.882     0     0 I init    : ... started service 'btlinux-1.1' has pid 6440
+2026-12-10 22:16:08.887     0     0 I init    : Service 'btlinux-1.1' (pid 6440) exited with status 0
+2026-12-10 22:16:08.887     0     0 I init    : Sending signal 9 to service 'btlinux-1.1' (pid 6440) process group...
+2026-12-10 22:16:11.667   532   532 F libc    : Fatal signal 6 (SIGABRT), code 0 (SI_USER from pid 6443, uid 0) in tid 532 (mediametrics), pid 532 (mediametrics)
+2026-12-10 22:16:11.675  6447  6447 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdTombstoneProto
+2026-12-10 22:16:11.676  6447  6447 I crash_dump64: performing dump of process 532 (target tid = 532)
+2026-12-10 22:16:11.695  6447  6447 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+2026-12-10 22:16:11.695  6447  6447 F DEBUG   : Build fingerprint: 'google/sdk_gcar_x86_64/emulator_car64_x86_64:14/UAA1.250512.001.A1/17031044:userdebug/dev-keys'
+2026-12-10 22:16:11.695  6447  6447 F DEBUG   : Revision: '0'
+2026-12-10 22:16:11.695  6447  6447 F DEBUG   : ABI: 'x86_64'
+2026-12-10 22:16:11.695  6447  6447 F DEBUG   : Timestamp: 2026-12-10 22:16:11.676756512+0100
+2026-12-10 22:16:11.695  6447  6447 F DEBUG   : Process uptime: 538s
+2026-12-10 22:16:11.695  6447  6447 F DEBUG   : Cmdline: media.metrics diametrics
+2026-12-10 22:16:11.695  6447  6447 F DEBUG   : pid: 532, tid: 532, name: mediametrics  >>> media.metrics <<<
+2026-12-10 22:16:11.695  6447  6447 F DEBUG   : uid: 1013
+2026-12-10 22:16:11.695  6447  6447 F DEBUG   : signal 6 (SIGABRT), code 0 (SI_USER from pid 6443, uid 0), fault addr --------
+2026-12-10 22:16:11.696  6447  6447 F DEBUG   :     rax fffffffffffffffc  rbx 00007c3a1b8e9ba0  rcx 00007c3afbcbd527  rdx 00007ffcd5d9af90
+2026-12-10 22:16:11.696  6447  6447 F DEBUG   :     r8  fa0a8b0af9f95ccd  r9  00007ffcd5de80a0  r10 0000000000035620  r11 0000000000000206
+2026-12-10 22:16:11.696  6447  6447 F DEBUG   :     r12 0000000000000000  r13 000000000000000c  r14 00007c3a1b8e9cc0  r15 00007c3a1b8e9c48
+2026-12-10 22:16:11.696  6447  6447 F DEBUG   :     rdi 0000000000000005  rsi 00000000c0306201
+2026-12-10 22:16:11.696  6447  6447 F DEBUG   :     rbp 0000000000000001  rsp 00007ffcd5d9ae78  rip 00007c3afbcbd527
+2026-12-10 22:16:11.696  6447  6447 F DEBUG   : 5 total frames
+2026-12-10 22:16:11.696  6447  6447 F DEBUG   : backtrace:
+2026-12-10 22:16:11.696  6447  6447 F DEBUG   :       #00 pc 00000000000b8527  /apex/com.android.runtime/lib64/bionic/libc.so (__ioctl+7) (BuildId: 627fa002ea9ffdfba6f231ae3a8c8609)
+2026-12-10 22:16:11.696  6447  6447 F DEBUG   :       #01 pc 000000000006b438  /apex/com.android.runtime/lib64/bionic/libc.so (ioctl+216) (BuildId: 627fa002ea9ffdfba6f231ae3a8c8609)
+2026-12-10 22:16:11.696  6447  6447 F DEBUG   :       #02 pc 0000000000083927  /system/lib64/libbinder.so (android::IPCThreadState::joinThreadPool(bool)+343) (BuildId: af0604d4331b003351329f2603114ec6)
+2026-12-10 22:16:11.696  6447  6447 F DEBUG   :       #03 pc 0000000000002225  /system/bin/mediametrics (main.cfi+437) (BuildId: 49f8730278c4a70ba5f7d670b418527c)
+2026-12-10 22:16:11.696  6447  6447 F DEBUG   :       #04 pc 00000000000529ff  /apex/com.android.runtime/lib64/bionic/libc.so (__libc_init+95) (BuildId: 627fa002ea9ffdfba6f231ae3a8c8609)
+2026-12-10 22:16:11.698   241   241 E tombstoned: Tombstone written to: tombstone_01
+2026-12-10 22:16:11.680     0     0 I init    : Untracked pid 6447 exited with status 0
+2026-12-10 22:16:11.680     0     0 I init    : Untracked pid 6447 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:11.681     0     0 I init    : Untracked pid 6449 exited with status 0
+2026-12-10 22:16:11.682     0     0 I init    : Untracked pid 6449 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:11.683     0     0 I init    : Service 'mediametrics' (pid 532) received signal 6
+2026-12-10 22:16:11.683     0     0 I init    : Sending signal 9 to service 'mediametrics' (pid 532) process group...
+2026-12-10 22:16:11.685     0     0 I init    : starting service 'mediametrics'...
+2026-12-10 22:16:11.707     0     0 I init    : ... started service 'mediametrics' has pid 6452
+2026-12-10 22:16:11.752  6452  6452 I libc    : malloc_limit: Allocation limit enabled, max size 134217728 bytes
+2026-12-10 22:16:13.872     0     0 I init    : starting service 'btlinux-1.1'...
+2026-12-10 22:16:13.900     0     0 I init    : ... started service 'btlinux-1.1' has pid 6467
+2026-12-10 22:16:13.901     0     0 I init    : Service 'btlinux-1.1' (pid 6467) exited with status 0
+2026-12-10 22:16:13.902     0     0 I init    : Sending signal 9 to service 'btlinux-1.1' (pid 6467) process group...
+2026-12-10 22:16:17.744  6452  6452 F libc    : Fatal signal 6 (SIGABRT), code 0 (SI_USER from pid 6473, uid 0) in tid 6452 (mediametrics), pid 6452 (mediametrics)
+2026-12-10 22:16:17.750  6478  6478 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdTombstoneProto
+2026-12-10 22:16:17.751  6478  6478 I crash_dump64: performing dump of process 6452 (target tid = 6452)
+2026-12-10 22:16:17.768  6478  6478 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+2026-12-10 22:16:17.769  6478  6478 F DEBUG   : Build fingerprint: 'google/sdk_gcar_x86_64/emulator_car64_x86_64:14/UAA1.250512.001.A1/17031044:userdebug/dev-keys'
+2026-12-10 22:16:17.769  6478  6478 F DEBUG   : Revision: '0'
+2026-12-10 22:16:17.769  6478  6478 F DEBUG   : ABI: 'x86_64'
+2026-12-10 22:16:17.769  6478  6478 F DEBUG   : Timestamp: 2026-12-10 22:16:17.752003907+0100
+2026-12-10 22:16:17.769  6478  6478 F DEBUG   : Process uptime: 7s
+2026-12-10 22:16:17.769  6478  6478 F DEBUG   : Cmdline: media.metrics diametrics
+2026-12-10 22:16:17.769  6478  6478 F DEBUG   : pid: 6452, tid: 6452, name: mediametrics  >>> media.metrics <<<
+2026-12-10 22:16:17.769  6478  6478 F DEBUG   : uid: 1013
+2026-12-10 22:16:17.769  6478  6478 F DEBUG   : signal 6 (SIGABRT), code 0 (SI_USER from pid 6473, uid 0), fault addr --------
+2026-12-10 22:16:17.769  6478  6478 F DEBUG   :     rax fffffffffffffffc  rbx 00007f83f8adf980  rcx 00007f8610145527  rdx 00007ffda6c42ec0
+2026-12-10 22:16:17.769  6478  6478 F DEBUG   :     r8  9c10000000026003  r9  00007f861015a040  r10 0000000000000008  r11 0000000000000206
+2026-12-10 22:16:17.769  6478  6478 F DEBUG   :     r12 0000000000000000  r13 0000000000000000  r14 00007f83f8adfaa0  r15 00007f83f8adfa28
+2026-12-10 22:16:17.769  6478  6478 F DEBUG   :     rdi 0000000000000005  rsi 00000000c0306201
+2026-12-10 22:16:17.769  6478  6478 F DEBUG   :     rbp 0000000000000001  rsp 00007ffda6c42da8  rip 00007f8610145527
+2026-12-10 22:16:17.769  6478  6478 F DEBUG   : 5 total frames
+2026-12-10 22:16:17.769  6478  6478 F DEBUG   : backtrace:
+2026-12-10 22:16:17.769  6478  6478 F DEBUG   :       #00 pc 00000000000b8527  /apex/com.android.runtime/lib64/bionic/libc.so (__ioctl+7) (BuildId: 627fa002ea9ffdfba6f231ae3a8c8609)
+2026-12-10 22:16:17.769  6478  6478 F DEBUG   :       #01 pc 000000000006b438  /apex/com.android.runtime/lib64/bionic/libc.so (ioctl+216) (BuildId: 627fa002ea9ffdfba6f231ae3a8c8609)
+2026-12-10 22:16:17.769  6478  6478 F DEBUG   :       #02 pc 0000000000083927  /system/lib64/libbinder.so (android::IPCThreadState::joinThreadPool(bool)+343) (BuildId: af0604d4331b003351329f2603114ec6)
+2026-12-10 22:16:17.769  6478  6478 F DEBUG   :       #03 pc 0000000000002225  /system/bin/mediametrics (main.cfi+437) (BuildId: 49f8730278c4a70ba5f7d670b418527c)
+2026-12-10 22:16:17.769  6478  6478 F DEBUG   :       #04 pc 00000000000529ff  /apex/com.android.runtime/lib64/bionic/libc.so (__libc_init+95) (BuildId: 627fa002ea9ffdfba6f231ae3a8c8609)
+2026-12-10 22:16:17.771   241   241 E tombstoned: Tombstone written to: tombstone_02
+2026-12-10 22:16:17.752     0     0 I init    : Untracked pid 6478 exited with status 0
+2026-12-10 22:16:17.753     0     0 I init    : Untracked pid 6478 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:17.754     0     0 I init    : Untracked pid 6480 exited with status 0
+2026-12-10 22:16:17.754     0     0 I init    : Untracked pid 6480 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:17.755     0     0 I init    : Service 'mediametrics' (pid 6452) received signal 6
+2026-12-10 22:16:17.755     0     0 I init    : Sending signal 9 to service 'mediametrics' (pid 6452) process group...
+2026-12-10 22:16:17.758     0     0 I init    : starting service 'mediametrics'...
+2026-12-10 22:16:17.790     0     0 I init    : ... started service 'mediametrics' has pid 6483
+2026-12-10 22:16:17.839  6483  6483 I libc    : malloc_limit: Allocation limit enabled, max size 134217728 bytes
+2026-12-10 22:16:18.877     0     0 I init    : starting service 'btlinux-1.1'...
+2026-12-10 22:16:18.891     0     0 I init    : ... started service 'btlinux-1.1' has pid 6489
+2026-12-10 22:16:18.896     0     0 I init    : Service 'btlinux-1.1' (pid 6489) exited with status 0
+2026-12-10 22:16:18.896     0     0 I init    : Sending signal 9 to service 'btlinux-1.1' (pid 6489) process group...
+2026-12-10 22:16:23.833  6483  6483 F libc    : Fatal signal 6 (SIGABRT), code 0 (SI_USER from pid 6498, uid 0) in tid 6483 (mediametrics), pid 6483 (mediametrics)
+2026-12-10 22:16:23.839  6503  6503 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdTombstoneProto
+2026-12-10 22:16:23.840  6503  6503 I crash_dump64: performing dump of process 6483 (target tid = 6483)
+2026-12-10 22:16:23.857  6503  6503 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+2026-12-10 22:16:23.857  6503  6503 F DEBUG   : Build fingerprint: 'google/sdk_gcar_x86_64/emulator_car64_x86_64:14/UAA1.250512.001.A1/17031044:userdebug/dev-keys'
+2026-12-10 22:16:23.857  6503  6503 F DEBUG   : Revision: '0'
+2026-12-10 22:16:23.857  6503  6503 F DEBUG   : ABI: 'x86_64'
+2026-12-10 22:16:23.857  6503  6503 F DEBUG   : Timestamp: 2026-12-10 22:16:23.840580172+0100
+2026-12-10 22:16:23.857  6503  6503 F DEBUG   : Process uptime: 7s
+2026-12-10 22:16:23.857  6503  6503 F DEBUG   : Cmdline: media.metrics diametrics
+2026-12-10 22:16:23.857  6503  6503 F DEBUG   : pid: 6483, tid: 6483, name: mediametrics  >>> media.metrics <<<
+2026-12-10 22:16:23.857  6503  6503 F DEBUG   : uid: 1013
+2026-12-10 22:16:23.857  6503  6503 F DEBUG   : signal 6 (SIGABRT), code 0 (SI_USER from pid 6498, uid 0), fault addr --------
+2026-12-10 22:16:23.857  6503  6503 F DEBUG   :     rax fffffffffffffffc  rbx 00007caac93ad380  rcx 00007cace9962527  rdx 00007ffc30e6e220
+2026-12-10 22:16:23.857  6503  6503 F DEBUG   :     r8  0415000000026003  r9  00007cace9977040  r10 0000000000000008  r11 0000000000000206
+2026-12-10 22:16:23.857  6503  6503 F DEBUG   :     r12 0000000000000000  r13 0000000000000000  r14 00007caac93ad4a0  r15 00007caac93ad428
+2026-12-10 22:16:23.857  6503  6503 F DEBUG   :     rdi 0000000000000005  rsi 00000000c0306201
+2026-12-10 22:16:23.857  6503  6503 F DEBUG   :     rbp 0000000000000001  rsp 00007ffc30e6e108  rip 00007cace9962527
+2026-12-10 22:16:23.857  6503  6503 F DEBUG   : 5 total frames
+2026-12-10 22:16:23.857  6503  6503 F DEBUG   : backtrace:
+2026-12-10 22:16:23.857  6503  6503 F DEBUG   :       #00 pc 00000000000b8527  /apex/com.android.runtime/lib64/bionic/libc.so (__ioctl+7) (BuildId: 627fa002ea9ffdfba6f231ae3a8c8609)
+2026-12-10 22:16:23.857  6503  6503 F DEBUG   :       #01 pc 000000000006b438  /apex/com.android.runtime/lib64/bionic/libc.so (ioctl+216) (BuildId: 627fa002ea9ffdfba6f231ae3a8c8609)
+2026-12-10 22:16:23.857  6503  6503 F DEBUG   :       #02 pc 0000000000083927  /system/lib64/libbinder.so (android::IPCThreadState::joinThreadPool(bool)+343) (BuildId: af0604d4331b003351329f2603114ec6)
+2026-12-10 22:16:23.857  6503  6503 F DEBUG   :       #03 pc 0000000000002225  /system/bin/mediametrics (main.cfi+437) (BuildId: 49f8730278c4a70ba5f7d670b418527c)
+2026-12-10 22:16:23.857  6503  6503 F DEBUG   :       #04 pc 00000000000529ff  /apex/com.android.runtime/lib64/bionic/libc.so (__libc_init+95) (BuildId: 627fa002ea9ffdfba6f231ae3a8c8609)
+2026-12-10 22:16:23.859   241   241 E tombstoned: Tombstone written to: tombstone_03
+2026-12-10 22:16:23.842     0     0 I init    : Untracked pid 6503 exited with status 0
+2026-12-10 22:16:23.842     0     0 I init    : Untracked pid 6503 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:23.843     0     0 I init    : Service 'mediametrics' (pid 6483) received signal 6
+2026-12-10 22:16:23.843     0     0 I init    : Sending signal 9 to service 'mediametrics' (pid 6483) process group...
+2026-12-10 22:16:23.845     0     0 I init    : Untracked pid 6505 exited with status 0
+2026-12-10 22:16:23.846     0     0 I init    : Untracked pid 6505 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:23.846     0     0 I init    : starting service 'mediametrics'...
+2026-12-10 22:16:23.875     0     0 I init    : ... started service 'mediametrics' has pid 6508
+2026-12-10 22:16:23.879     0     0 I init    : starting service 'btlinux-1.1'...
+2026-12-10 22:16:23.928  6508  6508 I libc    : malloc_limit: Allocation limit enabled, max size 134217728 bytes
+2026-12-10 22:16:23.907     0     0 I init    : ... started service 'btlinux-1.1' has pid 6509
+2026-12-10 22:16:23.908     0     0 I init    : Service 'btlinux-1.1' (pid 6509) exited with status 0
+2026-12-10 22:16:23.908     0     0 I init    : Sending signal 9 to service 'btlinux-1.1' (pid 6509) process group...
+2026-12-10 22:16:28.906     0     0 I init    : starting service 'btlinux-1.1'...
+2026-12-10 22:16:28.934     0     0 I init    : ... started service 'btlinux-1.1' has pid 6515
+2026-12-10 22:16:28.939     0     0 I init    : Service 'btlinux-1.1' (pid 6515) exited with status 0
+2026-12-10 22:16:28.940     0     0 I init    : Sending signal 9 to service 'btlinux-1.1' (pid 6515) process group...
+2026-12-10 22:16:29.913   655   655 F libc    : Fatal signal 11 (SIGSEGV), code 0 (SI_USER from pid 6521, uid 0) in tid 655 (system_server), pid 655 (system_server)
+2026-12-10 22:16:29.965  6525  6525 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdTombstoneProto
+2026-12-10 22:16:29.966  6525  6525 I crash_dump64: performing dump of process 655 (target tid = 655)
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   : Build fingerprint: 'google/sdk_gcar_x86_64/emulator_car64_x86_64:14/UAA1.250512.001.A1/17031044:userdebug/dev-keys'
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   : Revision: '0'
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   : ABI: 'x86_64'
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   : Timestamp: 2026-12-10 22:16:29.970807446+0100
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   : Process uptime: 555s
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   : Cmdline: system_server
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   : pid: 655, tid: 655, name: system_server  >>> system_server <<<
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   : uid: 1000
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   : signal 11 (SIGSEGV), code 0 (SI_USER from pid 6521, uid 0), fault addr --------
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   :     rax fffffffffffffffc  rbx 0000000000000000  rcx 00007bb2e67774ea  rdx 0000000000000010
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   :     r8  0000000000000000  r9  0000000000000008  r10 0000000000000cfc  r11 0000000000000246
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   :     r12 00007bb1ff9fe7d0  r13 00007bb1ff9fe7e8  r14 0000000000000000  r15 0000000000000cfc
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   :     rdi 000000000000003d  rsi 00007ffecb641810
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   :     rbp 0000000000000cfc  rsp 00007ffecb6417a8  rip 00007bb2e67774ea
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   : 24 total frames
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   : backtrace:
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   :       #00 pc 00000000000b94ea  /apex/com.android.runtime/lib64/bionic/libc.so (__epoll_pwait+10) (BuildId: 627fa002ea9ffdfba6f231ae3a8c8609)
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   :       #01 pc 000000000000f9b2  /system/lib64/libutils.so (android::Looper::pollOnce(int, int*, int*, void**)+306) (BuildId: 1e432970a986f4ebe3413e00d1f9db0f)
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   :       #02 pc 000000000017aeb3  /system/lib64/libandroid_runtime.so (android::android_os_MessageQueue_nativePollOnce(_JNIEnv*, _jobject*, long, int)+35) (BuildId: 77e41a37cdd48cb2f7c16677a617f420)
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   :       #03 pc 00000000001f6cc4  /system/framework/x86_64/boot-framework.oat (art_jni_trampoline+132) (BuildId: cf5523c9b23af2e9f556868dad0b564a71c35fc0)
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   :       #04 pc 00000000005c3837  /system/framework/x86_64/boot-framework.oat (android.os.MessageQueue.next+327) (BuildId: cf5523c9b23af2e9f556868dad0b564a71c35fc0)
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   :       #05 pc 00000000005c0cb6  /system/framework/x86_64/boot-framework.oat (android.os.Looper.loopOnce+150) (BuildId: cf5523c9b23af2e9f556868dad0b564a71c35fc0)
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   :       #06 pc 00000000005c0b51  /system/framework/x86_64/boot-framework.oat (android.os.Looper.loop+481) (BuildId: cf5523c9b23af2e9f556868dad0b564a71c35fc0)
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   :       #07 pc 00000000004e0bdd  /system/framework/oat/x86_64/services.odex (com.android.server.SystemServer.run+5853) (BuildId: 0f3d371363ea57195b36724fa494cedc9de015f9)
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   :       #08 pc 00000000004deece  /system/framework/oat/x86_64/services.odex (com.android.server.SystemServer.main+94) (BuildId: 0f3d371363ea57195b36724fa494cedc9de015f9)
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   :       #09 pc 00000000003789a6  /apex/com.android.art/lib64/libart.so (art_quick_invoke_static_stub+806) (BuildId: 13c8339fe326e67235289f2b1ae30e1c)
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   :       #10 pc 00000000003c553f  /apex/com.android.art/lib64/libart.so (art::ArtMethod::Invoke(art::Thread*, unsigned int*, unsigned int, art::JValue*, char const*)+255) (BuildId: 13c8339fe326e67235289f2b1ae30e1c)
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   :       #11 pc 00000000007c8504  /apex/com.android.art/lib64/libart.so (_jobject* art::InvokeMethod<(art::PointerSize)8>(art::ScopedObjectAccessAlreadyRunnable const&, _jobject*, _jobject*, _jobject*, unsigned long)+1476) (BuildId: 13c8339fe326e67235289f2b1ae30e1c)
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   :       #12 pc 0000000000733017  /apex/com.android.art/lib64/libart.so (art::Method_invoke(_JNIEnv*, _jobject*, _jobject*, _jobjectArray*) (.__uniq.165753521025965369065708152063621506277)+39) (BuildId: 13c8339fe326e67235289f2b1ae30e1c)
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   :       #13 pc 00000000000a3ac0  /system/framework/x86_64/boot.oat (art_jni_trampoline+128) (BuildId: 7cc97d1be874fdaa55c3ba76781b06a4aa96bcc1)
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   :       #14 pc 00000000007df1f9  /system/framework/x86_64/boot-framework.oat (com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run+137) (BuildId: cf5523c9b23af2e9f556868dad0b564a71c35fc0)
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   :       #15 pc 00000000007e9346  /system/framework/x86_64/boot-framework.oat (com.android.internal.os.ZygoteInit.main+2726) (BuildId: cf5523c9b23af2e9f556868dad0b564a71c35fc0)
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   :       #16 pc 00000000003789a6  /apex/com.android.art/lib64/libart.so (art_quick_invoke_static_stub+806) (BuildId: 13c8339fe326e67235289f2b1ae30e1c)
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   :       #17 pc 00000000003c553f  /apex/com.android.art/lib64/libart.so (art::ArtMethod::Invoke(art::Thread*, unsigned int*, unsigned int, art::JValue*, char const*)+255) (BuildId: 13c8339fe326e67235289f2b1ae30e1c)
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   :       #18 pc 00000000007c8faf  /apex/com.android.art/lib64/libart.so (art::JValue art::InvokeWithVarArgs<art::ArtMethod*>(art::ScopedObjectAccessAlreadyRunnable const&, _jobject*, art::ArtMethod*, __va_list_tag*)+399) (BuildId: 13c8339fe326e67235289f2b1ae30e1c)
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   :       #19 pc 000000000068900e  /apex/com.android.art/lib64/libart.so (art::JNI<true>::CallStaticVoidMethodV(_JNIEnv*, _jclass*, _jmethodID*, __va_list_tag*)+574) (BuildId: 13c8339fe326e67235289f2b1ae30e1c)
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   :       #20 pc 00000000000dff58  /system/lib64/libandroid_runtime.so (_JNIEnv::CallStaticVoidMethod(_jclass*, _jmethodID*, ...)+136) (BuildId: 77e41a37cdd48cb2f7c16677a617f420)
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   :       #21 pc 00000000000eca00  /system/lib64/libandroid_runtime.so (android::AndroidRuntime::start(char const*, android::Vector<android::String8> const&, bool)+896) (BuildId: 77e41a37cdd48cb2f7c16677a617f420)
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   :       #22 pc 0000000000002fa6  /system/bin/app_process64 (main+1622) (BuildId: f11cda2b6bb6bff1e502077a2f3e6cf7)
+2026-12-10 22:16:30.357  6525  6525 F DEBUG   :       #23 pc 00000000000529ff  /apex/com.android.runtime/lib64/bionic/libc.so (__libc_init+95) (BuildId: 627fa002ea9ffdfba6f231ae3a8c8609)
+2026-12-10 22:16:30.375   241   241 E tombstoned: Tombstone written to: tombstone_04
+2026-12-10 22:16:30.362     0     0 I init    : Untracked pid 6525 exited with status 0
+2026-12-10 22:16:30.362     0     0 I init    : Untracked pid 6525 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:30.370     0     0 I init    : Untracked pid 6527 exited with status 0
+2026-12-10 22:16:30.371     0     0 I init    : Untracked pid 6527 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:30.904     0     0 I init    : Service 'zygote' (pid 379) received signal 9
+2026-12-10 22:16:30.904     0     0 I init    : Sending signal 9 to service 'zygote' (pid 379) process group...
+2026-12-10 22:16:30.914     0     0 I init    : starting service 'exec 28 (/system/bin/vdc volume abort_fuse)'...
+2026-12-10 22:16:30.934     0     0 I init    : ... started service 'exec 28 (/system/bin/vdc volume abort_fuse)' has pid 6546
+2026-12-10 22:16:30.935     0     0 I init    : Command 'write /sys/power/state on' action=onrestart (<Service 'zygote' onrestart>:2) took 0ms and failed: Unable to write to file '/sys/power/state': Unable to write file contents: Invalid argument
+2026-12-10 22:16:30.938     0     0 I init    : Sending signal 9 to service 'audioserver' (pid 455) process group...
+2026-12-10 22:16:31.128     0     0 I init    : Command 'restart audioserver' action=onrestart (<Service 'zygote' onrestart>:4) took 189ms and succeeded
+2026-12-10 22:16:31.129     0     0 I init    : Sending signal 9 to service 'cameraserver' (pid 520) process group...
+2026-12-10 22:16:31.137     0     0 I init    : Sending signal 9 to service 'media' (pid 533) process group...
+2026-12-10 22:16:31.145     0     0 I init    : Command 'restart media.tuner' action=onrestart (<Service 'zygote' onrestart>:7) took 0ms and failed: service media.tuner not found
+2026-12-10 22:16:31.147     0     0 I init    : Sending signal 9 to service 'netd' (pid 378) process group...
+2026-12-10 22:16:31.155     0     0 I init    : Sending signal 9 to service 'wificond' (pid 537) process group...
+2026-12-10 22:16:31.162     0     0 I init    : Service 'netd' (pid 378) received signal 9
+2026-12-10 22:16:31.163     0     0 I init    : Command 'restart zygote_secondary' action=onrestart (<Service 'netd' onrestart>:2) took 0ms and failed: service zygote_secondary not found
+2026-12-10 22:16:31.164     0     0 I init    : Service 'audioserver' (pid 455) received signal 9
+2026-12-10 22:16:31.165     0     0 I init    : Sending signal 9 to service 'vendor.audio-hal' (pid 385) process group...
+2026-12-10 22:16:31.172     0     0 I init    : Command 'restart vendor.audio-hal-aidl' action=onrestart (<Service 'audioserver' onrestart>:2) took 0ms and failed: service vendor.audio-hal-aidl not found
+2026-12-10 22:16:31.173     0     0 I init    : Command 'restart vendor.audio-effect-hal-aidl' action=onrestart (<Service 'audioserver' onrestart>:3) took 0ms and failed: service vendor.audio-effect-hal-aidl not found
+2026-12-10 22:16:31.174     0     0 I init    : Command 'restart vendor.audio-hal-4-0-msd' action=onrestart (<Service 'audioserver' onrestart>:4) took 0ms and failed: service vendor.audio-hal-4-0-msd not found
+2026-12-10 22:16:31.175     0     0 I init    : Command 'restart audio_proxy_service' action=onrestart (<Service 'audioserver' onrestart>:5) took 0ms and failed: service audio_proxy_service not found
+2026-12-10 22:16:31.177     0     0 I init    : Service 'vendor.audio-hal' (pid 385) received signal 9
+2026-12-10 22:16:31.178     0     0 I init    : Service 'cameraserver' (pid 520) received signal 9
+2026-12-10 22:16:31.179     0     0 I init    : Service 'media' (pid 533) received signal 9
+2026-12-10 22:16:31.179     0     0 I init    : Service 'wificond' (pid 537) received signal 9
+2026-12-10 22:16:31.180     0     0 I init    : Service 'wpa_supplicant' (pid 858) exited with status 0 oneshot service took 551.836975 seconds in background
+2026-12-10 22:16:31.181     0     0 I init    : Sending signal 9 to service 'wpa_supplicant' (pid 858) process group...
+2026-12-10 22:16:31.182     0     0 I init    : Untracked pid 887 received signal 9
+2026-12-10 22:16:31.182     0     0 I init    : Untracked pid 887 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.183     0     0 I init    : Untracked pid 981 received signal 9
+2026-12-10 22:16:31.184     0     0 I init    : Untracked pid 981 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.185     0     0 I init    : Untracked pid 1009 received signal 9
+2026-12-10 22:16:31.185     0     0 I init    : Untracked pid 1009 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.186     0     0 I init    : Untracked pid 1011 received signal 9
+2026-12-10 22:16:31.186     0     0 I init    : Untracked pid 1011 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.187     0     0 I init    : Untracked pid 1042 received signal 9
+2026-12-10 22:16:31.187     0     0 I init    : Untracked pid 1042 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.188     0     0 I init    : Untracked pid 1044 received signal 9
+2026-12-10 22:16:31.189     0     0 I init    : Untracked pid 1044 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.190     0     0 I init    : Untracked pid 1057 received signal 9
+2026-12-10 22:16:31.190     0     0 I init    : Untracked pid 1057 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.191     0     0 I init    : Untracked pid 1078 received signal 9
+2026-12-10 22:16:31.192     0     0 I init    : Untracked pid 1078 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.193     0     0 I init    : Untracked pid 1104 received signal 9
+2026-12-10 22:16:31.193     0     0 I init    : Untracked pid 1104 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.195     0     0 I init    : Untracked pid 1138 received signal 9
+2026-12-10 22:16:31.195     0     0 I init    : Untracked pid 1138 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.196     0     0 I init    : Untracked pid 1165 received signal 9
+2026-12-10 22:16:31.196     0     0 I init    : Untracked pid 1165 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.197     0     0 I init    : Untracked pid 1225 received signal 9
+2026-12-10 22:16:31.198     0     0 I init    : Untracked pid 1225 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.199     0     0 I init    : Untracked pid 1244 received signal 9
+2026-12-10 22:16:31.199     0     0 I init    : Untracked pid 1244 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.200     0     0 I init    : Untracked pid 1356 received signal 9
+2026-12-10 22:16:31.200     0     0 I init    : Untracked pid 1356 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.201     0     0 I init    : Untracked pid 1378 received signal 9
+2026-12-10 22:16:31.202     0     0 I init    : Untracked pid 1378 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.202     0     0 I init    : Untracked pid 1483 received signal 9
+2026-12-10 22:16:31.203     0     0 I init    : Untracked pid 1483 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.203     0     0 I init    : Untracked pid 1630 received signal 9
+2026-12-10 22:16:31.204     0     0 I init    : Untracked pid 1630 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.204     0     0 I init    : Untracked pid 1689 received signal 9
+2026-12-10 22:16:31.205     0     0 I init    : Untracked pid 1689 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.206     0     0 I init    : Untracked pid 1781 received signal 9
+2026-12-10 22:16:31.206     0     0 I init    : Untracked pid 1781 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.207     0     0 I init    : Untracked pid 1834 received signal 9
+2026-12-10 22:16:31.208     0     0 I init    : Untracked pid 1834 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.209     0     0 I init    : Untracked pid 1858 received signal 9
+2026-12-10 22:16:31.209     0     0 I init    : Untracked pid 1858 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.210     0     0 I init    : Untracked pid 1863 received signal 9
+2026-12-10 22:16:31.210     0     0 I init    : Untracked pid 1863 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.211     0     0 I init    : Untracked pid 1903 received signal 9
+2026-12-10 22:16:31.211     0     0 I init    : Untracked pid 1903 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.212     0     0 I init    : Untracked pid 1988 received signal 9
+2026-12-10 22:16:31.213     0     0 I init    : Untracked pid 1988 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.213     0     0 I init    : Untracked pid 2018 received signal 9
+2026-12-10 22:16:31.214     0     0 I init    : Untracked pid 2018 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.215     0     0 I init    : Untracked pid 2073 received signal 9
+2026-12-10 22:16:31.215     0     0 I init    : Untracked pid 2073 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.216     0     0 I init    : Untracked pid 2211 received signal 9
+2026-12-10 22:16:31.216     0     0 I init    : Untracked pid 2211 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.217     0     0 I init    : Untracked pid 2249 received signal 9
+2026-12-10 22:16:31.218     0     0 I init    : Untracked pid 2249 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.219     0     0 I init    : Untracked pid 2278 received signal 9
+2026-12-10 22:16:31.219     0     0 I init    : Untracked pid 2278 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.220     0     0 I init    : Untracked pid 2335 received signal 9
+2026-12-10 22:16:31.221     0     0 I init    : Untracked pid 2335 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.221     0     0 I init    : Untracked pid 2394 received signal 9
+2026-12-10 22:16:31.222     0     0 I init    : Untracked pid 2394 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.222     0     0 I init    : Untracked pid 2502 received signal 9
+2026-12-10 22:16:31.223     0     0 I init    : Untracked pid 2502 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.223     0     0 I init    : Untracked pid 2552 received signal 9
+2026-12-10 22:16:31.224     0     0 I init    : Untracked pid 2552 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.225     0     0 I init    : Untracked pid 2583 received signal 9
+2026-12-10 22:16:31.225     0     0 I init    : Untracked pid 2583 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.226     0     0 I init    : Untracked pid 2723 received signal 9
+2026-12-10 22:16:31.226     0     0 I init    : Untracked pid 2723 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.227     0     0 I init    : Untracked pid 2755 received signal 9
+2026-12-10 22:16:31.227     0     0 I init    : Untracked pid 2755 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.228     0     0 I init    : Untracked pid 2819 received signal 9
+2026-12-10 22:16:31.229     0     0 I init    : Untracked pid 2819 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.229     0     0 I init    : Untracked pid 2875 received signal 9
+2026-12-10 22:16:31.230     0     0 I init    : Untracked pid 2875 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.231     0     0 I init    : Untracked pid 2916 received signal 9
+2026-12-10 22:16:31.231     0     0 I init    : Untracked pid 2916 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.232     0     0 I init    : Untracked pid 2950 received signal 9
+2026-12-10 22:16:31.232     0     0 I init    : Untracked pid 2950 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.233     0     0 I init    : Untracked pid 2985 received signal 9
+2026-12-10 22:16:31.234     0     0 I init    : Untracked pid 2985 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.234     0     0 I init    : Untracked pid 3007 received signal 9
+2026-12-10 22:16:31.235     0     0 I init    : Untracked pid 3007 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.235     0     0 I init    : Untracked pid 3033 received signal 9
+2026-12-10 22:16:31.236     0     0 I init    : Untracked pid 3033 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.236     0     0 I init    : Untracked pid 3066 received signal 9
+2026-12-10 22:16:31.237     0     0 I init    : Untracked pid 3066 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.238     0     0 I init    : Untracked pid 3090 received signal 9
+2026-12-10 22:16:31.238     0     0 I init    : Untracked pid 3090 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.239     0     0 I init    : Untracked pid 3131 received signal 9
+2026-12-10 22:16:31.240     0     0 I init    : Untracked pid 3131 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.241     0     0 I init    : Untracked pid 3160 received signal 9
+2026-12-10 22:16:31.241     0     0 I init    : Untracked pid 3160 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.242     0     0 I init    : Untracked pid 3176 received signal 9
+2026-12-10 22:16:31.242     0     0 I init    : Untracked pid 3176 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.243     0     0 I init    : Untracked pid 3207 received signal 9
+2026-12-10 22:16:31.243     0     0 I init    : Untracked pid 3207 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.244     0     0 I init    : Untracked pid 3253 received signal 9
+2026-12-10 22:16:31.245     0     0 I init    : Untracked pid 3253 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.246     0     0 I init    : Untracked pid 3283 received signal 9
+2026-12-10 22:16:31.246     0     0 I init    : Untracked pid 3283 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.247     0     0 I init    : Untracked pid 3309 received signal 9
+2026-12-10 22:16:31.248     0     0 I init    : Untracked pid 3309 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.248     0     0 I init    : Untracked pid 3340 received signal 9
+2026-12-10 22:16:31.249     0     0 I init    : Untracked pid 3340 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.250     0     0 I init    : Untracked pid 3385 received signal 9
+2026-12-10 22:16:31.250     0     0 I init    : Untracked pid 3385 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.251     0     0 I init    : Untracked pid 3415 received signal 9
+2026-12-10 22:16:31.251     0     0 I init    : Untracked pid 3415 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.252     0     0 I init    : Untracked pid 3434 received signal 9
+2026-12-10 22:16:31.252     0     0 I init    : Untracked pid 3434 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.253     0     0 I init    : Untracked pid 3468 received signal 9
+2026-12-10 22:16:31.254     0     0 I init    : Untracked pid 3468 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.255     0     0 I init    : Untracked pid 3508 received signal 9
+2026-12-10 22:16:31.255     0     0 I init    : Untracked pid 3508 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.256     0     0 I init    : Untracked pid 3562 received signal 9
+2026-12-10 22:16:31.257     0     0 I init    : Untracked pid 3562 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.257     0     0 I init    : Untracked pid 3590 received signal 9
+2026-12-10 22:16:31.258     0     0 I init    : Untracked pid 3590 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.259     0     0 I init    : Untracked pid 3630 received signal 9
+2026-12-10 22:16:31.259     0     0 I init    : Untracked pid 3630 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.260     0     0 I init    : Untracked pid 3659 received signal 9
+2026-12-10 22:16:31.260     0     0 I init    : Untracked pid 3659 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.261     0     0 I init    : Untracked pid 3687 received signal 9
+2026-12-10 22:16:31.261     0     0 I init    : Untracked pid 3687 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.262     0     0 I init    : Untracked pid 3714 received signal 9
+2026-12-10 22:16:31.262     0     0 I init    : Untracked pid 3714 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.263     0     0 I init    : Untracked pid 3747 received signal 9
+2026-12-10 22:16:31.264     0     0 I init    : Untracked pid 3747 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.264     0     0 I init    : Untracked pid 6348 received signal 9
+2026-12-10 22:16:31.265     0     0 I init    : Untracked pid 6348 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.265     0     0 I init    : Untracked pid 6406 received signal 9
+2026-12-10 22:16:31.266     0     0 I init    : Untracked pid 6406 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.266     0     0 I init    : Service 'exec 28 (/system/bin/vdc volume abort_fuse)' (pid 6546) exited with status 0 oneshot service took 0.348000 seconds in background
+2026-12-10 22:16:31.267     0     0 I init    : Sending signal 9 to service 'exec 28 (/system/bin/vdc volume abort_fuse)' (pid 6546) process group...
+2026-12-10 22:16:31.269     0     0 I init    : Untracked pid 411 received signal 9
+2026-12-10 22:16:31.269     0     0 I init    : Untracked pid 411 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.270     0     0 I init    : Untracked pid 414 received signal 9
+2026-12-10 22:16:31.270     0     0 I init    : Untracked pid 414 did not have an associated service entry and will not be reaped
+2026-12-10 22:16:31.271     0     0 I init    : starting service 'bootanim'...
+2026-12-10 22:16:31.307     0     0 I init    : ... started service 'bootanim' has pid 6559
+2026-12-10 22:16:31.307     0     0 I init    : Control message: Processed ctl.start for 'bootanim' from pid: 465 (/system/bin/surfaceflinger)
+2026-12-10 22:16:31.309     0     0 I init    : starting service 'zygote'...
+2026-12-10 22:16:31.309     0     0 I init    : Created socket '/dev/socket/zygote', mode 660, user 0, group 1000
+2026-12-10 22:16:31.310     0     0 I init    : Created socket '/dev/socket/usap_pool_primary', mode 660, user 0, group 1000
+2026-12-10 22:16:31.312     0     0 I init    : ... started service 'zygote' has pid 6561
+2026-12-10 22:16:31.312     0     0 I init    : starting service 'audioserver'...
+2026-12-10 22:16:31.351     0     0 I init    : ... started service 'audioserver' has pid 6562
+2026-12-10 22:16:31.352     0     0 I init    : starting service 'cameraserver'...
+2026-12-10 22:16:31.353     0     0 I init    : ... started service 'cameraserver' has pid 6563
+2026-12-10 22:16:31.355     0     0 I init    : starting service 'media'...
+2026-12-10 22:16:31.356     0     0 I init    : ... started service 'media' has pid 6564
+2026-12-10 22:16:31.357     0     0 I init    : starting service 'netd'...
+2026-12-10 22:16:31.358     0     0 I init    : Created socket '/dev/socket/dnsproxyd', mode 660, user 0, group 3003
+2026-12-10 22:16:31.359     0     0 I init    : Created socket '/dev/socket/mdns', mode 660, user 0, group 1000
+2026-12-10 22:16:31.359     0     0 I init    : Created socket '/dev/socket/fwmarkd', mode 660, user 0, group 3003
+2026-12-10 22:16:31.361     0     0 I init    : ... started service 'netd' has pid 6565
+2026-12-10 22:16:31.362     0     0 I init    : starting service 'wificond'...
+2026-12-10 22:16:31.364     0     0 I init    : ... started service 'wificond' has pid 6566
+2026-12-10 22:16:31.365     0     0 I init    : starting service 'vendor.audio-hal'...
+2026-12-10 22:16:31.367     0     0 I init    : ... started service 'vendor.audio-hal' has pid 6567
+2026-12-10 22:16:31.367     0     0 I init    : Service 'bootanim' (pid 6559) exited with status 0 oneshot service took 0.095000 seconds in background
+2026-12-10 22:16:31.368     0     0 I init    : Sending signal 9 to service 'bootanim' (pid 6559) process group...
+2026-12-10 22:16:31.374     0     0 I init    : service 'vendor.audio-hal' requested start, but it is already running (flags: 4)
+2026-12-10 22:16:31.409  6561  6561 D AndroidRuntime: >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+2026-12-10 22:16:31.409  6561  6561 I boot_progress_start: 565409
+2026-12-10 22:16:31.412  6561  6561 I AndroidRuntime: Using default boot image
+2026-12-10 22:16:31.412  6561  6561 I AndroidRuntime: Leaving lock profiling enabled
+2026-12-10 22:16:31.455  6564  6564 I mediaserver: ServiceManager: 0x7fe51dc25190
+2026-12-10 22:16:31.477  6562  6562 I libc    : malloc_limit: Allocation limit enabled, max size 518986940 bytes
+2026-12-10 22:16:31.507  6561  6561 I boot_progress_preload_start: 565507
+2026-12-10 22:16:31.533  6563  6563 I cameraserver: ServiceManager: 0x7de2e1ed3e10
+2026-12-10 22:16:31.566  6563  6563 I cameraserver: ServiceManager: 0x7de2e1ed3e10 done instantiate
+2026-12-10 22:16:32.014  6561  6561 I boot_progress_preload_end: 566014
+2026-12-10 22:16:32.170  6652  6652 I boot_progress_system_run: 566170
+2026-12-10 22:16:32.379     0     0 I init    : Control message: Processed ctl.interface_start for 'aidl/apexservice' from pid: 159 (/system/bin/servicemanager)
+2026-12-10 22:16:32.560  6652  6652 I ActivityManager: Memory class: 192
+2026-12-10 22:16:32.679  6652  6652 I Watchdog: Pausing HandlerChecker: main thread for reason: packagemanagermain. Pause count: 1
+2026-12-10 22:16:32.681  6652  6652 I boot_progress_pms_start: 566681
+2026-12-10 22:16:32.845  6652  6652 I boot_progress_pms_system_scan_start: 566845
+2026-12-10 22:16:33.019  6652  6652 I boot_progress_pms_data_scan_start: 567019
+2026-12-10 22:16:33.021  6652  6652 I boot_progress_pms_scan_end: 567021
+2026-12-10 22:16:33.084  6652  6652 I boot_progress_pms_ready: 567084
+2026-12-10 22:16:33.101  6652  6652 I Watchdog: Resuming HandlerChecker: main thread for reason: packagemanagermain. Pause count: 0
+2026-12-10 22:16:33.123  6652  6652 I Watchdog: Pausing HandlerChecker: main thread for reason: moveab. Pause count: 1
+2026-12-10 22:16:33.123  6652  6652 I Watchdog: Resuming HandlerChecker: main thread for reason: moveab. Pause count: 0
+2026-12-10 22:16:33.130  6652  6713 I ActivityManager: Connection with lmkd established
+2026-12-10 22:16:33.167     0     0 I init    : starting service 'idmap2d'...
+2026-12-10 22:16:33.169     0     0 I init    : ... started service 'idmap2d' has pid 6745
+2026-12-10 22:16:33.169     0     0 I init    : Control message: Processed ctl.start for 'idmap2d' from pid: 6652 (system_server)
+2026-12-10 22:16:33.302  6652  6697 W ActivityTaskManager: Skip updateConfiguration because mWindowManager isn't set
+2026-12-10 22:16:33.404  6652  6652 D ActivityManager: Checking cgroup freezer: /sys/fs/cgroup/uid_0/pid_6561/cgroup.freeze
+2026-12-10 22:16:33.405  6652  6652 D ActivityManager: Checking binder freezer ioctl
+2026-12-10 22:16:33.405  6652  6652 D ActivityManager: Checking freezer profiles
+2026-12-10 22:16:33.405  6652  6652 D ActivityManager: Freezer supported: true
+2026-12-10 22:16:33.405  6652  6652 D ActivityManager: Freezer timeout set to 10000
+2026-12-10 22:16:33.405  6652  6652 D ActivityManager: Freezer exemption set to true
+2026-12-10 22:16:33.405  6652  6711 D ActivityManager: Freezer enabled
+2026-12-10 22:16:33.405  6652  6711 D ActivityManager: freezer override set to false
+2026-12-10 22:16:33.481  6652  6652 I ActivityTaskManager: Loaded persisted task ids for user 0
+2026-12-10 22:16:33.484  6652  6698 V WindowManager: Content Recording: Display 2 state was (0), is now (0), so update recording?
+2026-12-10 22:16:33.486  6652  6700 I sysui_multi_action: [757,1594,758,4,759,1,806,NULL]
+2026-12-10 22:16:33.516  6652  6652 I WindowManager: SAFE MODE not enabled
+2026-12-10 22:16:33.523  6652  6652 I ActivityTaskManager: Config changes=20005df8 {1.0 ?mcc0mnc [en_US] ldltr sw768dp w1024dp h768dp 160dpi xlrg land ?uimode ?night -touch qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1024, 768) mAppBounds=Rect(0, 0 - 1024, 768) mMaxBounds=Rect(0, 0 - 1024, 768) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} s.2 ?fontWeightAdjustment}
+2026-12-10 22:16:33.524  6652  6652 I WindowManager: Override config changes=60007dfc {1.0 ?mcc0mnc [en_US] ldltr sw768dp w1024dp h768dp 160dpi xlrg land ?uimode ?night -touch qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1024, 768) mAppBounds=Rect(0, 0 - 1024, 768) mMaxBounds=Rect(0, 0 - 1024, 768) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} s.2 ?fontWeightAdjustment} for displayId=0
+2026-12-10 22:16:33.524  6652  6652 I sysui_multi_action: [757,1659,758,4,759,2,1660,0]
+2026-12-10 22:16:33.524  6652  6652 I sysui_multi_action: [757,1659,758,4,759,2,1660,2]
+2026-12-10 22:16:33.526  6652  6652 I WindowManager: Override config changes=20005df8 {0.0 ?mcc0mnc ?localeList ?layoutDir sw528dp w528dp h792dp 160dpi lrg port ?uimode ?night -touch qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 528, 792) mAppBounds=Rect(0, 0 - 528, 792) mMaxBounds=Rect(0, 0 - 528, 792) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} ?fontWeightAdjustment} for displayId=2
+2026-12-10 22:16:33.526  6652  6652 I sysui_multi_action: [757,1659,758,4,759,1,1660,2]
+2026-12-10 22:16:33.527  6652  6652 I ActivityTaskManager: Config changes=8 {1.0 ?mcc0mnc [en_US] ldltr sw768dp w1024dp h768dp 160dpi xlrg land ?uimode ?night finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1024, 768) mAppBounds=Rect(0, 0 - 1024, 768) mMaxBounds=Rect(0, 0 - 1024, 768) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} s.4 ?fontWeightAdjustment}
+2026-12-10 22:16:33.527  6652  6652 I WindowManager: Override config changes=8 {1.0 ?mcc0mnc [en_US] ldltr sw768dp w1024dp h768dp 160dpi xlrg land ?uimode ?night finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1024, 768) mAppBounds=Rect(0, 0 - 1024, 768) mMaxBounds=Rect(0, 0 - 1024, 768) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} s.4 ?fontWeightAdjustment} for displayId=0
+2026-12-10 22:16:33.531  6652  6698 V WindowManager: Content Recording: Display 2 state was (0), is now (0), so update recording?
+2026-12-10 22:16:33.511     0     0 I init    : starting service 'exec 29 (/system/bin/extra_free_kbytes.sh 9216)'...
+2026-12-10 22:16:33.540  6652  6652 I Watchdog: Pausing HandlerChecker: main thread for reason: dexopt. Pause count: 1
+2026-12-10 22:16:33.541  6652  6652 I Watchdog: Resuming HandlerChecker: main thread for reason: dexopt. Pause count: 0
+2026-12-10 22:16:33.525     0     0 I init    : ... started service 'exec 29 (/system/bin/extra_free_kbytes.sh 9216)' has pid 6784
+2026-12-10 22:16:33.526     0     0 I init    : SVC_EXEC service 'exec 29 (/system/bin/extra_free_kbytes.sh 9216)' pid 6784 (uid 0 gid 0+0 context default) started; waiting...
+2026-12-10 22:16:33.561     0     0 I init    : Service 'exec 29 (/system/bin/extra_free_kbytes.sh 9216)' (pid 6784) exited with status 0 waiting took 0.048000 seconds
+2026-12-10 22:16:33.562     0     0 I init    : Sending signal 9 to service 'exec 29 (/system/bin/extra_free_kbytes.sh 9216)' (pid 6784) process group...
+2026-12-10 22:16:33.912  6652  6652 I ActivityTaskManager: Config changes=200 {1.0 ?mcc0mnc [en_US] ldltr sw768dp w1024dp h768dp 160dpi xlrg land car finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1024, 768) mAppBounds=Rect(0, 0 - 1024, 768) mMaxBounds=Rect(0, 0 - 1024, 768) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} s.6 ?fontWeightAdjustment}
+2026-12-10 22:16:33.912  6652  6652 I WindowManager: Override config changes=200 {1.0 ?mcc0mnc [en_US] ldltr sw768dp w1024dp h768dp 160dpi xlrg land car finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1024, 768) mAppBounds=Rect(0, 0 - 1024, 768) mMaxBounds=Rect(0, 0 - 1024, 768) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} s.6 ?fontWeightAdjustment} for displayId=0
+2026-12-10 22:16:33.908     0     0 I init    : starting service 'btlinux-1.1'...
+2026-12-10 22:16:33.940     0     0 I init    : ... started service 'btlinux-1.1' has pid 6855
+2026-12-10 22:16:33.944     0     0 I init    : Service 'btlinux-1.1' (pid 6855) exited with status 0
+2026-12-10 22:16:33.945     0     0 I init    : Sending signal 9 to service 'btlinux-1.1' (pid 6855) process group...
+2026-12-10 22:16:33.983     0     0 I init    : starting service 'wpa_supplicant'...
+2026-12-10 22:16:33.983     0     0 I init    : Created socket '/dev/socket/wpa_wlan0', mode 660, user 1010, group 1010
+2026-12-10 22:16:33.999     0     0 I init    : ... started service 'wpa_supplicant' has pid 6869
+2026-12-10 22:16:34.000     0     0 I init    : Control message: Processed ctl.interface_start for 'aidl/android.hardware.wifi.supplicant.ISupplicant/default' from pid: 159 (/system/bin/servicemanager)
+2026-12-10 22:16:34.030  6652  6652 I ActivityManager: System now ready
+2026-12-10 22:16:34.030  6652  6652 I boot_progress_ams_ready: 568030
+2026-12-10 22:16:34.037  6652  6652 I ActivityTaskManager: Config changes=10000000 {1.0 ?mcc0mnc [en_US] ldltr sw768dp w1024dp h768dp 160dpi xlrg land car finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1024, 768) mAppBounds=Rect(0, 0 - 1024, 768) mMaxBounds=Rect(0, 0 - 1024, 768) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} s.8 fontWeightAdjustment=0}
+2026-12-10 22:16:34.037  6652  6652 I WindowManager: Override config changes=10000000 {1.0 ?mcc0mnc [en_US] ldltr sw768dp w1024dp h768dp 160dpi xlrg land car finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1024, 768) mAppBounds=Rect(0, 0 - 1024, 768) mMaxBounds=Rect(0, 0 - 1024, 768) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} s.8 fontWeightAdjustment=0} for displayId=0
+2026-12-10 22:16:34.061  6652  6652 W ActivityManager: Too early to start/bind service in system_server: Phase=550 ComponentInfo{com.android.server.telecom/com.android.server.telecom.components.TelecomService}
+2026-12-10 22:16:34.061  6652  6652 W ActivityManager: Too early to start/bind service in system_server: Phase=550 ComponentInfo{com.android.server.telecom/com.android.server.telecom.components.TelecomService}
+2026-12-10 22:16:34.228  6652  6652 D ActivityManager: ThemeHomeDelay: Home launch is not delayable, skipping timeout creation
+2026-12-10 22:16:34.307  6884  6884 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+2026-12-10 22:16:34.315  6652  6824 I ActivityManager: Process WebViewLoader-x86_64 (pid 6884) has died: psvc PER 
+2026-12-10 22:16:34.315  6652  6824 I am_proc_died: [0,6884,WebViewLoader-x86_64,-700,0]
+2026-12-10 22:16:34.360  6652  6652 I ActivityManager: User 0 state changed from BOOTING to RUNNING_LOCKED
+2026-12-10 22:16:34.363  6652  6652 I ActivityManager: Not unlocking user 0 yet because boot hasn't completed
+2026-12-10 22:16:34.453  6652  6945 I ActivityManager: Low on memory:
+2026-12-10 22:16:34.453  6652  6945 I ActivityManager: DMA-BUF:         0K
+2026-12-10 22:16:34.453  6652  6945 I ActivityManager: DMA-BUF Heap:         0K
+2026-12-10 22:16:34.527  6652  6652 I ActivityTaskManager: Loaded persisted task ids for user 10
+2026-12-10 22:16:34.533  6652  6652 I ActivityTaskManager: START u10 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.android.car.settings/.FallbackHome (has extras)} with LAUNCH_MULTIPLE from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=0
+2026-12-10 22:16:34.546  6652  6652 I ActivityManager: Current user:10
+2026-12-10 22:16:34.583  6652  6652 I ActivityManager: Not sending multi-user broadcasts for non-system user 10
+2026-12-10 22:16:34.589  6652  6957 W ActivityManager: No pending application record for pid 7003 (IApplicationThread android.app.IApplicationThread$Stub$Proxy@ba14601); dropping process
+2026-12-10 22:16:34.593  6652  6652 I Watchdog: Watchdog timeout updated to 60000 millis
+2026-12-10 22:16:34.595  6652  6824 W ActivityManager: Unable to start service Intent { cmp=com.google.android.companiondevicesupport/com.google.android.connecteddevice.service.ConnectedDeviceService } U=0: not found
+2026-12-10 22:16:34.595  6652  6824 W ActivityManager: Unbind failed: could not find connection for android.os.BinderProxy@59f4a7e
+2026-12-10 22:16:34.608  6652  6824 W ActivityManager: Unable to start service Intent { cmp=com.android.car.cartelemetryapp/.CarMetricsCollectorService } U=0: not found
+2026-12-10 22:16:34.608  6652  6824 W ActivityManager: Unbind failed: could not find connection for android.os.BinderProxy@4c748c
+2026-12-10 22:16:34.610  6652  6824 W ActivityManager: Unable to start service Intent { cmp=com.google.android.companiondevicesupport/com.google.android.connecteddevice.service.ConnectedDeviceFgUserService } U=10: not found
+2026-12-10 22:16:34.613  6652  6824 W ActivityManager: Unbind failed: could not find connection for android.os.BinderProxy@60d5390
+2026-12-10 22:16:34.616  6652  6712 I Watchdog: Interesting Java process com.android.phone started. Pid 7064
+2026-12-10 22:16:34.744  6652  6697 I ActivityTaskManager: Config changes=80000000 {1.0 ?mcc0mnc [en_US] ldltr sw768dp w1024dp h768dp 160dpi xlrg land car finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1024, 768) mAppBounds=Rect(0, 0 - 1024, 768) mMaxBounds=Rect(0, 0 - 1024, 768) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.10 fontWeightAdjustment=0}
+2026-12-10 22:16:34.746  6652  6697 I WindowManager: Override config changes=80000000 {1.0 ?mcc0mnc [en_US] ldltr sw768dp w1024dp h768dp 160dpi xlrg land car finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1024, 768) mAppBounds=Rect(0, 0 - 1024, 768) mMaxBounds=Rect(0, 0 - 1024, 768) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.10 fontWeightAdjustment=0} for displayId=0
+2026-12-10 22:16:34.830  6652  6957 W InputDispatcher: Focused display #2 does not have a focused window.
+2026-12-10 22:16:34.840  6652  6957 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 cmp=com.android.car.cluster.osdouble/.ClusterOsDoubleActivity} with LAUNCH_MULTIPLE from uid 1000 (BAL_ALLOW_ALLOWLISTED_UID) result code=0
+2026-12-10 22:16:34.842  6652  6700 V WindowManager: Unknown focus tokens, dropping reportFocusChanged
+2026-12-10 22:16:34.915  6652  6711 D ActivityManager: onUserSwitchingReply-#1 AttentionDetector
+2026-12-10 22:16:34.915  6652  6711 V ActivityManager: onUserSwitchingReply-#1 AttentionDetector took to complete: 0ms
+2026-12-10 22:16:34.915  6652  6711 D ActivityManager: onUserSwitchingReply-#2 MediaRouterService
+2026-12-10 22:16:34.915  6652  6711 V ActivityManager: onUserSwitchingReply-#2 MediaRouterService took to complete: 0ms
+2026-12-10 22:16:34.916  6652  6711 D ActivityManager: onUserSwitchingReply-#3 PowerManagerService
+2026-12-10 22:16:34.916  6652  6711 V ActivityManager: onUserSwitchingReply-#3 PowerManagerService took to complete: 0ms
+2026-12-10 22:16:34.920  6652  6711 D ActivityManager: onUserSwitchingReply-#4 JobScheduler.Concurrency
+2026-12-10 22:16:34.920  6652  6711 V ActivityManager: onUserSwitchingReply-#4 JobScheduler.Concurrency took to complete: 0ms
+2026-12-10 22:16:34.920  6652  6711 D ActivityManager: onUserSwitchingReply-#5 com.android.server.biometrics.BiometricService
+2026-12-10 22:16:34.920  6652  6711 V ActivityManager: onUserSwitchingReply-#5 com.android.server.biometrics.BiometricService took to complete: 0ms
+2026-12-10 22:16:34.920  6652  6957 D ActivityManager: onUserSwitchingReply-#0 UserTrackerImpl
+2026-12-10 22:16:34.920  6652  6957 D ActivityManager: sendContinueUserSwitchLU-0-to-10
+2026-12-10 22:16:34.920  6652  6957 V ActivityManager: sendContinueUserSwitchLU-0-to-10 took to complete: 0ms
+2026-12-10 22:16:34.920  6652  6957 V ActivityManager: onUserSwitchingReply-#0 UserTrackerImpl took to complete: 0ms
+2026-12-10 22:16:35.181  7248  7248 I AdapterServiceConfig: init: profile=A2dpService, enabled=false
+2026-12-10 22:16:35.181  7248  7248 I AdapterServiceConfig: init: profile=A2dpSinkService, enabled=true
+2026-12-10 22:16:35.181  7248  7248 I AdapterServiceConfig: init: profile=AvrcpTargetService, enabled=false
+2026-12-10 22:16:35.181  7248  7248 I AdapterServiceConfig: init: profile=AvrcpControllerService, enabled=true
+2026-12-10 22:16:35.181  7248  7248 I AdapterServiceConfig: init: profile=BassClientService, enabled=false
+2026-12-10 22:16:35.181  7248  7248 I AdapterServiceConfig: init: profile=BatteryService, enabled=false
+2026-12-10 22:16:35.181  7248  7248 I AdapterServiceConfig: init: profile=CsipSetCoordinatorService, enabled=false
+2026-12-10 22:16:35.181  7248  7248 I AdapterServiceConfig: init: profile=HapClientService, enabled=false
+2026-12-10 22:16:35.181  7248  7248 I AdapterServiceConfig: init: profile=HeadsetService, enabled=false
+2026-12-10 22:16:35.181  7248  7248 I AdapterServiceConfig: init: profile=HeadsetClientService, enabled=true
+2026-12-10 22:16:35.181  7248  7248 I AdapterServiceConfig: init: profile=HearingAidService, enabled=false
+2026-12-10 22:16:35.181  7248  7248 I AdapterServiceConfig: init: profile=HidDeviceService, enabled=false
+2026-12-10 22:16:35.181  7248  7248 I AdapterServiceConfig: init: profile=HidHostService, enabled=false
+2026-12-10 22:16:35.181  7248  7248 I AdapterServiceConfig: init: profile=GattService, enabled=true
+2026-12-10 22:16:35.181  7248  7248 I AdapterServiceConfig: init: profile=LeAudioService, enabled=false
+2026-12-10 22:16:35.181  7248  7248 I AdapterServiceConfig: init: profile=TbsService, enabled=false
+2026-12-10 22:16:35.181  7248  7248 I AdapterServiceConfig: init: profile=BluetoothMapService, enabled=false
+2026-12-10 22:16:35.181  7248  7248 I AdapterServiceConfig: init: profile=MapClientService, enabled=true
+2026-12-10 22:16:35.181  7248  7248 I AdapterServiceConfig: init: profile=McpService, enabled=false
+2026-12-10 22:16:35.181  7248  7248 I AdapterServiceConfig: init: profile=BluetoothOppService, enabled=false
+2026-12-10 22:16:35.181  7248  7248 I AdapterServiceConfig: init: profile=PanService, enabled=true
+2026-12-10 22:16:35.181  7248  7248 I AdapterServiceConfig: init: profile=BluetoothPbapService, enabled=false
+2026-12-10 22:16:35.181  7248  7248 I AdapterServiceConfig: init: profile=PbapClientService, enabled=true
+2026-12-10 22:16:35.181  7248  7248 I AdapterServiceConfig: init: profile=SapService, enabled=false
+2026-12-10 22:16:35.181  7248  7248 I AdapterServiceConfig: init: profile=VolumeControlService, enabled=false
+2026-12-10 22:16:35.210  7248  7248 I bt_btif : packages/modules/Bluetooth/system/btif/src/bluetooth.cc:404 - init: init: start restricted = 0 ; common criteria mode = 0, config compare result = 0
+2026-12-10 22:16:35.273  7248  7325 I bt_stack_config: packages/modules/Bluetooth/system/main/stack_config.cc:72 - init: init attempt to load stack conf from /apex/com.android.btservices/etc/bluetooth/bt_stack.conf
+2026-12-10 22:16:35.254     0     0 I init    : Service 'artd' (pid 6366) exited with status 0 oneshot service took 32.516998 seconds in background
+2026-12-10 22:16:35.255     0     0 I init    : Sending signal 9 to service 'artd' (pid 6366) process group...
+2026-12-10 22:16:35.279  7248  7248 I bluetooth: packages/modules/Bluetooth/system/btif/src/btif_bqr.cc:766 - init: BluetoothQualityReportInterfaceImpl 
+2026-12-10 22:16:35.326  6652  6700 W ActivityTaskManager: Activity top resumed state loss timeout for ActivityRecord{c7faf8f u10 com.android.car.settings/.FallbackHome t1000001}
+2026-12-10 22:16:35.395  6652  6742 I ActivityTaskManager: Config changes=3 {1.0 310mcc260mnc [en_US] ldltr sw768dp w1024dp h768dp 160dpi xlrg land car finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1024, 768) mAppBounds=Rect(0, 0 - 1024, 768) mMaxBounds=Rect(0, 0 - 1024, 768) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.21 fontWeightAdjustment=0}
+2026-12-10 22:16:35.397  6652  6742 I WindowManager: Override config changes=3 {1.0 310mcc260mnc [en_US] ldltr sw768dp w1024dp h768dp 160dpi xlrg land car finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1024, 768) mAppBounds=Rect(0, 0 - 1024, 768) mMaxBounds=Rect(0, 0 - 1024, 768) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.21 fontWeightAdjustment=0} for displayId=0
+2026-12-10 22:16:35.426     0     0 I init    : starting service 'artd'...
+2026-12-10 22:16:35.445     0     0 I init    : ... started service 'artd' has pid 7369
+2026-12-10 22:16:35.446     0     0 I init    : Control message: Processed ctl.interface_start for 'aidl/artd' from pid: 159 (/system/bin/servicemanager)
+2026-12-10 22:16:35.473  6652  6742 W ActivityManager: Unable to start service Intent { act=android.service.carrier.CarrierService pkg=com.android.carrierconfig } U=0: not found
+2026-12-10 22:16:35.520  6652  6824 W ActivityManager: Unable to start service Intent { cmp=com.android.experimentalcar/.ExperimentalCarService } U=0: not found
+2026-12-10 22:16:35.520  6652  6742 W ActivityManager: Unable to start service Intent { act=com.google.android.chimera.BoundService.START dat=chimera-action: cmp=com.google.android.gms/.chimera.PersistentApiService } U=0: not found
+2026-12-10 22:16:35.520  6652  6861 W ActivityManager: Unbind failed: could not find connection for android.os.BinderProxy@bdeef58
+2026-12-10 22:16:35.504     0     0 I init    : service 'com.android.car.procfsinspector' requested start, but it is already running (flags: 132)
+2026-12-10 22:16:35.506     0     0 I init    : starting service 'exec 30 (/system/bin/bootstat -r car_service_created)'...
+2026-12-10 22:16:35.507     0     0 I init    : ... started service 'exec 30 (/system/bin/bootstat -r car_service_created)' has pid 7396
+2026-12-10 22:16:35.508     0     0 I init    : SVC_EXEC service 'exec 30 (/system/bin/bootstat -r car_service_created)' pid 7396 (uid 1000 gid 1007+0 context default) started; waiting...
+2026-12-10 22:16:35.533  6652  6742 W ActivityManager: Unable to start service Intent { cmp=com.google.android.companiondevicesupport/com.google.android.connecteddevice.service.ConnectedDeviceFgUserService } U=10: not found
+2026-12-10 22:16:35.534  6652  6652 I sysui_multi_action: [757,1501,758,1,793,938,794,0,795,938,796,19,806,android,857,PHYSICAL_KEYBOARD,858,2,947,0,1500,0]
+2026-12-10 22:16:35.535  6652  6675 W ActivityManager: Unbind failed: could not find connection for android.os.BinderProxy@d87bf65
+2026-12-10 22:16:35.536  6652  6652 I sysui_multi_action: [757,804,799,note_interruptive,801,0,802,1]
+2026-12-10 22:16:35.523     0     0 I init    : Service 'exec 30 (/system/bin/bootstat -r car_service_created)' (pid 7396) exited with status 0 waiting took 0.016000 seconds
+2026-12-10 22:16:35.525     0     0 I init    : Sending signal 9 to service 'exec 30 (/system/bin/bootstat -r car_service_created)' (pid 7396) process group...
+2026-12-10 22:16:35.575  6652  7195 W ActivityManager: Unable to start service Intent { cmp=com.google.android.companiondevicesupport/com.google.android.connecteddevice.service.ConnectedDeviceFgUserService } U=10: not found
+2026-12-10 22:16:35.580  6652  6824 W ActivityManager: Unbind failed: could not find connection for android.os.BinderProxy@ea2f715
+2026-12-10 22:16:35.624  6652  6652 I WindowManager: Override config changes=8 {0.0 ?mcc0mnc ?localeList ?layoutDir sw528dp w528dp h792dp 160dpi lrg port ?uimode ?night finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 528, 792) mAppBounds=Rect(0, 0 - 528, 792) mMaxBounds=Rect(0, 0 - 528, 792) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} ?fontWeightAdjustment} for displayId=2
+2026-12-10 22:16:35.655  6652  6698 I WindowManager: Override config changes=20005df8 {0.0 ?mcc0mnc ?localeList ?layoutDir sw528dp w528dp h692dp 160dpi lrg port ?uimode ?night finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 528, 692) mAppBounds=Rect(0, 0 - 528, 692) mMaxBounds=Rect(0, 0 - 528, 692) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} ?fontWeightAdjustment} for displayId=3
+2026-12-10 22:16:35.655  6652  6698 I sysui_multi_action: [757,1659,758,4,759,1,1660,3]
+2026-12-10 22:16:35.666  6652  6698 V WindowManager: Content Recording: Display 3 state was (2), is now (2), so update recording?
+2026-12-10 22:16:35.744  6652  6675 I ActivityTaskManager: finishing switch of user 10
+2026-12-10 22:16:35.745  6652  6711 I ActivityManager: User 10 state changed from BOOTING to RUNNING_LOCKED
+2026-12-10 22:16:35.746  6652  6711 I ActivityManager: Not unlocking user 10 yet because boot hasn't completed
+2026-12-10 22:16:35.749  6652  6697 I sysui_multi_action: [319,0,322,1236,325,568,757,761,758,7,759,3,806,com.android.car.settings,871,com.android.car.settings.FallbackHome,905,0,945,199,1320,12,1321,1]
+2026-12-10 22:16:35.757  6652  6697 I ActivityTaskManager: Displayed com.android.car.settings/.FallbackHome for user 10: +1s236ms
+2026-12-10 22:16:35.911  7248  7248 E a2dp_vendor_ldac: packages/modules/Bluetooth/system/stack/a2dp/a2dp_vendor_ldac.cc:1422 - init: init: cannot load the decoder
+2026-12-10 22:16:35.913  7248  7248 E a2dp_vendor_ldac: packages/modules/Bluetooth/system/stack/a2dp/a2dp_vendor_ldac.cc:1422 - init: init: cannot load the decoder
+2026-12-10 22:16:35.913  7248  7248 E a2dp_vendor_ldac: packages/modules/Bluetooth/system/stack/a2dp/a2dp_vendor_ldac.cc:1422 - init: init: cannot load the decoder
+2026-12-10 22:16:35.913  7248  7248 E a2dp_vendor_ldac: packages/modules/Bluetooth/system/stack/a2dp/a2dp_vendor_ldac.cc:1422 - init: init: cannot load the decoder
+2026-12-10 22:16:35.915  7248  7248 E a2dp_vendor_ldac: packages/modules/Bluetooth/system/stack/a2dp/a2dp_vendor_ldac.cc:1422 - init: init: cannot load the decoder
+2026-12-10 22:16:35.915  7248  7248 E a2dp_vendor_ldac: packages/modules/Bluetooth/system/stack/a2dp/a2dp_vendor_ldac.cc:1422 - init: init: cannot load the decoder
+2026-12-10 22:16:35.940  6652  6861 W ActivityTaskManager: startActivity called from non-Activity context; forcing Intent.FLAG_ACTIVITY_NEW_TASK for: Intent { act=android.intent.action.MAIN flg=0x800000 cmp=com.android.car.cluster.home/.ClusterHomeActivity }
+2026-12-10 22:16:35.951  6652  6861 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cmp=com.android.car.cluster.home/.ClusterHomeActivity} with LAUNCH_SINGLE_TASK from uid 1000 (BAL_ALLOW_ALLOWLISTED_UID) result code=0
+2026-12-10 22:16:35.994  6652  6861 W WindowManager: Failed looking up window session=Session{d881414 7032:u0a10152} callers=com.android.server.wm.WindowManagerService.windowForClientLocked:6011 com.android.server.wm.Session.updateRequestedVisibleTypes:695 android.view.IWindowSession$Stub.onTransact:1034 
+2026-12-10 22:16:36.080  6652  7508 W WindowManager: Failed looking up window session=Session{b2111da 7046:1000} callers=com.android.server.wm.WindowManagerService.windowForClientLocked:6011 com.android.server.wm.WindowManagerService.finishDrawingWindow:2662 com.android.server.wm.Session.finishDrawing:298 
+2026-12-10 22:16:36.080  6652  6698 V WindowManager: Content Recording: Display 3 state was (2), is now (1), so update recording?
+2026-12-10 22:16:36.085  6652  7508 W WindowManager: Failed looking up window session=Session{b2111da 7046:1000} callers=com.android.server.wm.WindowManagerService.windowForClientLocked:6011 com.android.server.wm.Session.setOnBackInvokedCallbackInfo:949 android.view.IWindowSession$Stub.onTransact:1145 
+2026-12-10 22:16:36.085  6652  7508 I WindowManager: setOnBackInvokedCallback(): No window state for package:com.android.car.cluster.osdouble
+2026-12-10 22:16:36.131  6652  6824 W ActivityManager: Receiver with filter android.content.IntentFilter@127f9d0 already registered for pid 7117, callerPackage is com.android.car.settings
+2026-12-10 22:16:36.132  6652  6698 D ActivityTaskManager: awakeFromSleeping: previously pausing activity didn't pause
+2026-12-10 22:16:36.134  6652  6697 I sysui_multi_action: [757,803,799,window_time_0,802,4]
+2026-12-10 22:16:36.134  6652  6698 V WindowManager: Content Recording: Display 3 state was (1), is now (2), so update recording?
+2026-12-10 22:16:36.142  6652  6861 I WindowManager: finishDrawing of relaunch: Window{1e8c42b u0 com.android.car.cluster.osdouble/com.android.car.cluster.osdouble.ClusterOsDoubleActivity} 515ms
+2026-12-10 22:16:36.144  6652  6697 I sysui_multi_action: [319,0,322,1331,325,568,757,761,758,8,759,3,806,com.android.car.cluster.osdouble,871,com.android.car.cluster.osdouble.ClusterOsDoubleActivity,904,com.android.car.cluster.osdouble,905,0,1320,12,1321,1]
+2026-12-10 22:16:36.144  6652  6697 I ActivityTaskManager: Displayed com.android.car.cluster.osdouble/.ClusterOsDoubleActivity for user 0: +1s331ms
+2026-12-10 22:16:36.156  6652  7197 W ActivityManager: Unable to start service Intent { act=com.google.android.chimera.BoundService.START dat=chimera-action: cmp=com.google.android.gms/.chimera.PersistentApiService } U=10: not found
+2026-12-10 22:16:36.176  6652  6975 W ActivityManager: Unbind failed: could not find connection for android.os.BinderProxy@1e16aad
+2026-12-10 22:16:36.275  6652  6697 I sysui_multi_action: [319,1462,322,1462,325,568,757,761,758,8,759,2,806,com.android.car.cluster.home,871,com.android.car.cluster.home.ClusterHomeActivity,904,com.android.car,905,0,1320,4,1321,23]
+2026-12-10 22:16:36.276  6652  6697 I ActivityTaskManager: Displayed com.android.car.cluster.home/.ClusterHomeActivity for user 0: +1s462ms
+2026-12-10 22:16:36.285  6652  6700 I boot_progress_enable_screen: 570285
+2026-12-10 22:16:36.321  6652  6861 I ActivityTaskManager: Config changes=500 {1.0 310mcc260mnc [en_US] ldltr sw768dp w1024dp h692dp 160dpi lrg land car finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1024, 768) mAppBounds=Rect(0, 0 - 1024, 768) mMaxBounds=Rect(0, 0 - 1024, 768) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.37 fontWeightAdjustment=0}
+2026-12-10 22:16:36.323  6652  6861 I WindowManager: Override config changes=500 {1.0 310mcc260mnc [en_US] ldltr sw768dp w1024dp h692dp 160dpi lrg land car finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1024, 768) mAppBounds=Rect(0, 0 - 1024, 768) mMaxBounds=Rect(0, 0 - 1024, 768) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.37 fontWeightAdjustment=0} for displayId=0
+2026-12-10 22:16:36.336  6652  7197 I ActivityTaskManager: Config changes=20000500 {1.0 310mcc260mnc [en_US] ldltr sw768dp w1024dp h596dp 160dpi lrg long land car finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1024, 768) mAppBounds=Rect(0, 0 - 1024, 672) mMaxBounds=Rect(0, 0 - 1024, 768) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.55 fontWeightAdjustment=0}
+2026-12-10 22:16:36.343  6652  7197 I WindowManager: Override config changes=20000500 {1.0 310mcc260mnc [en_US] ldltr sw768dp w1024dp h596dp 160dpi lrg long land car finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1024, 768) mAppBounds=Rect(0, 0 - 1024, 672) mMaxBounds=Rect(0, 0 - 1024, 768) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.55 fontWeightAdjustment=0} for displayId=0
+2026-12-10 22:16:36.353  6652  6697 I sysui_multi_action: [757,803,799,window_time_0,802,0]
+2026-12-10 22:16:36.402  6652  7197 W InputDispatcher: Focused display #0 does not have a focused window.
+2026-12-10 22:16:36.404  6652  7197 I ActivityTaskManager: START u10 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.android.car.settings/.FallbackHome (has extras)} with LAUNCH_MULTIPLE from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=0
+2026-12-10 22:16:36.406  6652  6697 I sysui_multi_action: [757,803,799,window_time_0,802,0]
+2026-12-10 22:16:36.421  6652  6700 V WindowManager: Unknown focus tokens, dropping reportFocusChanged
+2026-12-10 22:16:36.456  6652  6697 I ActivityTaskManager: Displayed com.android.car.settings/.FallbackHome for user 10: +69ms
+2026-12-10 22:16:36.457  6652  6861 W ActivityTaskManager: Finishing task with all activities already finished
+2026-12-10 22:16:36.458  6652  6861 W ActivityTaskManager: Duplicate finish request for r=ActivityRecord{c7faf8f u10 com.android.car.settings/.FallbackHome t1000001 f}}
+2026-12-10 22:16:37.096  6652  6700 I ActivityManager: About to commit checkpoint
+2026-12-10 22:16:37.137     0     0 I init    : Control message: Processed ctl.interface_start for 'aidl/apexservice' from pid: 159 (/system/bin/servicemanager)
+2026-12-10 22:16:37.253  7072  7072 I sysui_multi_action: [757,197,758,5,759,0]
+2026-12-10 22:16:37.332  6652  7197 W ActivityTaskManager: Current config: {1.0 310mcc260mnc [en_US] ldltr sw768dp w1024dp h596dp 160dpi lrg long land car finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1024, 768) mAppBounds=Rect(0, 0 - 1024, 672) mMaxBounds=Rect(0, 0 - 1024, 768) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.55 fontWeightAdjustment=0} unchanged for IME proc com.google.android.apps.automotive.inputmethod
+2026-12-10 22:16:37.332  6652  7197 W ActivityTaskManager: Current config: {1.0 310mcc260mnc [en_US] ldltr sw768dp w1024dp h596dp 160dpi lrg long land car finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1024, 768) mAppBounds=Rect(0, 0 - 1024, 672) mMaxBounds=Rect(0, 0 - 1024, 768) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.55 fontWeightAdjustment=0} unchanged for IME proc com.google.android.apps.automotive.inputmethod
+2026-12-10 22:16:37.454  6652  6700 D ActivityManager: Started unlocking user 0
+2026-12-10 22:16:37.454  6652  6700 D ActivityManager: Unlocking user 0 progress 0
+2026-12-10 22:16:37.454  6652  6700 D ActivityManager: Unlocking user 0 progress 5
+2026-12-10 22:16:37.435     0     0 I init    : starting service 'exec 31 (/bin/rm -rf /data/per_boot)'...
+2026-12-10 22:16:37.454  6652  6700 D ActivityManager: Started unlocking user 10
+2026-12-10 22:16:37.454  6652  6700 D ActivityManager: Unlocking user 10 progress 0
+2026-12-10 22:16:37.454  6652  6700 D ActivityManager: Unlocking user 10 progress 5
+2026-12-10 22:16:37.457  6652  6652 I sysui_multi_action: [757,1501,758,1,793,2,794,0,795,2,796,55,806,android,857,DEVELOPER,858,2,947,0,1500,0]
+2026-12-10 22:16:37.457  6652  6652 I sysui_multi_action: [757,804,799,note_interruptive,801,0,802,1]
+2026-12-10 22:16:37.458     0     0 I init    : ... started service 'exec 31 (/bin/rm -rf /data/per_boot)' has pid 7812
+2026-12-10 22:16:37.458     0     0 I init    : SVC_EXEC service 'exec 31 (/bin/rm -rf /data/per_boot)' pid 7812 (uid 1000 gid 1000+0 context default) started; waiting...
+2026-12-10 22:16:37.488  6652  6698 V WindowManager: Content Recording: Display 2 state was (0), is now (2), so update recording?
+2026-12-10 22:16:37.469     0     0 I init    : Service 'exec 31 (/bin/rm -rf /data/per_boot)' (pid 7812) exited with status 0 waiting took 0.032000 seconds
+2026-12-10 22:16:37.470     0     0 I init    : Sending signal 9 to service 'exec 31 (/bin/rm -rf /data/per_boot)' (pid 7812) process group...
+2026-12-10 22:16:37.476     0     0 I init    : Encryption policy of /data/per_boot set to 578e5199f00bab719c62209600884adb v2 modes 1/4 flags 0x2
+2026-12-10 22:16:37.492     0     0 I init    : Command 'umount /sys/kernel/debug' action=persist.dbg.keep_debugfs_mounted= && ro.product.debugfs_restrictions.enabled=true && sys.boot_completed=1 (/system/etc/init/init-debug.rc:16) took 0ms and failed: umount() failed: Invalid argument
+2026-12-10 22:16:37.500     0     0 I init    : starting service 'logd-auditctl'...
+2026-12-10 22:16:37.503     0     0 I init    : ... started service 'logd-auditctl' has pid 7870
+2026-12-10 22:16:37.504     0     0 I init    : starting service 'exec 32 (/system/bin/perfetto -c /data/misc/perfetto-configs/stopboottracetrigger.pbtxt --txt)'...
+2026-12-10 22:16:37.506     0     0 I init    : ... started service 'exec 32 (/system/bin/perfetto -c /data/misc/perfetto-configs/stopboottracetrigger.pbtxt --txt)' has pid 7871
+2026-12-10 22:16:37.507     0     0 I init    : SVC_EXEC service 'exec 32 (/system/bin/perfetto -c /data/misc/perfetto-configs/stopboottracetrigger.pbtxt --txt)' pid 7871 (uid 0 gid 0+0 context default) started; waiting...
+2026-12-10 22:16:37.509     0     0 I init    : Service 'logd-auditctl' (pid 7870) exited with status 0 oneshot service took 0.008000 seconds in background
+2026-12-10 22:16:37.511     0     0 I init    : Sending signal 9 to service 'logd-auditctl' (pid 7870) process group...
+2026-12-10 22:16:37.543  6652  6697 I ActivityManager: User 0 state changed from RUNNING_LOCKED to RUNNING_UNLOCKING
+2026-12-10 22:16:37.543  6652  6697 D ActivityManager: Unlocking user 0 progress 20
+2026-12-10 22:16:37.523     0     0 I init    : Service 'exec 32 (/system/bin/perfetto -c /data/misc/perfetto-configs/stopboottracetrigger.pbtxt --txt)' (pid 7871) exited with status 1 waiting took 0.017000 seconds
+2026-12-10 22:16:37.526     0     0 I init    : Sending signal 9 to service 'exec 32 (/system/bin/perfetto -c /data/misc/perfetto-configs/stopboottracetrigger.pbtxt --txt)' (pid 7871) process group...
+2026-12-10 22:16:37.559  6652  6711 I ActivityManager: User 0 state changed from RUNNING_UNLOCKING to RUNNING_UNLOCKED
+2026-12-10 22:16:37.566  6652  6711 I ActivityManager: Posting BOOT_COMPLETED user #0
+2026-12-10 22:16:37.577  6652  6712 I Watchdog: Interesting Java process com.google.android.providers.media.module started. Pid 7891
+2026-12-10 22:16:37.592     0     0 E init    : [libfs_mgr] mkswap failed for dev/block/zram0
+2026-12-10 22:16:37.593     0     0 I init    : Command 'swapon_all /vendor/etc/fstab.${ro.hardware}' action=persist.sys.zram_enabled=1 && sys-boot-completed-set (/vendor/etc/init/hw/init.ranchu.rc:198) took 21ms and failed: fs_mgr_swapon_all() failed
+2026-12-10 22:16:37.598     0     0 I init    : starting service 'dmesgd'...
+2026-12-10 22:16:37.602     0     0 I init    : ... started service 'dmesgd' has pid 7927
+2026-12-10 22:16:37.627  6652  6861 W ActivityManager: Unable to start service Intent { cmp=com.google.android.companiondevicesupport/com.google.android.connecteddevice.service.ConnectedDeviceService } U=0: not found
+2026-12-10 22:16:37.633  6652  7195 W ActivityManager: Unbind failed: could not find connection for android.os.BinderProxy@3e8e436
+2026-12-10 22:16:37.642  6652  6743 W ActivityManager: Unable to start service Intent { cmp=com.android.car.cartelemetryapp/.CarMetricsCollectorService } U=0: not found
+2026-12-10 22:16:37.642  6652  6743 W ActivityManager: Unbind failed: could not find connection for android.os.BinderProxy@20eb596
+2026-12-10 22:16:37.655  6652  6697 I ActivityManager: User 10 state changed from RUNNING_LOCKED to RUNNING_UNLOCKING
+2026-12-10 22:16:37.655  6652  6697 D ActivityManager: Unlocking user 10 progress 20
+2026-12-10 22:16:37.656  6652  6697 I ActivityTaskManager: Loading recents for user 0 into memory.
+2026-12-10 22:16:37.692     0     0 I init    : Service 'dmesgd' (pid 7927) exited with status 0 oneshot service took 0.091000 seconds in background
+2026-12-10 22:16:37.693     0     0 I init    : Sending signal 9 to service 'dmesgd' (pid 7927) process group...
+2026-12-10 22:16:37.758  6652  6957 W ActivityManager: Unable to start service Intent { act=com.google.android.gms.gservices.START pkg=com.google.android.gms } U=0: not found
+2026-12-10 22:16:37.759  6652  7197 W ActivityManager: Unbind failed: could not find connection for android.os.BinderProxy@2dc0a02
+2026-12-10 22:16:37.839  6652  7508 W ActivityManager: Unable to start service Intent { act=com.google.android.gms.gservices.START pkg=com.google.android.gms } U=10: not found
+2026-12-10 22:16:37.841  6652  7508 W ActivityManager: Unbind failed: could not find connection for android.os.BinderProxy@728e210
+2026-12-10 22:16:38.326  6652  6700 W WindowManager: App freeze timeout expired.
+2026-12-10 22:16:38.911     0     0 I init    : starting service 'btlinux-1.1'...
+2026-12-10 22:16:38.939     0     0 I init    : ... started service 'btlinux-1.1' has pid 8113
+2026-12-10 22:16:38.945     0     0 I init    : Service 'btlinux-1.1' (pid 8113) exited with status 0
+2026-12-10 22:16:38.948     0     0 I init    : Sending signal 9 to service 'btlinux-1.1' (pid 8113) process group...
+2026-12-10 22:16:39.017  6652  6711 I ActivityManager: User 10 state changed from RUNNING_UNLOCKING to RUNNING_UNLOCKED
+2026-12-10 22:16:39.018  6652  6697 I ActivityTaskManager: Loading recents for user 10 into memory.
+2026-12-10 22:16:39.021  6652  6711 I ActivityManager: Posting BOOT_COMPLETED user #10
+2026-12-10 22:16:39.025  6652  6711 I ActivityManager: reportOnUserCompletedEvent(0): stored=11, eligible=11
+2026-12-10 22:16:39.123  6652  6711 I ActivityManager: com.google.android.devicelockcontroller is exempt from freezer
+2026-12-10 22:16:39.139  6652  6824 W ActivityManager: Unable to start service Intent { cmp=com.google.android.companiondevicesupport/com.google.android.connecteddevice.service.ConnectedDeviceFgUserService } U=10: not found
+2026-12-10 22:16:39.140  6652  6742 W ActivityManager: Unbind failed: could not find connection for android.os.BinderProxy@3ef7071
+2026-12-10 22:16:39.140  6652  6697 I sysui_multi_action: [757,803,799,window_time_0,802,3]
+2026-12-10 22:16:39.141  6652  6957 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.maps/com.google.android.apps.geo.autograph.vms.platform.car.CarVmsPublisherClientService } U=10: not found
+2026-12-10 22:16:39.158  6652  6742 I ActivityManager: Background started FGS: Allowed [callingPackage: com.android.car; callingUid: 1000; uidState: PER ; uidBFSL: [BFSL]; intent: Intent { act=com.android.car.media.MEDIA_CONNECTION pkg=com.android.car.media (has extras) }; code:PROC_STATE_PERSISTENT; tempAllowListReason:<466c0a0 android.intent.action.BOOT_COMPLETED/u0,reasonCode:BOOT_COMPLETED,duration:20000,callingUid:1000>; targetSdkVersion:34; callerTargetSdkVersion:34; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+2026-12-10 22:16:39.161  6652  6824 I ActivityTaskManager: START u10 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.android.car.carlauncher/.CarLauncher (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=0
+2026-12-10 22:16:39.172  6652  6697 I sysui_multi_action: [757,803,799,window_time_0,802,0]
+2026-12-10 22:16:39.179  6652  6743 W ActivityManager: Unbind failed: could not find connection for android.os.BinderProxy@2e5beea
+2026-12-10 22:16:39.203  6652  6743 W ActivityTaskManager: startActivity called from non-Activity context; forcing Intent.FLAG_ACTIVITY_NEW_TASK for: Intent { act=android.intent.action.MAIN flg=0x800000 cmp=com.android.car.cluster.home/.ClusterHomeActivity }
+2026-12-10 22:16:39.217  6652  6743 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cmp=com.android.car.cluster.home/.ClusterHomeActivity} with LAUNCH_SINGLE_TASK from uid 1000 (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+2026-12-10 22:16:39.239  6652  7226 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.geo.automotive.adas/.failover.FailoverControllerService } U=10: not found
+2026-12-10 22:16:39.275  6652  7197 W ActivityManager: Unbind failed: could not find connection for android.os.BinderProxy@972749d
+2026-12-10 22:16:39.281  6652  7197 W ActivityManager: Unable to start service Intent { cmp=com.android.car.castreceiver/.CastReceiverCompanionService } U=10: not found
+2026-12-10 22:16:39.284  6652  6742 W ActivityManager: Unbind failed: could not find connection for android.os.BinderProxy@6fc9a55
+2026-12-10 22:16:39.289  6652  6742 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.mediashell/.automotive.AutomotiveCastReceiverService } U=10: not found
+2026-12-10 22:16:39.290  6652  6742 W ActivityManager: Unbind failed: could not find connection for android.os.BinderProxy@474b1f8
+2026-12-10 22:16:39.309  6652  6861 W ActivityManager: Unable to start service Intent { act=android.service.carrier.CarrierService pkg=com.android.carrierconfig } U=0: not found
+2026-12-10 22:16:39.327  6652  6712 I Watchdog: Interesting Java process com.google.android.providers.media.module started. Pid 8241
+2026-12-10 22:16:39.529  6652  7200 W ActivityManager: Unable to start service Intent { act=com.google.android.gms.wearable.BIND pkg=com.google.android.gms } U=10: not found
+2026-12-10 22:16:39.546  6652  7200 W ActivityManager: Unbind failed: could not find connection for android.os.BinderProxy@2b202af
+2026-12-10 22:16:39.596  6652  6675 W ActivityManager: Unable to start service Intent { act=com.google.android.gms.wearable.BIND pkg=com.google.android.gms } U=10: not found
+2026-12-10 22:16:39.597  6652  6675 W ActivityManager: Unbind failed: could not find connection for android.os.BinderProxy@b4bc467
+2026-12-10 22:16:39.708  6652  7200 W ActivityManager: Permission Denial: getUidProcessState from com.google.android.gms asks to run as user 0 but is calling from uid u10a198; this requires android.permission.INTERACT_ACROSS_USERS_FULL
+2026-12-10 22:16:40.179  6652  6824 W ActivityManager: Unable to start service Intent { act=com.google.android.gms.homegraph.service.START pkg=com.google.android.gms } U=0: not found
+2026-12-10 22:16:40.183  6652  6824 W ActivityManager: Unbind failed: could not find connection for android.os.BinderProxy@2a2791c
+2026-12-10 22:16:40.330  6652  6697 I sysui_multi_action: [319,1186,322,1186,325,573,757,761,758,8,759,2,806,com.android.car.carlauncher,871,com.android.car.carlauncher.CarLauncher,905,0,1320,12,1321,1]
+2026-12-10 22:16:40.341  6652  6697 I ActivityTaskManager: Displayed com.android.car.carlauncher/.CarLauncher for user 10: +1s186ms
+2026-12-10 22:16:40.388  6652  7197 W ActivityManager: Unable to start service Intent { act=com.google.android.gms.wearable.BIND pkg=com.google.android.gms } U=0: not found
+2026-12-10 22:16:40.389  6652  7197 W ActivityManager: Unbind failed: could not find connection for android.os.BinderProxy@253de12
+2026-12-10 22:16:40.404  6652  7197 W ActivityManager: Unable to start service Intent { act=com.google.android.gms.wearable.BIND pkg=com.google.android.gms } U=0: not found
+2026-12-10 22:16:40.405  6652  7197 W ActivityManager: Unbind failed: could not find connection for android.os.BinderProxy@3a23a0c
+2026-12-10 22:16:40.427  6652  6697 I ActivityTaskManager: Fully drawn com.android.car.carlauncher/.CarLauncher: +1s284ms
+2026-12-10 22:16:40.427  6652  6697 I sysui_multi_action: [324,1,757,1090,758,12,806,com.android.car.carlauncher,871,com.android.car.carlauncher.CarLauncher,1091,1284]
+2026-12-10 22:16:40.445  6652  7197 I ActivityTaskManager: START u10 {act=android.intent.action.MAIN cat=[android.intent.category.APP_MAPS] flg=0x10800000 cmp=com.android.car.mapsplaceholder/.MapsPlaceholderActivity} with LAUNCH_SINGLE_TASK from uid 1010159 (realCallingUid=10210) (BAL_ALLOW_ALLOWLISTED_COMPONENT) result code=0
+2026-12-10 22:16:40.695  6652  6824 W ActivityTaskManager: startActivity called from non-Activity context; forcing Intent.FLAG_ACTIVITY_NEW_TASK for: Intent { act=android.intent.action.MAIN flg=0x800000 cmp=com.android.car.cluster.home/.ClusterHomeActivity }
+2026-12-10 22:16:40.711  6652  6824 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cmp=com.android.car.cluster.home/.ClusterHomeActivity} with LAUNCH_SINGLE_TASK from uid 1000 (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+2026-12-10 22:16:40.792  6652  6711 I ActivityManager: com.google.android.devicelockcontroller is exempt from freezer
+2026-12-10 22:16:40.795  6652  8146 I ActivityManager: Background started FGS: Allowed [callingPackage: com.google.android.apps.automotive.templates.host; callingUid: 1010195; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.google.android.apps.automotive.templates.host/com.android.car.libraries.templates.host.RendererService }; code:LOCKED_BOOT_COMPLETED; tempAllowListReason:<a0a4058 android.intent.action.LOCKED_BOOT_COMPLETED/u10,reasonCode:LOCKED_BOOT_COMPLETED,duration:20000,callingUid:1000>; targetSdkVersion:35; callerTargetSdkVersion:35; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+2026-12-10 22:16:40.887  6652  6824 W ActivityManager: pid 7838 com.google.android.gms sent binder code 1 with flags 2 to frozen apps and got error -2147483646
+2026-12-10 22:16:41.224  6652  6697 I sysui_multi_action: [319,277,321,66,322,794,325,574,757,761,758,7,759,1,806,com.android.car.mapsplaceholder,871,com.android.car.mapsplaceholder.MapsPlaceholderActivity,904,com.android.car.carlauncher,905,0,945,248,1320,12,1321,1]
+2026-12-10 22:16:41.224  6652  6697 I ActivityTaskManager: Displayed com.android.car.mapsplaceholder/.MapsPlaceholderActivity for user 10: +794ms
+2026-12-10 22:16:41.238  8623  8647 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+2026-12-10 22:16:41.238  8623  8647 W libc    : Access denied finding property "service.adb.tls.port"
+2026-12-10 22:16:41.291  8623  8648 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+2026-12-10 22:16:41.298  8623  8648 W libc    : Access denied finding property "service.adb.tls.port"
+2026-12-10 22:16:41.559  6652  6957 W ActivityManager: Foreground service started from background can not have location/camera/microphone access: service com.google.android.apps.automotive.templates.host/com.android.car.libraries.templates.host.RendererService
+2026-12-10 22:16:41.564  6652  8833 W ActivityManager: Unable to start service Intent { act=com.google.android.gms.nearby.discovery:ACTION_INIT_RUNTIME_STATE cmp=com.google.android.gms/.nearby.discovery.service.DiscoveryService } U=0: not found
+2026-12-10 22:16:41.725  6652  6711 I ActivityManager: com.android.shell is exempt from freezer
+2026-12-10 22:16:41.949  8676  8715 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+2026-12-10 22:16:41.954  8676  8715 W libc    : Access denied finding property "service.adb.tls.port"
+2026-12-10 22:16:42.105  6652  7226 W ActivityManager: Unable to start service Intent { act=com.google.android.gms.wearable.BIND pkg=com.google.android.gms } U=0: not found
+2026-12-10 22:16:42.106  6652  8833 W ActivityManager: Unbind failed: could not find connection for android.os.BinderProxy@92c6e6a
+2026-12-10 22:16:42.118  6652  6710 I sysui_multi_action: [757,1717,758,1,759,10]
+2026-12-10 22:16:42.119  6652  6710 I sysui_multi_action: [757,1717,758,2,759,0]
+2026-12-10 22:16:42.119  6652  6710 I sysui_multi_action: [757,1717,758,3,759,0]
+2026-12-10 22:16:42.140  6652  6710 I sysui_multi_action: [757,1717,758,1,759,0]
+2026-12-10 22:16:42.140  6652  6710 I sysui_multi_action: [757,1717,758,2,759,0]
+2026-12-10 22:16:42.140  6652  6710 I sysui_multi_action: [757,1717,758,3,759,0]
+2026-12-10 22:16:42.141  6652  6975 W ActivityManager: Unable to start service Intent { act=com.google.android.gms.wearable.BIND pkg=com.google.android.gms } U=0: not found
+2026-12-10 22:16:42.142  6652  6957 W ActivityManager: Unbind failed: could not find connection for android.os.BinderProxy@c228321
+2026-12-10 22:16:42.257  6652  6711 I ActivityManager: com.google.android.packageinstaller is exempt from freezer
+2026-12-10 22:16:42.920  6652  6697 I ActivityManager: Finished processing BOOT_COMPLETED for u0
+2026-12-10 22:16:42.986     0     0 I init    : starting service 'vendor.drm-clearkey-service'...
+2026-12-10 22:16:43.019     0     0 I init    : ... started service 'vendor.drm-clearkey-service' has pid 9161
+2026-12-10 22:16:43.020     0     0 I init    : Control message: Processed ctl.interface_start for 'aidl/android.hardware.drm.IDrmFactory/clearkey' from pid: 159 (/system/bin/servicemanager)
+2026-12-10 22:16:43.498  6652  9166 W ActivityManager: Foreground service started from background can not have location/camera/microphone access: service com.android.car.messenger/.services.MessengerService
+2026-12-10 22:16:43.499  6652  9166 I ActivityManager: Background started FGS: Allowed [callingPackage: com.android.car.messenger; callingUid: 1010155; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.android.car.messenger/.services.MessengerService }; code:BOOT_COMPLETED; tempAllowListReason:<c127921 android.intent.action.BOOT_COMPLETED/u10,reasonCode:BOOT_COMPLETED,duration:20000,callingUid:1000>; targetSdkVersion:34; callerTargetSdkVersion:34; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+2026-12-10 22:16:43.626  6652  6711 I ActivityManager: com.android.managedprovisioning is exempt from freezer
+2026-12-10 22:16:43.629  6652  9166 W ActivityManager: Unable to start service Intent { act=android.os.image.action.NOTIFY_IF_IN_USE cmp=com.android.dynsystem/.DynamicSystemInstallationService } U=0: not found
+2026-12-10 22:16:43.748  6652  9166 W ActivityManager: Unable to start service Intent { act=com.google.android.gms.homegraph.service.START pkg=com.google.android.gms } U=10: not found
+2026-12-10 22:16:43.748  6652  9166 W ActivityManager: Unbind failed: could not find connection for android.os.BinderProxy@17bcbc5
+2026-12-10 22:16:43.915     0     0 I init    : starting service 'btlinux-1.1'...
+2026-12-10 22:16:43.947     0     0 I init    : ... started service 'btlinux-1.1' has pid 9343
+2026-12-10 22:16:44.010  6652  7508 W ActivityManager: pid 7827 com.google.android.gms sent binder code 1 with flags 2 to frozen apps and got error -2147483646
+2026-12-10 22:16:44.010  6652  7508 D ActivityManager: Too many transaction errors, throttling freezer binder callback.
+2026-12-10 22:16:43.997     0     0 I init    : Service 'btlinux-1.1' (pid 9343) exited with status 0
+2026-12-10 22:16:43.999     0     0 I init    : Sending signal 9 to service 'btlinux-1.1' (pid 9343) process group...
+2026-12-10 22:16:44.072  6652  7197 W ActivityManager: Unable to start service Intent { act=com.google.android.gms.wearable.BIND pkg=com.google.android.gms } U=10: not found
+2026-12-10 22:16:44.075  6652  6676 W ActivityManager: Unbind failed: could not find connection for android.os.BinderProxy@9a66bc7
+2026-12-10 22:16:44.110  6652  6711 I ActivityManager: reportOnUserCompletedEvent(10): stored=111, eligible=111
+2026-12-10 22:16:44.134  6652  6675 W ActivityManager: Unable to start service Intent { cmp=com.android.car.multidisplay.controlcenter/.service.ControlCenterService } U=10: not found
+2026-12-10 22:16:44.143  6652  7508 W ActivityManager: Unbind failed: could not find connection for android.os.BinderProxy@1bcfa8
+2026-12-10 22:16:44.144  6652  6711 I ActivityManager: com.android.shell is exempt from freezer
+2026-12-10 22:16:44.337  6652  6824 W ActivityManager: Unable to start service Intent { act=com.google.android.gms.nearby.discovery:ACTION_INIT_RUNTIME_STATE cmp=com.google.android.gms/.nearby.discovery.service.DiscoveryService } U=10: not found
+2026-12-10 22:16:44.570  8676  8715 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+2026-12-10 22:16:44.571  8676  8715 W libc    : Access denied finding property "service.adb.tls.port"
+2026-12-10 22:16:44.680     0     0 I init    : Sending signal 9 to service 'idmap2d' (pid 6745) process group...
+2026-12-10 22:16:44.688     0     0 I init    : Control message: Processed ctl.stop for 'idmap2d' from pid: 6652 (system_server)
+2026-12-10 22:16:44.690     0     0 I init    : Service 'idmap2d' (pid 6745) received signal 9
+2026-12-10 22:16:44.969  6652  6711 I ActivityManager: com.google.android.packageinstaller is exempt from freezer

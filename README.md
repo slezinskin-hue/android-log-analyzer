@@ -8,7 +8,7 @@ Narzędzie do kompleksowej analizy logów z urządzeń z Androidem. Wczytujesz *
 
 ## Szybki start (Windows)
 
-Dwuklik na **`start.bat`**: przy pierwszym uruchomieniu tworzy środowisko Pythona i buduje interfejs (potrzebne Python 3.12+ i Node.js 22+), potem otwiera http://127.0.0.1:8000. Polecenia z konsoli: **`ala.bat`**, np. `ala analyze logcat.txt -o raport.html`. Szczegóły: [docs/USER_GUIDE.md](docs/USER_GUIDE.md#najprościej-windows-startbat).
+Dwuklik na **`start.bat`**: przy pierwszym uruchomieniu tworzy środowisko Pythona i buduje interfejs (potrzebne Python 3.12+ i Node.js 22+), potem otwiera http://127.0.0.1:8000. Polecenia z konsoli: **`ala.bat`**, np. `ala analyze logcat.txt -o raport.html`. Zebranie logów z podłączonego urządzenia: **`collect.bat`**. Szczegóły: [docs/USER_GUIDE.md](docs/USER_GUIDE.md#najprościej-windows-startbat).
 
 ## Interfejs w przeglądarce
 
@@ -79,6 +79,13 @@ python -m ala live -s <serial> --dumpsys meminfo,cpuinfo,car_service --interval 
 
 Po zakończeniu w katalogu sesji powstaje `report.html`. Własną ścieżkę do adb ustawia zmienna `ALA_ADB`.
 
+Jednorazowe zebranie logów z urządzenia (tylko odczyt) do folderu `logs\<model>_<data>`: logcat ze wszystkich buforów, dmesg, getprop, dumpsys usług IVI i opcjonalnie bugreport. Na Windows: `collect.bat`.
+
+```powershell
+python -m ala collect                                  # jedno urządzenie albo wybór z listy
+python -m ala collect -s <serial> --bugreport --analyze
+```
+
 ## Analiza plików z linii poleceń (faza 1)
 
 ```powershell
@@ -102,7 +109,7 @@ python -m ala detect plik.txt                          # jaki to plik i format
   | `system.watchdog`, `system.framework_restart` | Watchdog zabijający system_server, restart frameworku |
   | `memory.lmk` | kille lmkd z wagą zależną od `oom_score_adj` (cache, usługa, widoczny, pierwszy plan, systemowy) |
   | `process.restart_loop`, `process.service_restart` | pętle restartów i usługi wznawiane po crashu |
-  | `boot.reboot`, `boot.incomplete`, `clock.jump` | restarty urządzenia w trakcie logu, niedokończony start, skoki zegara |
+  | `boot.reboot`, `boot.soft_restart`, `boot.incomplete`, `clock.jump` | restarty urządzenia w trakcie logu, restart samego Androida (soft reboot), niedokończony start, skoki zegara |
   | `logging.dropped`, `logging.chatty`, `logging.storm` | utrata logów w logd, zwinięte linie, burze logów |
 
 - **Wydajność:** ok. 180 tys. linii/s (1 mln linii, 92 MB w ok. 6 s na laptopie).

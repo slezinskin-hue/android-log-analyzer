@@ -24,6 +24,7 @@ from ala.query import QueryError, compile_query
 from ala.report import render_html
 from ala.store import Store
 from ala.testlab import RunStore
+from ala.testlab.lab import TestLab, allowed_target
 from ala.trends import cpu_trend, memory_trend
 
 MAX_PAGE = 2000
@@ -66,6 +67,14 @@ def default_baseline_path() -> Path:
     return Path(env) if env else data_dir() / "known.yaml"
 
 
+class TestRunRequest(BaseModel):
+    suite: str = "cts-14"
+    serial: str
+    module: str
+    test: str | None = None
+    bugreport: bool = False
+
+
 class KnownRequest(BaseModel):
     finding_id: str = Field(min_length=1)
     reason: str = Field(min_length=1, max_length=500)
@@ -78,6 +87,7 @@ def create_app(
     adb: Adb | None = None,
     baseline_path: Path | None = None,
     testruns: RunStore | None = None,
+    testlab: TestLab | None = None,
 ) -> FastAPI:
     import datetime as dt
 
@@ -102,10 +112,13 @@ def create_app(
         return out
 
     adb_client = adb or Adb()
+    lab_holder: list[TestLab] = []  # set below; the lifespan stops its jobs on shutdown
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         yield
+        for running in lab_holder:
+            running.jobs.stop_all()
         sessions.close_all()
 
     app = FastAPI(title="Android Log Analyzer", version=__version__, lifespan=lifespan)
@@ -462,6 +475,65 @@ def create_app(
         data = compare_runs(runs.load(base), runs.load(new))
         data["base"]["id"], data["new"]["id"] = base, new
         return data
+
+    # Running suites on the Linux host (WSL). Changes the device: emulators only.
+    from ala.testlab.catalog import suite as find_suite
+    from ala.testlab.jobs import JobError
+
+    lab = testlab or TestLab(
+        runs, analyze_logs=lambda paths: sessions.analyze_paths(paths, kind="testlab").id
+    )
+    lab_holder.append(lab)
+
+    def job_of(job_id: str) -> Any:
+        try:
+            return lab.jobs.get(job_id)
+        except JobError as exc:
+            raise HTTPException(404, str(exc)) from None
+
+    @app.get("/api/testlab/host")
+    def testlab_host(refresh: bool = False) -> dict[str, Any]:
+        return lab.status(refresh=refresh)
+
+    @app.get("/api/testlab/command")
+    def testlab_command(
+        suite: str, serial: str, module: str, test: str | None = None, bugreport: bool = False
+    ) -> dict[str, Any]:
+        """The Tradefed command a run would execute (shown before starting)."""
+        try:
+            args = lab.command(find_suite(suite), serial, module, test or None, bugreport)
+        except (KeyError, JobError) as exc:
+            raise HTTPException(400, str(exc).strip("'\"")) from None
+        return {"command": " ".join(args), "allowed": allowed_target(serial)}
+
+    @app.post("/api/testlab/suites/{suite_id}/download")
+    def testlab_download(suite_id: str) -> dict[str, Any]:
+        try:
+            return dict(lab.download(suite_id).status())
+        except JobError as exc:
+            raise HTTPException(400, str(exc)) from None
+
+    @app.post("/api/testlab/jobs")
+    def testlab_start(req: TestRunRequest) -> dict[str, Any]:
+        try:
+            job = lab.run(req.suite, req.serial, req.module, req.test or None, req.bugreport)
+        except JobError as exc:
+            raise HTTPException(400, str(exc)) from None
+        return dict(job.status())
+
+    @app.get("/api/testlab/jobs")
+    def testlab_jobs() -> list[dict[str, Any]]:
+        return lab.jobs.list()
+
+    @app.get("/api/testlab/jobs/{job_id}")
+    def testlab_job(job_id: str, tail: int = Query(300, ge=0, le=3000)) -> dict[str, Any]:
+        return dict(job_of(job_id).status(tail=tail))
+
+    @app.post("/api/testlab/jobs/{job_id}/stop")
+    def testlab_stop(job_id: str) -> dict[str, Any]:
+        job = job_of(job_id)
+        job.stop()
+        return dict(job.status(tail=0))
 
     ui = ui_dir if ui_dir is not None else default_ui_dir()
     if ui is not None:

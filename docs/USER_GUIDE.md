@@ -281,6 +281,18 @@ Wyniki zestawów testów Google uruchamianych przez Trade Federation (CTS, VTS, 
 
 Kody wyjścia: 0; 1 tylko przy `compare --fail-on-new` z nowymi błędami; 2 przy nierozpoznanym pliku albo nieznanym przebiegu.
 
+**Uruchamianie testów na emulatorze** (wymaga Linuksa; na Windows WSL2 z Ubuntu przygotowanego według [CTS_VTS.md §4.7](CTS_VTS.md#47-przygotowanie-hosta-zrobione-w-t2)):
+
+```text
+ala testlab host
+ala testlab download cts-14
+ala testlab run -m MODUŁ -s SERIAL [--suite cts-14] [-t Klasa#metoda] [--bugreport]
+```
+
+- **`host`**: stan hosta Linux: Java, adb, `ADB_SERVER_SOCKET`, urządzenia, emulatory dozwolone jako cel i zainstalowane zestawy (`cts-14`, `catbox-14`). Kod 2, gdy host nie jest gotowy, razem z opisem, czego brakuje.
+- **`download`**: pobiera zestaw z dl.google.com do `~/testlab/suites/<id>/` w Linuksie i rozpakowuje go, z postępem w konsoli. CTS 14 to 11,4 GB.
+- **`run`**: uruchamia `cts-tradefed run commandAndExit cts -m <moduł> -s <serial> --logcat-on-failure` (polecenie jest wypisane przed startem) i pokazuje wyjście Tradefeda na bieżąco. Na koniec importuje wynik razem z logami błędów, analizuje logi i wypisuje podsumowanie jak `show`. **Tylko emulatory** (`emulator-NNNN`): Tradefed instaluje aplikacje i zmienia ustawienia urządzenia. Inne urządzenie trzeba świadomie dopisać do `ALA_TESTLAB_DEVICES`, nigdy urządzenia ze współdzielonego stanowiska. Na emulatorze `ala_aaos` moduł `CtsGestureTestCases` trwa ok. 45 s (58 testów, w tym wariant `[instant]`).
+
 Wynik z emulatora albo z buildu `userdebug` nie jest wynikiem certyfikacyjnym (CTS wymaga buildu `user`). UI pokazuje to ostrzeżenie przy przebiegu.
 
 ### `compare`
@@ -497,6 +509,7 @@ Adres `#/compare/<bazowa>/<nowa>` (formularz pod *Recent sessions*). To samo por
 
 Link *Test Lab* w nagłówku (`#/testlab`). Wyniki zestawów testów Google (CTS, VTS, CATBox), te same co w [`ala testlab`](#testlab).
 
+- **Run tests on an emulator**: stan hosta Linux (WSL), emulatory (inne urządzenia są wymienione, ale nie da się ich wybrać), zestawy z przyciskiem *Download* (z potwierdzeniem rozmiaru) i formularz *New run*: zestaw, emulator, moduł (z podpowiedziami: `CtsGestureTestCases`, `CtsCarTestCases`, `CtsCarBuiltinApiTestCases`, `CtsUtilTestCases`), opcjonalnie jeden test i bugreport przy błędach. Pod formularzem widać polecenie, które zostanie wykonane. Przycisk *Run on <serial>* otwiera widok zadania (`#/testlab/job/<id>`): etapy (*starting → preconditions → installing → running → collecting → reporting → importing → imported*), postęp pobierania, wyjście Tradefeda na żywo (*follow*), *Stop*, a na końcu link do zaimportowanego przebiegu i do logów błędów w analizatorze.
 - **Import a test run**: przeciągnij zip z wynikami (`results/<czas>.zip`) albo `test_result.xml` i, opcjonalnie, folder `logs/<czas>` spakowany do zip. Logi nieudanych testów są analizowane w tle.
 - **Imported runs**: lista przebiegów (zestaw i polecenie, urządzenie, start, zaliczone i nieudane) oraz formularz **Compare two runs**.
 - **Learn**: czym są CTS, CTS Verifier, VTS, CATBox i GTS, jak przebiega uruchomienie w Trade Federation, statusy wyników, jak czytać wynik, polecenia konsoli i ćwiczenia.

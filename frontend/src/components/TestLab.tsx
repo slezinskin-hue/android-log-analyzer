@@ -9,6 +9,7 @@ import {
   type TestRunSummary,
 } from "../api";
 import { formatNumber } from "../format";
+import { RunTests } from "./TestLabRun";
 import { navigate, sessionHref, testCompareHref, testRunHref, TESTLAB_HREF } from "../route";
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -58,6 +59,7 @@ export function TestLab() {
         <ImportRun />
         <RunList runs={runs} error={error} />
       </div>
+      <RunTests />
       <Learn />
     </main>
   );

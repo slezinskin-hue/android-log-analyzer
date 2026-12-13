@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Annotated, Any
 
 import typer
 from rich.console import Console
+from rich.markup import escape
 from rich.table import Table
 
 from ala import __version__
@@ -923,7 +924,7 @@ def _print_run(
         table.add_column(col, justify="left" if col in ("Module", "ABI", "Done") else "right")
     for m in sorted(run.modules, key=lambda m: (m.done, -m.failed, m.name)):
         table.add_row(
-            m.name,
+            escape(m.name),  # "Module[instant]" is not rich markup
             m.abi,
             f"{m.passed}/{m.total}",
             f"[red]{m.failed}[/red]" if m.failed else "0",
@@ -933,15 +934,16 @@ def _print_run(
     console.print(table)
     for f in run.failures[:50]:
         console.print(
-            f"[red]{f.status:10}[/red] {f.module} {f.test_case.rsplit('.', 1)[-1]}#{f.test}"
+            f"[red]{f.status:10}[/red] "
+            + escape(f"{f.module} {f.test_case.rsplit('.', 1)[-1]}#{f.test}")
         )
         if f.message:
-            console.print(f"           [dim]{f.message[:150]}[/dim]")
+            console.print(f"           [dim]{escape(f.message[:150])}[/dim]")
         for lf in f.logs:
             if lf.stored:
                 console.print(f"           [dim]{lf.kind}: {lf.stored}[/dim]")
         for hit in (links or {}).get(f.key, [])[:5]:
-            console.print(f"           log: {hit['severity']} {hit['title']}")
+            console.print(f"           log: {hit['severity']} {escape(hit['title'])}")
     if len(run.failures) > 50:
         console.print(f"… and {len(run.failures) - 50} more failures")
 
@@ -1054,3 +1056,127 @@ def lab_compare(
     console.print(table)
     if fail_on_new and data["summary"]["new_failure"]:
         raise typer.Exit(EXIT_FINDINGS)
+
+
+def _lab() -> Any:
+    from ala.api.sessions import SessionManager
+    from ala.testlab import RunStore
+    from ala.testlab.lab import TestLab
+
+    manager = SessionManager()
+
+    def analyze(paths: list[Path]) -> str | None:
+        session = manager.analyze_paths(paths, kind="testlab", wait=True)
+        return session.id
+
+    return TestLab(RunStore(), analyze_logs=analyze)
+
+
+def _follow(job: Any) -> None:
+    """Print a job's output as it comes, until it ends."""
+    import time
+
+    shown = 0
+    while True:
+        status = job.status(tail=0)
+        lines = status["lines"]
+        total = status["line_count"]
+        new = lines[len(lines) - (total - shown) :] if total > shown else []
+        for line in new:
+            console.print(line, markup=False, highlight=False)
+        shown = total
+        if not job.active:
+            break
+        time.sleep(0.5)
+    job.join()
+
+
+@testlab_app.command("host")
+def lab_host() -> None:
+    """Is the Linux host (WSL) ready to run Tradefed: Java, adb, devices, installed suites."""
+    status = _lab().status(refresh=True)
+    console.print(
+        f"Host: {status.get('platform', '?')} {status.get('distro') or ''} · "
+        + ("[green]ready[/green]" if status.get("ok") else "[red]not ready[/red]")
+    )
+    for key in ("java", "adb", "adb_server_socket"):
+        console.print(f"  {key}: {status.get(key) or '-'}")
+    console.print(f"  devices: {', '.join(status.get('devices', [])) or '-'}")
+    console.print(f"  allowed targets: {', '.join(status.get('targets', [])) or '-'}")
+    for s in status.get("catalog", []):
+        state = "[green]installed[/green]" if s["installed"] else f"{s['size_mb']:,} MB to download"
+        console.print(f"  suite {s['id']}: {s['name']} {s['version']} · {state}")
+    for problem in status.get("problems", []):
+        err.print(f"[red]{problem}[/red]")
+    if not status.get("ok"):
+        raise typer.Exit(EXIT_NO_INPUT)
+
+
+@testlab_app.command("download")
+def lab_download(
+    suite_id: Annotated[
+        str, typer.Argument(help="Suite id, e.g. cts-14 (see 'ala testlab host').")
+    ],
+) -> None:
+    """Download and unpack a prebuilt suite from dl.google.com on the Linux host."""
+    from ala.testlab.jobs import JobError
+
+    try:
+        job = _lab().download(suite_id)
+    except JobError as exc:
+        err.print(f"[red]{exc}[/red]")
+        raise typer.Exit(EXIT_NO_INPUT) from None
+    console.print(f"[dim]$ {job.command}[/dim]")
+    _follow(job)
+    if job.state != "done":
+        err.print(f"[red]Download {job.state}: {job.error or ''}[/red]")
+        raise typer.Exit(EXIT_NO_INPUT)
+
+
+@testlab_app.command("run")
+def lab_run(
+    module: Annotated[
+        str, typer.Option("--module", "-m", help="Module, e.g. CtsGestureTestCases.")
+    ],
+    serial: Annotated[
+        str, typer.Option("--serial", "-s", help="Emulator serial, e.g. emulator-5554.")
+    ],
+    suite_id: Annotated[str, typer.Option("--suite", help="Suite id.")] = "cts-14",
+    test: Annotated[
+        str | None, typer.Option("--test", "-t", help="One test: <Class>#<method>.")
+    ] = None,
+    bugreport: Annotated[
+        bool, typer.Option("--bugreport", help="Also take a bugreport for each failure.")
+    ] = False,
+) -> None:
+    """Run one module (or one test) with Tradefed on an emulator, then import the result.
+
+    Tradefed installs apps and changes settings on the device, so only emulators (or devices
+    listed in ALA_TESTLAB_DEVICES) are accepted.
+    """
+    from ala.testlab.jobs import JobError
+
+    lab = _lab()
+    try:
+        job = lab.run(suite_id, serial, module, test, bugreport)
+    except JobError as exc:
+        err.print(f"[red]{exc}[/red]")
+        raise typer.Exit(EXIT_NO_INPUT) from None
+    console.print(f"[dim]$ {job.command}[/dim]")
+    _follow(job)
+    run_id = job.result.get("run_id")
+    if job.state != "done" or not run_id:
+        err.print(f"[red]Run {job.state}: {job.error or ''}[/red]")
+        raise typer.Exit(EXIT_NO_INPUT)
+    from ala.testlab import link_findings
+    from ala.testlab.store import RunStore
+
+    loaded = RunStore().load(run_id)
+    links: dict[str, list[dict[str, Any]]] = {}
+    session_id = job.result.get("session_id")
+    if session_id:
+        from ala.api.sessions import SessionManager
+
+        links = link_findings(loaded, SessionManager().get(session_id).report())
+    _print_run(run_id, loaded, links)
+    console.print(f"Imported as [bold]{run_id}[/bold] (ala testlab show {run_id}).")

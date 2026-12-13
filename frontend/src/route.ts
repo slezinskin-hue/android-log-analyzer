@@ -9,6 +9,7 @@ export type Route =
   | { page: "compare"; base: string; new: string }
   | { page: "testlab" }
   | { page: "testrun"; id: string }
+  | { page: "testjob"; id: string }
   | { page: "testcompare"; base: string; new: string };
 
 export function parseHash(hash: string): Route {
@@ -22,6 +23,7 @@ export function parseHash(hash: string): Route {
   }
   if (parts[0] === "testlab") {
     if (parts[1] === "run" && parts[2]) return { page: "testrun", id: decodeURIComponent(parts[2]) };
+    if (parts[1] === "job" && parts[2]) return { page: "testjob", id: decodeURIComponent(parts[2]) };
     if (parts[1] === "compare" && parts[2] && parts[3]) {
       return { page: "testcompare", base: decodeURIComponent(parts[2]), new: decodeURIComponent(parts[3]) };
     }
@@ -34,6 +36,10 @@ export const TESTLAB_HREF = "#/testlab";
 
 export function testRunHref(id: string): string {
   return `#/testlab/run/${encodeURIComponent(id)}`;
+}
+
+export function testJobHref(id: string): string {
+  return `#/testlab/job/${encodeURIComponent(id)}`;
 }
 
 export function testCompareHref(base: string, newer: string): string {

@@ -1052,3 +1052,65 @@ table.table td.tl-fp,
 .compare .table td:first-child {
   white-space: nowrap;
 }
+.tl-cmd {
+  font-family: var(--mono);
+  font-size: 12px;
+  word-break: break-all;
+}
+.tl-output {
+  font-family: var(--mono);
+  font-size: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px;
+  height: 420px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+.tl-stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+.tl-stages li {
+  padding: 3px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+}
+.tl-stages li.done {
+  color: var(--ok);
+  border-color: var(--ok);
+}
+.tl-stages li.current {
+  color: var(--accent-text);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.tl-progress {
+  position: relative;
+  height: 22px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.tl-progress div {
+  height: 100%;
+  background: var(--accent);
+  opacity: 0.35;
+}
+.tl-progress span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding-left: 8px;
+  font-size: 12px;
+}
+.tl-jobs {
+  padding-left: 18px;
+}

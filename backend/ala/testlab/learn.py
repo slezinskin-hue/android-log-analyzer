@@ -123,10 +123,21 @@ EXERCISES: list[dict[str, str]] = [
         "tests, tests that fail in both.",
     },
     {
-        "title": "Run one module yourself (next phase)",
-        "detail": "cts-tradefed run commandAndExit cts -m <module> -s emulator-5554 on a Linux "
-        "host (on Windows: WSL2 with Ubuntu). Only on your own emulator: Tradefed installs apps "
-        "and changes settings.",
+        "title": "Run your first module",
+        "detail": "In 'Run tests on an emulator' pick CtsGestureTestCases (under a minute on the "
+        "ala_aaos emulator) and watch the stages: the module runs twice, once as a normal app "
+        "and once as an instant app ([instant]). Then open the imported run.",
+    },
+    {
+        "title": "The car API",
+        "detail": "Run CtsCarTestCases: tests of android.car (properties, power, audio, user "
+        "management). Failures on the emulator often come from hardware the emulator does not "
+        "have: read the message and the logcat before calling it a bug.",
+    },
+    {
+        "title": "One test only",
+        "detail": "Copy a failed test's Class#method into 'One test' and run it again: Tradefed "
+        "runs just that test, which is how a failure is checked after a fix.",
     },
 ]
 

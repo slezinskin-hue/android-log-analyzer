@@ -4,6 +4,7 @@ import { Home } from "./components/Home";
 import { CompareView } from "./components/CompareView";
 import { SessionView } from "./components/SessionView";
 import { TestCompareView, TestLab, TestRunView } from "./components/TestLab";
+import { TestJobView } from "./components/TestLabRun";
 import { TESTLAB_HREF, useRoute } from "./route";
 
 type BackendState =
@@ -52,6 +53,8 @@ export function App() {
         <TestLab />
       ) : route.page === "testrun" ? (
         <TestRunView key={route.id} id={route.id} />
+      ) : route.page === "testjob" ? (
+        <TestJobView key={route.id} id={route.id} />
       ) : route.page === "testcompare" ? (
         <TestCompareView key={`${route.base}/${route.new}`} base={route.base} newer={route.new} />
       ) : route.page === "compare" ? (

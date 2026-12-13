@@ -194,3 +194,26 @@ def test_api(tmp_path: Path) -> None:
     same = client.get(f"/api/testlab/compare?base={run_id}&new={run_id}").json()
     assert same["rows"][0]["change"] == "still_failing"
     manager.close_all()
+
+
+def test_logs_matched_by_test_name_without_references(tmp_path: Path) -> None:
+    # CTS 14 r14 (ATS console) writes no <Logcat> into test_result.xml but saves
+    # "<Class>#<method>-<serial>-logcat-on-failure_<n>.txt" in the logs folder.
+    text = RESULT.read_text(encoding="utf-8")
+    start, end = text.index("        <Logcat"), text.index("</Screenshot>") + len("</Screenshot>")
+    results = tmp_path / "results"
+    results.mkdir()
+    (results / "test_result.xml").write_text(text[:start] + text[end:], encoding="utf-8")
+    logs = tmp_path / "logs" / "CtsGestureTestCases"
+    logs.mkdir(parents=True)
+    logcat = next(LOGS.rglob("*.txt")).read_text(encoding="utf-8")
+    name = "android.gesture.cts.GestureTest#testGetStrokes-emulator-5554-logcat-on-failure_42.txt"
+    (logs / name).write_text(logcat, encoding="utf-8")
+    (
+        logs / "android.gesture.cts.GestureTest#testGetBoundingBox-emulator-5554-logcat_1.txt"
+    ).write_text("x", encoding="utf-8")  # a passing test: not linked
+    store = RunStore(tmp_path / "runs")
+    run_id, run = store.import_paths([results, tmp_path / "logs"])
+    (f,) = run.failures
+    assert [(lf.kind, lf.name, lf.stored) for lf in f.logs] == [("logcat", name, "0001-logcat.txt")]
+    assert len(store.log_files(run_id)) == 1

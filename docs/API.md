@@ -63,6 +63,12 @@ Spis treści:
 | GET | `/api/testlab/runs/{run_id}` | jeden przebieg: moduły, błędy, findingi z logów błędów |
 | GET | `/api/testlab/compare` | porównanie dwóch przebiegów test po teście |
 | GET | `/api/testlab/learn` | materiał do nauki o zestawach testów Google |
+| GET | `/api/testlab/host` | stan hosta Linux (WSL), urządzenia, dozwolone cele, zestawy |
+| GET | `/api/testlab/command` | podgląd polecenia Tradefeda |
+| POST | `/api/testlab/suites/{suite_id}/download` | pobranie zestawu na host Linux |
+| GET / POST | `/api/testlab/jobs` | zadania (pobieranie, przebieg testów); start przebiegu |
+| GET | `/api/testlab/jobs/{job_id}` | stan zadania i ostatnie linie wyjścia |
+| POST | `/api/testlab/jobs/{job_id}/stop` | zatrzymanie zadania |
 | GET | `/` (i pliki statyczne) | zbudowany frontend albo strona z instrukcją |
 
 ## Status sesji (`SessionStatus`)
@@ -414,6 +420,14 @@ Moduł `ala.testlab`. Przebiegi są zapisywane w `ALA_HOME/testruns/<id>/`: `run
 - **`GET /api/testlab/runs/{run_id}`**: skrót oraz `logs_state` (stan sesji analizy logów: `analyzing`, `ready` … albo `null`) i `run`: `suite`, `attributes` (atrybuty `<Result>`), `build` (atrybuty `<Build>`), `summary`, `modules` (bez list wyników pojedynczych testów, które w pełnym CTS są ogromne) i `failures`. Każdy błąd ma `key`, `module`, `abi`, `test_case`, `test`, `status`, `message`, `stack`, `logs` (`kind`, `name`, `url`, `stored`) i `findings`: findingi z sesji analizy, których dowody pochodzą z logów tego testu (`id`, `rule_id`, `severity`, `title`). Nieznany przebieg → 404.
 - **`GET /api/testlab/compare?base=<id>&new=<id>`**: `summary` z liczbą testów na zmianę (`new_failure`, `fixed`, `still_failing`, `new_test`, `removed`) i `rows` (`change`, `module`, `abi`, `test`, `base_status`, `new_status`, `message`); `pass`, `ignored` i `assumption_failure` liczą się jako zaliczone. Testy zaliczone w obu przebiegach są pomijane.
 - **`GET /api/testlab/learn`**: treść zakładki *Learn*: `suites`, `run_steps`, `statuses`, `reading`, `exercises`, `commands`, `host`.
+
+Uruchamianie zestawów na hoście Linux (WSL), moduł `ala.testlab.lab`. Zmienia urządzenie, więc działa tylko na emulatorach, patrz [CTS_VTS.md §4.4](CTS_VTS.md#44-bezpieczeństwo):
+
+- **`GET /api/testlab/host[?refresh=true]`**: `ok`, `problems` (co trzeba naprawić), `platform`, `distro`, `java`, `adb`, `adb_server_socket`, `devices` (widziane przez adb w Linuksie), `targets` (z nich dozwolone jako cel), `catalog` (zestawy z `installed`, `size_mb`, `url`, `description`). Wynik jest trzymany 10 s.
+- **`GET /api/testlab/command?suite=&serial=&module=[&test=][&bugreport=]`**: `command` (linia Tradefeda pokazywana przed startem) i `allowed` (czy cel jest dozwolony). Zła nazwa modułu lub testu → 400.
+- **`POST /api/testlab/suites/{suite_id}/download`**: zaczyna pobieranie i rozpakowanie, zwraca zadanie.
+- **`POST /api/testlab/jobs`** z `{"suite": "cts-14", "serial": "emulator-5554", "module": "...", "test": null, "bugreport": false}`: zaczyna przebieg. 400, gdy cel nie jest emulatorem, zestaw nie jest zainstalowany, urządzenia nie widać albo już trwa inne zadanie.
+- **`GET /api/testlab/jobs`**, **`GET /api/testlab/jobs/{id}[?tail=300]`**, **`POST /api/testlab/jobs/{id}/stop`**: zadanie zawiera `kind` (`download`/`run`), `title`, `command`, `state` (`running`, `done`, `failed`, `stopped`), `stage`, `progress` (0–1 dla pobierania), `error`, `result` (`run_id`, `session_id`, `summary` po imporcie), `elapsed_s`, `line_count`, `lines` (ostatnie linie wyjścia).
 
 ### `GET /`
 

@@ -1,6 +1,6 @@
 # Testy Google (CTS, VTS i spółka) – deep dive i projekt modułu „Test Lab”
 
-Status: faza **T1 zrobiona** (import, podgląd i porównanie wyników, logi błędów przez analizator, zakładka *Learn*: [USER_GUIDE.md](USER_GUIDE.md#testlab)); T2 i T3 to dalej projekt. Fakty sprawdzone na stronach source.android.com 2026-12-13 (źródła na końcu). Rozmiary paczek zmierzone zapytaniem HEAD do `dl.google.com`.
+Status: fazy **T1 i T2 zrobione**: import, podgląd i porównanie wyników, logi błędów przez analizator, zakładka *Learn*, a także pobieranie i uruchamianie CTS/CATBox na emulatorze przez WSL ([§4.7](#47-przygotowanie-hosta-zrobione-w-t2), [USER_GUIDE.md](USER_GUIDE.md#testlab)). T3 to dalej projekt. Fakty sprawdzone na stronach source.android.com 2026-12-13 (źródła na końcu). Rozmiary paczek zmierzone zapytaniem HEAD do `dl.google.com`.
 
 ## 1. Co to jest
 
@@ -135,7 +135,40 @@ Proponowane kolejne kroki. Nazwy modułów do potwierdzenia przez `list modules`
 | **T2** | katalog + pobieranie (CTS 14 x86, CATBox 14), sprawdzenie i przygotowanie WSL, uruchamianie modułów na emulatorze, przebieg na żywo, strażnik celu | tak | uruchamianie CTS i CATBox z aplikacji |
 | **T3** | ćwiczenia (lessons), retry, porównanie, ewentualnie CTS Verifier i VTS (jeśli pojawi się build AOSP) | tak | tryb nauki |
 
-Przed T2 po Twojej stronie: `wsl --install -d Ubuntu` w PowerShellu jako administrator, potem restart. Dalszą konfigurację (JDK 11, adb, mirrored networking) aplikacja przeprowadzi z opisem kroków, a pobranie CTS (11 GB) potwierdzisz osobno.
+### 4.7 Przygotowanie hosta (zrobione w T2)
+
+Sprawdzone na Windows 11 Home z WSL 3.0, Ubuntu 26.04 LTS i emulatorem `ala_aaos` (AAOS 14).
+
+1. **WSL z Ubuntu** (raz, Ty): `wsl --install` w PowerShellu jako administrator, restart, potem `wsl --install -d Ubuntu`. Przy pierwszym starcie zakładasz konto Linuksa.
+2. **Sieć lustrzana**: plik `%USERPROFILE%\.wslconfig`:
+
+   ```ini
+   [wsl2]
+   networkingMode=mirrored
+   ```
+
+   Potem `wsl --shutdown`. `localhost` w Ubuntu to wtedy `localhost` w Windows.
+3. **Narzędzia w Ubuntu** (jako root, bez hasła): `wsl -d Ubuntu -u root -- bash backend/scripts/testlab_wsl_setup.sh` z katalogu repozytorium. Instaluje JDK 11, `unzip`, `wget`, `python3`, platform-tools i build-tools 34 (adb, aapt2) do `/opt/android` oraz `/etc/profile.d/android-testlab.sh` z `PATH` i `ADB_SERVER_SOCKET=tcp:127.0.0.1:5037`. Dzięki temu adb w Ubuntu używa **serwera adb z Windows** i widzi te same urządzenia (`emulator-5560` …). Sprawdzone: obie strony mają adb 37.0.3 (protokół 41), więc klient nie restartuje serwera.
+4. **Zestaw**: `ala testlab download cts-14` albo przycisk *Download* w Test Lab. Paczka trafia do `~/testlab/suites/cts-14/` w systemie plików Linuksa, bo Tradefed na `/mnt/d` działa bardzo wolno. CTS 14 r14: zip 11,4 GB, po rozpakowaniu 13 GB, 1535 folderów w `testcases`. Paczka ma własne JDK (`android-cts/jdk`).
+5. **Stan**: `ala testlab host` albo panel *Run tests on an emulator*. Pokazuje Javę, adb, `ADB_SERVER_SOCKET`, urządzenia, emulatory dozwolone jako cel i zainstalowane zestawy.
+
+Uruchomienie: `ala testlab run -m CtsGestureTestCases -s emulator-5560` albo formularz *New run* w UI. Aplikacja wykonuje w Ubuntu `cd ~/testlab/suites/cts-14 && ./android-cts/tools/cts-tradefed run commandAndExit cts -m <moduł> [-t <Klasa>#<metoda>] -s <serial> --logcat-on-failure [--bugreport-on-failure]` (polecenie widać przed startem). Wyjście czyta na żywo i na koniec importuje najnowszy `results/*.zip` z folderem `logs/<ten sam czas>`. Od CTS 14 r14 konsola to OmniLab ATS console (`AtsConsole`): polecenie `run commandAndExit` zamienia na `run …` + `exit`. Ta wersja **nie wpisuje** odnośników `<Logcat>` do `test_result.xml`, choć logcat z błędu zapisuje w `logs/<czas>/…/<Klasa>#<metoda>-<serial>-logcat-on-failure_<n>.txt`. Import dopasowuje więc takie pliki do błędu po nazwie testu.
+
+Wyniki na `ala_aaos` (CTS 14 r14):
+
+| Moduł | Testy | Zaliczone | Nieudane | Nie dotyczy | Czas |
+|---|---|---|---|---|---|
+| `CtsGestureTestCases` (+ `[instant]`) | 58 | 58 | 0 | 0 | 45 s |
+| `CtsCarTestCases` | 630 | 560 | 2 | 67 | 26 min |
+
+Dwa błędy `CtsCarTestCases` to `CarTelemetryManagerTest#testEndToEndScriptExecution_*`, które przekroczyły limit czasu 5 min. W ich logcatach analizator pokazał m.in. crash `com.android.car.rotary` (`IllegalArgumentException`). 67 testów „nie dotyczy” to funkcje, których emulator nie ma (np. pasażer, część właściwości pojazdu).
+
+Szczegóły techniczne:
+
+- **WSL bez drugiej powłoki.** Polecenia idą przez `wsl.exe -d Ubuntu --exec bash -lc '<skrypt>'`. Zwykłe `wsl -- …` przepuszcza argumenty przez drugą powłokę i gubi cudzysłowy.
+- **Pliki z WSL.** Aplikacja czyta je przez `\\?\UNC\wsl.localhost\Ubuntu\…`. Prefiks `\\?\` znosi limit 260 znaków ścieżki, a ścieżki logów Tradefeda są długie.
+- **Strażnik celu** (`lab.allowed_target`): domyślnie tylko `emulator-NNNN`. Inne urządzenie trzeba jawnie wpisać do zmiennej `ALA_TESTLAB_DEVICES` (lista po przecinku). Urządzeń ze współdzielonego stanowiska nie wolno tam dopisywać. Nazwy modułów i testów są sprawdzane wzorcem (litery, cyfry, `. _ $ # [ ] : -`) i cytowane w skrypcie.
+- **Jedno zadanie naraz** (pobieranie albo przebieg). Tradefed i tak nie uruchomi dwóch przebiegów tego samego zestawu na jednym hoście.
 
 ## 5. Źródła
 

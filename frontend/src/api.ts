@@ -493,6 +493,53 @@ export interface LearnContent {
   host: string;
 }
 
+export interface SuiteInfo {
+  id: string;
+  name: string;
+  version: string;
+  android: string;
+  url: string;
+  size_mb: number;
+  description: string;
+  installed: boolean;
+}
+
+export interface HostStatus {
+  ok: boolean;
+  platform?: string;
+  distro?: string | null;
+  problems: string[];
+  java?: string;
+  adb?: string;
+  adb_server_socket?: string;
+  devices: string[];
+  targets: string[];
+  catalog: SuiteInfo[];
+}
+
+export interface LabJob {
+  id: string;
+  kind: "download" | "run";
+  title: string;
+  command: string;
+  state: "running" | "done" | "failed" | "stopped";
+  stage: string;
+  progress: number | null;
+  error: string | null;
+  result: {
+    run_id?: string;
+    session_id?: string;
+    summary?: Record<string, number>;
+    tests_done?: number;
+    tests_total?: number;
+  };
+  started_at: string;
+  finished_at: string | null;
+  elapsed_s: number;
+  line_count: number;
+  lines: string[];
+}
+
 export const ACTIVE_STATES: SessionState[] = ["analyzing", "created", "connecting", "streaming", "reconnecting"];
 
 export function isActive(status: SessionStatus | null | undefined): boolean {
@@ -595,7 +642,19 @@ export const api = {
   },
   compareTestRuns: (base: string, newer: string) =>
     request<TestCompareData>(`/api/testlab/compare?${new URLSearchParams({ base, new: newer })}`),
-  learn: () => request<LearnContent>("/api/testlab/learn"),};
+  learn: () => request<LearnContent>("/api/testlab/learn"),
+  labHost: (refresh = false) => request<HostStatus>(`/api/testlab/host${refresh ? "?refresh=true" : ""}`),
+  labCommand: (suite: string, serial: string, module: string, test: string, bugreport: boolean) =>
+    request<{ command: string; allowed: boolean }>(
+      `/api/testlab/command?${new URLSearchParams({ suite, serial, module, ...(test ? { test } : {}), bugreport: String(bugreport) })}`,
+    ),
+  labDownload: (suite: string) => post<LabJob>(`/api/testlab/suites/${encodeURIComponent(suite)}/download`),
+  labRun: (suite: string, serial: string, module: string, test: string, bugreport: boolean) =>
+    post<LabJob>("/api/testlab/jobs", { suite, serial, module, test: test || null, bugreport }),
+  labJobs: () => request<LabJob[]>("/api/testlab/jobs"),
+  labJob: (id: string) => request<LabJob>(`/api/testlab/jobs/${encodeURIComponent(id)}`),
+  labStop: (id: string) => post<LabJob>(`/api/testlab/jobs/${encodeURIComponent(id)}/stop`),
+};
 
 /** Kept for the backend badge in the header. */
 export const fetchHealth = api.health;

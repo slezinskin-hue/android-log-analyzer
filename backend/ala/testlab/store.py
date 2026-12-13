@@ -16,7 +16,15 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from ala.testlab.results import Failure, ResultError, TestRun, find_result, iter_files, parse_result
+from ala.testlab.results import (
+    Failure,
+    LoggedFile,
+    ResultError,
+    TestRun,
+    find_result,
+    iter_files,
+    parse_result,
+)
 from ala.workspace import data_dir
 
 RUN_FILE = "run.json"
@@ -75,7 +83,25 @@ class RunStore:
         return f"{datetime.now():%Y%m%d-%H%M%S}-{suite}-{secrets.token_hex(2)}"
 
     def _copy_logs(self, run: TestRun, paths: list[Path], target: Path) -> None:
-        """Copy each failure's logs (matched by file name) and record the stored name."""
+        """Copy each failure's logs and record the stored name.
+
+        Logs are matched by the file name the result refers to (<Logcat>, <BugReport>). CTS 14
+        r14 (OmniLab ATS console) writes no such references, but still saves the files as
+        ``<Class>#<method>-<serial>-logcat-on-failure_<n>.txt``: those are matched by the test
+        name at the start of the file name.
+        """
+        by_test = {f"{f.test_case}#{f.test}": f for f in run.failures}
+        if not by_test:
+            return
+        for base, _, _ in iter_files(paths):
+            kind = _log_kind(base)
+            if kind is None or "#" not in base:
+                continue
+            for test, f in by_test.items():
+                if base.startswith((test + "-", test + "_")) and not any(
+                    lf.kind == kind for lf in f.logs
+                ):
+                    f.logs.append(LoggedFile(kind, base, base))
         wanted: dict[str, list[tuple[Failure, int]]] = {}
         for f in run.failures:
             for i, lf in enumerate(f.logs):
@@ -173,6 +199,15 @@ def summary_of(meta: dict[str, Any]) -> dict[str, Any]:
         "modules": len(run.get("modules", [])),
         "failures": len(run.get("failures", [])),
     }
+
+
+def _log_kind(name: str) -> str | None:
+    lower = name.lower()
+    if "logcat" in lower:
+        return "logcat"
+    if "bugreport" in lower:
+        return "bugreport"
+    return None
 
 
 def _candidates(url: str, key: str) -> list[str]:

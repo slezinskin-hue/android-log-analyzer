@@ -60,6 +60,9 @@ class FileSession:
     def start(self) -> None:
         self._thread.start()
 
+    def join(self) -> None:
+        self._thread.join()
+
     def _run(self) -> None:
         def progress(_name: str, n: int) -> None:
             self.progress_lines = n
@@ -217,6 +220,21 @@ class SessionManager:
         with self._lock:
             self._sessions[session_id] = session
         session.start()
+        return session
+
+    def analyze_paths(
+        self, paths: list[Path], kind: str = "file", wait: bool = False
+    ) -> FileSession:
+        """Analyze files already on disk (e.g. a test run's logs) in a new session."""
+        if not paths:
+            raise SessionError("no files to analyze")
+        session_id, directory = self._new_dir(kind)
+        session = FileSession(session_id, directory, paths)
+        with self._lock:
+            self._sessions[session_id] = session
+        session.start()
+        if wait:
+            session.join()
         return session
 
     def start_live(self, serial: str, options: LiveOptions) -> SessionHandle:

@@ -59,6 +59,10 @@ Spis treści:
 | GET | `/api/sessions/{session_id}/export` | jeden finding jako tekst do zgłoszenia (Jira albo Markdown) |
 | GET | `/api/compare` | porównanie dwóch sesji (JSON albo HTML) |
 | GET / POST / DELETE | `/api/known` | lista znanych problemów: odczyt, dodanie, usunięcie wpisu |
+| GET / POST | `/api/testlab/runs` | Test Lab: lista zaimportowanych przebiegów CTS/VTS/CATBox; import (upload) |
+| GET | `/api/testlab/runs/{run_id}` | jeden przebieg: moduły, błędy, findingi z logów błędów |
+| GET | `/api/testlab/compare` | porównanie dwóch przebiegów test po teście |
+| GET | `/api/testlab/learn` | materiał do nauki o zestawach testów Google |
 | GET | `/` (i pliki statyczne) | zbudowany frontend albo strona z instrukcją |
 
 ## Status sesji (`SessionStatus`)
@@ -400,6 +404,16 @@ h3. [MEDIUM] Bluetooth profile connection failed (A2dpSinkStateMachine)
 
 _Found by Android Log Analyzer._
 ```
+
+### `/api/testlab/*` – wyniki testów Google (Test Lab)
+
+Moduł `ala.testlab`. Przebiegi są zapisywane w `ALA_HOME/testruns/<id>/`: `run.json`, kopia `test_result.xml` i `logs/` z logami nieudanych testów. Format wyniku i działanie: [CTS_VTS.md](CTS_VTS.md).
+
+- **`POST /api/testlab/runs`** (multipart, pole `files`, można kilka): zip z wynikami (`results/<czas>.zip`), sam `test_result.xml` albo zip z folderem `logs/<czas>`. `test_result.xml` jest szukany w każdym pliku. Logi przypisane w wyniku do nieudanych testów (`<Logcat>`, `<BugReport>`) są dopasowywane po nazwie pliku i kopiowane. Gdy jakieś się znajdą, powstaje sesja analizy (`kind = testlab`) analizowana w tle, a jej id trafia do `session_id`. Brak `test_result.xml` → 400. Odpowiedź: skrót przebiegu (jak w liście).
+- **`GET /api/testlab/runs`**: skróty przebiegów od najnowszego: `id`, `suite` (`name`, `version`, `plan`, `build_number` …), `device`, `fingerprint`, `command_line`, `start`, `summary` (`pass`, `failed`, `ignored`, `assumption_failure`, `incomplete`, `tests`, `modules_done`, `modules_total`), `modules`, `failures`, `session_id`.
+- **`GET /api/testlab/runs/{run_id}`**: skrót oraz `logs_state` (stan sesji analizy logów: `analyzing`, `ready` … albo `null`) i `run`: `suite`, `attributes` (atrybuty `<Result>`), `build` (atrybuty `<Build>`), `summary`, `modules` (bez list wyników pojedynczych testów, które w pełnym CTS są ogromne) i `failures`. Każdy błąd ma `key`, `module`, `abi`, `test_case`, `test`, `status`, `message`, `stack`, `logs` (`kind`, `name`, `url`, `stored`) i `findings`: findingi z sesji analizy, których dowody pochodzą z logów tego testu (`id`, `rule_id`, `severity`, `title`). Nieznany przebieg → 404.
+- **`GET /api/testlab/compare?base=<id>&new=<id>`**: `summary` z liczbą testów na zmianę (`new_failure`, `fixed`, `still_failing`, `new_test`, `removed`) i `rows` (`change`, `module`, `abi`, `test`, `base_status`, `new_status`, `message`); `pass`, `ignored` i `assumption_failure` liczą się jako zaliczone. Testy zaliczone w obu przebiegach są pomijane.
+- **`GET /api/testlab/learn`**: treść zakładki *Learn*: `suites`, `run_steps`, `statuses`, `reading`, `exercises`, `commands`, `host`.
 
 ### `GET /`
 

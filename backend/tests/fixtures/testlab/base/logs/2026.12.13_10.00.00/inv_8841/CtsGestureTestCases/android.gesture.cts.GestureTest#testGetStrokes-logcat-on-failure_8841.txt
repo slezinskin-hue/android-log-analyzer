@@ -1,0 +1,13 @@
+--------- beginning of main
+12-13 10:05:11.100  4521  4521 I TestRunner: started: testGetStrokes(android.gesture.cts.GestureTest)
+12-13 10:05:11.180  4521  4540 D GestureStore: loading 1 gesture
+--------- beginning of crash
+12-13 10:05:11.250  4521  4540 E AndroidRuntime: FATAL EXCEPTION: GestureLoader
+12-13 10:05:11.250  4521  4540 E AndroidRuntime: Process: android.gesture.cts, PID: 4521
+12-13 10:05:11.250  4521  4540 E AndroidRuntime: java.lang.IllegalStateException: stroke buffer closed
+12-13 10:05:11.250  4521  4540 E AndroidRuntime: 	at android.gesture.GestureStroke.addPoint(GestureStroke.java:120)
+12-13 10:05:11.250  4521  4540 E AndroidRuntime: 	at android.gesture.cts.GestureLoader.run(GestureLoader.java:42)
+12-13 10:05:11.250  4521  4540 E AndroidRuntime: 	at java.lang.Thread.run(Thread.java:1012)
+--------- beginning of main
+12-13 10:05:11.400  4521  4521 I TestRunner: failed: testGetStrokes(android.gesture.cts.GestureTest)
+12-13 10:05:11.401  4521  4521 I TestRunner: finished: testGetStrokes(android.gesture.cts.GestureTest)

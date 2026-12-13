@@ -93,6 +93,7 @@ Definicje: `backend/ala/cli.py`.
 | [`collect`](#collect) | jednorazowe zebranie logów z urządzenia do folderu (logcat, dmesg, getprop, dumpsys, opcjonalnie bugreport) |
 | [`serve`](#serve) | lokalny serwer interfejsu i API |
 | [`rules list`, `rules test`](#rules) | aktywne reguły YAML; test własnych reguł na przykładowym logu |
+| [`testlab import`, `list`, `show`, `compare`](#testlab) | wyniki testów Google (CTS, VTS, CATBox): import, podgląd, porównanie przebiegów |
 
 Opcja globalna: `--version` / `-V` (wypisuje wersję i kończy).
 
@@ -261,6 +262,26 @@ ala rules test PLIK_REGUŁ LOG... [--year ROK] [--limit N]
 - **`rules test`**: uruchamia **tylko** reguły z podanego pliku (albo folderu) na logach, bez reguł wbudowanych i bez analizatorów w Pythonie. Wypisuje `N rule(s) are valid.`, tabelę *Inputs*, findingi i tabelę *Per rule* (findingi, wystąpienia, zdarzenia osi czasu). Kody wyjścia: 0 – każda reguła coś znalazła, 1 – któraś nic nie znalazła (`No result from: …`), 2 – błąd w pliku reguł.
 
 Pisanie reguł: [RULES.md](RULES.md).
+
+### `testlab`
+
+```text
+ala testlab import ŚCIEŻKA... [--no-analyze]
+ala testlab list
+ala testlab show PRZEBIEG
+ala testlab compare BAZA NOWY [--fail-on-new]
+```
+
+Wyniki zestawów testów Google uruchamianych przez Trade Federation (CTS, VTS, CATBox i inne): wszystkie zapisują ten sam `test_result.xml`. Co to za zestawy i jak czytać wynik: [CTS_VTS.md](CTS_VTS.md) oraz zakładka *Learn* w Test Lab.
+
+- **`import`**: przyjmuje zip z wynikami (`android-cts/results/<czas>.zip`), sam `test_result.xml` albo folder `results/<czas>`, a obok folder lub zip z logami (`android-cts/logs/<czas>`). Logi, które wynik przypisuje nieudanym testom (logcat, bugreport), są kopiowane do `ALA_HOME/testruns/<id>/logs/` i analizowane (bez `--no-analyze`). Przy każdym błędzie konsola pokazuje findingi z jego logcata, np. crash albo ANR z chwili błędu. Na końcu wypisuje `Imported as <id>; logs found for X of Y failures.`.
+- **`list`**: zaimportowane przebiegi: zestaw, urządzenie, start, liczba zaliczonych i nieudanych testów, ukończone moduły.
+- **`show`**: przyjmuje id przebiegu albo plik/zip/folder z wynikiem (wtedy bez importu). Wypisuje zestaw, urządzenie (model, typ builda, fingerprint), liczby (`pass`, `failed`, `ignored`, *not applicable* = `ASSUMPTION_FAILURE`, `incomplete`), tabelę modułów (niedokończone i z błędami na górze, z powodem przerwania) i do 50 błędów z komunikatem.
+- **`compare`**: porównuje dwa przebiegi test po teście: *new failure* (zaliczony albo nowy → nieudany), *fixed*, *still failing*, *new test*, *removed*. `--fail-on-new` kończy z kodem 1, gdy jest nowy błąd (regresja w CI).
+
+Kody wyjścia: 0; 1 tylko przy `compare --fail-on-new` z nowymi błędami; 2 przy nierozpoznanym pliku albo nieznanym przebiegu.
+
+Wynik z emulatora albo z buildu `userdebug` nie jest wynikiem certyfikacyjnym (CTS wymaga buildu `user`). UI pokazuje to ostrzeżenie przy przebiegu.
 
 ### `compare`
 
@@ -471,6 +492,16 @@ Adres `#/compare/<bazowa>/<nowa>` (formularz pod *Recent sessions*). To samo por
 - tabela obu stron: pliki, build, liczba linii, czas trwania, starty (zakończone), mediana *Screen on after boot*, linie błędów na 1000, findingi, **health score**; nazwy sesji prowadzą do ich widoków,
 - przyciski statusów `new` / `changed` / `gone` / `same` (domyślnie ukryte `same`) filtrują tabelę findingów (waga, także `medium → high`, tytuł, reguła, kategoria, liczniki),
 - tabela *Tags that changed*, przycisk *HTML comparison* (ten sam raport co `ala compare -o x.html`).
+
+### Test Lab
+
+Link *Test Lab* w nagłówku (`#/testlab`). Wyniki zestawów testów Google (CTS, VTS, CATBox), te same co w [`ala testlab`](#testlab).
+
+- **Import a test run**: przeciągnij zip z wynikami (`results/<czas>.zip`) albo `test_result.xml` i, opcjonalnie, folder `logs/<czas>` spakowany do zip. Logi nieudanych testów są analizowane w tle.
+- **Imported runs**: lista przebiegów (zestaw i polecenie, urządzenie, start, zaliczone i nieudane) oraz formularz **Compare two runs**.
+- **Learn**: czym są CTS, CTS Verifier, VTS, CATBox i GTS, jak przebiega uruchomienie w Trade Federation, statusy wyników, jak czytać wynik, polecenia konsoli i ćwiczenia.
+- **Widok przebiegu** (`#/testlab/run/<id>`): wynik, urządzenie (model, typ builda, fingerprint), polecenie, czas, link do sesji z logami błędów; ostrzeżenie, gdy build nie jest `user`. Tabela modułów (domyślnie tylko z błędami albo nieukończone, z powodem przerwania). Karta każdego nieudanego testu: komunikat, **findingi z logów w chwili błędu** (np. crash z logcata, prowadzą do sesji w analizatorze), stack trace i logi zapisane przez Tradefed (z informacją, czy zostały zaimportowane).
+- **Porównanie** (`#/testlab/compare/<bazowy>/<nowy>`): zestaw, build i wynik obu przebiegów, przyciski zmian (*new failure*, *fixed*, *still failing*, *new test*, *removed*) i tabela testów.
 
 ### Health score
 

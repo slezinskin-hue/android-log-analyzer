@@ -3,7 +3,8 @@ import { api } from "./api";
 import { Home } from "./components/Home";
 import { CompareView } from "./components/CompareView";
 import { SessionView } from "./components/SessionView";
-import { useRoute } from "./route";
+import { TestCompareView, TestLab, TestRunView } from "./components/TestLab";
+import { TESTLAB_HREF, useRoute } from "./route";
 
 type BackendState =
   | { kind: "checking" }
@@ -31,6 +32,14 @@ export function App() {
         <a className="brand" href="#/">
           Android Log Analyzer
         </a>
+        <nav className="app-nav">
+          <a href="#/" className={route.page === "home" || route.page === "session" || route.page === "compare" ? "active" : ""}>
+            Logs
+          </a>
+          <a href={TESTLAB_HREF} className={route.page.startsWith("test") ? "active" : ""}>
+            Test Lab
+          </a>
+        </nav>
         <BackendBadge state={backend} />
       </header>
       {backend.kind === "offline" ? (
@@ -39,6 +48,12 @@ export function App() {
         </div>
       ) : route.page === "session" ? (
         <SessionView key={route.id} id={route.id} tab={route.tab} />
+      ) : route.page === "testlab" ? (
+        <TestLab />
+      ) : route.page === "testrun" ? (
+        <TestRunView key={route.id} id={route.id} />
+      ) : route.page === "testcompare" ? (
+        <TestCompareView key={`${route.base}/${route.new}`} base={route.base} newer={route.new} />
       ) : route.page === "compare" ? (
         <CompareView key={`${route.base}/${route.new}`} base={route.base} newer={route.new} />
       ) : (

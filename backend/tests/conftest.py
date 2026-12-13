@@ -21,6 +21,12 @@ def _no_user_rules(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture(autouse=True)
+def _isolated_home(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Sessions and test runs go to a temporary ALA_HOME, never the user's ~/.ala."""
+    monkeypatch.setenv("ALA_HOME", str(tmp_path / "ala-home"))
+
+
+@pytest.fixture(autouse=True)
 def _isolated_known_problems(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """The web API's known-problems file lives in the test's temp folder, not in ~/.ala."""
     monkeypatch.setenv("ALA_BASELINE", str(tmp_path / "known.yaml"))

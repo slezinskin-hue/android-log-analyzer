@@ -5,6 +5,7 @@ Format według [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersje 
 ## [Unreleased]
 
 ### Dodane
+- **Test Lab** (faza T1, [docs/CTS_VTS.md](docs/CTS_VTS.md)): import wyników zestawów testów Google uruchamianych przez Trade Federation (CTS, VTS, CATBox; `test_result.xml` czytany strumieniowo), logi nieudanych testów przepuszczane przez analizator (findingi przy teście), porównanie przebiegów test po teście, zakładka *Test Lab* z działem *Learn* w UI, `ala testlab import|list|show|compare`, `/api/testlab/*`.
 - `ala collect` i `collect.bat`: jednorazowe zebranie logów z urządzenia do folderu (logcat `-b all`, dmesg, getprop, dumpsys usług IVI, opcjonalnie bugreport, `collect.json` z opisem), tylko do odczytu. Gdy podłączonych jest kilka urządzeń, `collect` i `live` pytają, z którego zbierać.
 - `boot.soft_restart`: restart Androida bez restartu jądra (crash system_server, Watchdog) jako osobny problem zamiast „Device rebooted”.
 - `boot.previous` (info): koniec poprzedniego uruchomienia z `LAST LOGCAT` w bugreporcie.

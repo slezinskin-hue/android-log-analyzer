@@ -1,0 +1,36 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no' ?><?xml-stylesheet type="text/xsl" href="compatibility_result.xsl"?>
+<Result start="1796979600000" end="1796980500000" start_display="Sun Dec 13 10:00:00 CET 2026" end_display="Sun Dec 13 10:15:00 CET 2026" command_line_args="cts -m CtsGestureTestCases -m CtsCarTestCases -s emulator-5554" suite_name="CTS" suite_variant="CTS" suite_version="14_r14" suite_plan="cts" suite_build_number="12345678" report_version="5.0" devices="emulator-5554" host_name="build-host" os_name="Linux" os_version="6.6.36.6-microsoft-standard-WSL2" os_arch="amd64" java_vendor="Eclipse Adoptium" java_version="11.0.25">
+  <Build build_abi="x86_64" build_abis="x86_64,x86" build_board="goldfish_x86_64" build_brand="Android" build_device="emulator_car64_x86_64" build_fingerprint="Android/sdk_gcar_x86_64/emulator_car64_x86_64:14/UAA1.250512.001.A1/1:userdebug/test-keys" build_id="UAA1.250512.001.A1" build_manufacturer="Google" build_model="Car on x86_64 emulator" build_product="sdk_gcar_x86_64" build_type="userdebug" build_version_release="14" build_version_sdk="34" />
+  <RunHistory>
+    <Run start="1796979600000" end="1796980500000" pass="4" failed="1" command_line_args="cts -m CtsGestureTestCases -m CtsCarTestCases" host_name="build-host" />
+  </RunHistory>
+  <Summary pass="4" failed="1" modules_done="1" modules_total="2" />
+  <Module name="CtsCarTestCases" abi="x86_64" runtime="412000" done="false" pass="2" total_tests="4">
+    <Reason message="Instrumentation run failed due to 'Process crashed.'" error_name="INSTRUMENTATION_CRASH" error_code="520200" />
+    <TestCase name="android.car.cts.CarPropertyManagerTest">
+      <Test result="pass" name="testGetPropertyList" />
+      <Test result="ASSUMPTION_FAILURE" name="testHvacPowerOn" />
+      <Test result="IGNORED" name="testLegacyRegister" skipped="true" />
+    </TestCase>
+    <TestCase name="android.car.cts.CarAudioManagerTest">
+      <Test result="pass" name="testGetVolumeGroupCount" />
+    </TestCase>
+  </Module>
+  <Module name="CtsGestureTestCases" abi="x86_64" runtime="25000" done="true" pass="2" total_tests="3">
+    <TestCase name="android.gesture.cts.GestureTest">
+      <Test result="pass" name="testGetBoundingBox" />
+      <Test result="fail" name="testGetStrokes">
+        <Failure message="java.lang.AssertionError: expected:&lt;2&gt; but was:&lt;1&gt;" error_name="TEST_FAILURE" error_code="0">
+          <StackTrace>java.lang.AssertionError: expected:&lt;2&gt; but was:&lt;1&gt;
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at android.gesture.cts.GestureTest.testGetStrokes(GestureTest.java:88)
+</StackTrace>
+        </Failure>
+        <Logcat file_name="android.gesture.cts.GestureTest#testGetStrokes-logcat-on-failure">/home/user/android-cts/logs/2026.12.13_10.00.00/inv_8841/CtsGestureTestCases/android.gesture.cts.GestureTest#testGetStrokes-logcat-on-failure_8841.txt</Logcat>
+        <Screenshot file_name="android.gesture.cts.GestureTest#testGetStrokes-screenshot">/home/user/android-cts/logs/2026.12.13_10.00.00/inv_8841/CtsGestureTestCases/screenshot_8841.png</Screenshot>
+      </Test>
+      <Test result="pass" name="testSerialization" />
+    </TestCase>
+  </Module>
+</Result>

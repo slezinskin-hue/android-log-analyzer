@@ -6,7 +6,10 @@ export const TABS: Tab[] = ["overview", "findings", "timeline", "log", "dumpsys"
 export type Route =
   | { page: "home" }
   | { page: "session"; id: string; tab: Tab }
-  | { page: "compare"; base: string; new: string };
+  | { page: "compare"; base: string; new: string }
+  | { page: "testlab" }
+  | { page: "testrun"; id: string }
+  | { page: "testcompare"; base: string; new: string };
 
 export function parseHash(hash: string): Route {
   const parts = hash.replace(/^#\/?/, "").split("/").filter(Boolean);
@@ -17,7 +20,24 @@ export function parseHash(hash: string): Route {
   if (parts[0] === "compare" && parts[1] && parts[2]) {
     return { page: "compare", base: decodeURIComponent(parts[1]), new: decodeURIComponent(parts[2]) };
   }
+  if (parts[0] === "testlab") {
+    if (parts[1] === "run" && parts[2]) return { page: "testrun", id: decodeURIComponent(parts[2]) };
+    if (parts[1] === "compare" && parts[2] && parts[3]) {
+      return { page: "testcompare", base: decodeURIComponent(parts[2]), new: decodeURIComponent(parts[3]) };
+    }
+    return { page: "testlab" };
+  }
   return { page: "home" };
+}
+
+export const TESTLAB_HREF = "#/testlab";
+
+export function testRunHref(id: string): string {
+  return `#/testlab/run/${encodeURIComponent(id)}`;
+}
+
+export function testCompareHref(base: string, newer: string): string {
+  return `#/testlab/compare/${encodeURIComponent(base)}/${encodeURIComponent(newer)}`;
 }
 
 export function compareHref(base: string, newer: string): string {

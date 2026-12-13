@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import threading
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
@@ -22,6 +23,7 @@ from ala.live.session import DEFAULT_DUMPSYS
 from ala.query import QueryError, compile_query
 from ala.report import render_html
 from ala.store import Store
+from ala.testlab import RunStore
 from ala.trends import cpu_trend, memory_trend
 
 MAX_PAGE = 2000
@@ -75,6 +77,7 @@ def create_app(
     ui_dir: Path | None = None,
     adb: Adb | None = None,
     baseline_path: Path | None = None,
+    testruns: RunStore | None = None,
 ) -> FastAPI:
     import datetime as dt
 
@@ -378,6 +381,87 @@ def create_app(
         if anonymize:
             item = Anonymizer().data(item)
         return finding_jira(item) if format == "jira" else finding_markdown(item)
+
+    # -- test lab (CTS / VTS / CATBox results) -----------------------------------------------
+
+    from ala.testlab import ResultError, compare_runs, link_findings, summary_of
+    from ala.testlab.learn import learn_content
+
+    runs = testruns or RunStore()
+
+    def run_meta(run_id: str) -> dict[str, Any]:
+        try:
+            return runs.meta(run_id)
+        except ResultError as exc:
+            raise HTTPException(404, str(exc)) from None
+
+    @app.get("/api/testlab/learn")
+    def testlab_learn() -> dict[str, Any]:
+        return learn_content()
+
+    @app.get("/api/testlab/runs")
+    def testlab_runs() -> list[dict[str, Any]]:
+        return runs.list()
+
+    @app.post("/api/testlab/runs")
+    def testlab_import(files: Annotated[list[UploadFile], File()]) -> dict[str, Any]:
+        """Import uploaded results (zip or test_result.xml) and logs; analyze the logs."""
+        import tempfile
+
+        from ala.workspace import data_dir
+
+        if not files:
+            raise HTTPException(400, "no files uploaded")
+        with tempfile.TemporaryDirectory(dir=data_dir()) as tmp:
+            paths = []
+            for i, f in enumerate(files):
+                name = Path((f.filename or "upload").replace("\\", "/")).name or "upload"
+                folder = Path(tmp) / f"{i:03d}"  # keep the name: logs are matched by it
+                folder.mkdir()
+                target = folder / name
+                with target.open("wb") as out:
+                    shutil.copyfileobj(f.file, out, length=1024 * 1024)
+                paths.append(target)
+            try:
+                run_id, _ = runs.import_paths(paths)
+            except ResultError as exc:
+                raise HTTPException(400, str(exc)) from None
+        logs = runs.log_files(run_id)
+        if logs:
+            session = sessions.analyze_paths(logs, kind="testlab")
+            runs.set_session(run_id, session.id)
+        return summary_of(runs.meta(run_id))
+
+    @app.get("/api/testlab/runs/{run_id}")
+    def testlab_run(run_id: str) -> dict[str, Any]:
+        """A run without the per-test status lists (large for a full CTS), with failures linked
+        to findings from their logs once those are analyzed."""
+        meta = run_meta(run_id)
+        run = runs.load(run_id)
+        session_id = meta.get("session_id")
+        logs_state = None
+        links: dict[str, list[dict[str, Any]]] = {}
+        if session_id:
+            try:
+                h = sessions.get(session_id)
+                logs_state = h.status().get("state")
+                links = link_findings(run, h.report())
+            except SessionError:
+                logs_state = "missing"
+        data = run.to_dict()
+        for m in data["modules"]:
+            m.pop("tests", None)
+        for f, raw in zip(run.failures, data["failures"], strict=True):
+            raw["key"] = f.key
+            raw["findings"] = links.get(f.key, [])
+        return {**summary_of(meta), "logs_state": logs_state, "run": data}
+
+    @app.get("/api/testlab/compare")
+    def testlab_compare(base: str, new: str) -> dict[str, Any]:
+        run_meta(base), run_meta(new)
+        data = compare_runs(runs.load(base), runs.load(new))
+        data["base"]["id"], data["new"]["id"] = base, new
+        return data
 
     ui = ui_dir if ui_dir is not None else default_ui_dir()
     if ui is not None:

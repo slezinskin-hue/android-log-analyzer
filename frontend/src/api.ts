@@ -396,6 +396,103 @@ export interface RateBucket {
   errors: number;
 }
 
+// -- Test Lab (CTS / VTS / CATBox results) ----------------------------------------------------
+
+export interface TestRunSummary {
+  id: string;
+  imported_at: string | null;
+  source: string[];
+  session_id: string | null;
+  suite: Record<string, string>;
+  plan: string | null;
+  command_line: string;
+  start: string | null;
+  devices: string;
+  device: string;
+  fingerprint: string;
+  summary: Record<string, number>;
+  modules: number;
+  failures: number;
+}
+
+export interface LoggedFile {
+  kind: string;
+  name: string;
+  url: string;
+  stored: string | null;
+}
+
+export interface LinkedFinding {
+  id: string;
+  rule_id: string;
+  severity: Severity;
+  title: string;
+}
+
+export interface TestFailure {
+  key: string;
+  module: string;
+  abi: string;
+  test_case: string;
+  test: string;
+  status: string;
+  message: string;
+  stack: string;
+  error_name: string | null;
+  logs: LoggedFile[];
+  findings: LinkedFinding[];
+}
+
+export interface TestModule {
+  name: string;
+  abi: string;
+  runtime_ms: number;
+  done: boolean;
+  passed: number;
+  total: number;
+  failed: number;
+  reason: Record<string, string> | null;
+}
+
+export interface TestRunDetail extends TestRunSummary {
+  logs_state: string | null;
+  run: {
+    suite: Record<string, string>;
+    attributes: Record<string, string>;
+    build: Record<string, string>;
+    summary: Record<string, number>;
+    modules: TestModule[];
+    failures: TestFailure[];
+  };
+}
+
+export type TestChange = "new_failure" | "fixed" | "still_failing" | "new_test" | "removed";
+
+export interface TestCompareData {
+  summary: Record<TestChange, number>;
+  rows: {
+    change: TestChange;
+    module: string;
+    abi: string;
+    test: string;
+    base_status: string | null;
+    new_status: string | null;
+    message: string;
+  }[];
+  base: { id: string; summary: Record<string, number>; suite: Record<string, string>; build: Record<string, string> };
+  new: { id: string; summary: Record<string, number>; suite: Record<string, string>; build: Record<string, string> };
+}
+
+export interface LearnContent {
+  suites: { name: string; full: string; what: string; where: string }[];
+  run_steps: { step: string; detail: string }[];
+  statuses: { status: string; meaning: string }[];
+  reading: string[];
+  exercises: { title: string; detail: string }[];
+  commands: { command: string; meaning: string }[];
+  host: string;
+}
+
 export const ACTIVE_STATES: SessionState[] = ["analyzing", "created", "connecting", "streaming", "reconnecting"];
 
 export function isActive(status: SessionStatus | null | undefined): boolean {
@@ -489,7 +586,16 @@ export const api = {
     ),
   exportFinding: (id: string, findingId: string, format: "jira" | "markdown") =>
     request<string>(`${s(id)}/export?${new URLSearchParams({ finding: findingId, format })}`),
-};
+  testRuns: () => request<TestRunSummary[]>("/api/testlab/runs"),
+  testRun: (id: string) => request<TestRunDetail>(`/api/testlab/runs/${encodeURIComponent(id)}`),
+  importTestRun: (files: File[]) => {
+    const form = new FormData();
+    for (const f of files) form.append("files", f, f.name);
+    return request<TestRunSummary>("/api/testlab/runs", { method: "POST", body: form });
+  },
+  compareTestRuns: (base: string, newer: string) =>
+    request<TestCompareData>(`/api/testlab/compare?${new URLSearchParams({ base, new: newer })}`),
+  learn: () => request<LearnContent>("/api/testlab/learn"),};
 
 /** Kept for the backend badge in the header. */
 export const fetchHealth = api.health;

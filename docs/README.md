@@ -8,6 +8,7 @@ Dokumentacja opisuje wersję **0.1.0** (fazy 0–6 z [PLAN.md](PLAN.md) i częś
 | [FORMATS.md](FORMATS.md) | Wszystkie obsługiwane wejścia (logcat, dumpsys, bugreport, dmesg, tombstone, ślady ANR), wykrywanie formatu, kodowania, archiwa, normalizacja czasu, bootów i PID-ów. |
 | [ANALYZERS.md](ANALYZERS.md) | Leksykon wszystkich reguł (`rule_id`), także wbudowanych reguł YAML i SELinux: co wykrywają, progi i stałe, waga, sygnatura, podpowiedź, łączenie i korelacja findingów. |
 | [ROBOT_FRAMEWORK.md](ROBOT_FRAMEWORK.md) | Biblioteka Robot Framework: analiza logów z plików i na żywo w trakcie testów, słowa kluczowe, filtry. |
+| [CTS_VTS.md](CTS_VTS.md) | Testy Google (CTS, CTS Verifier, VTS, CATBox, GTS, Trade Federation): czym są, jak działają, ograniczenia na Windows; projekt i fazy modułu *Test Lab*. |
 | [RULES.md](RULES.md) | Format reguł YAML (pięć typów, grupowanie, szablony, oś czasu), własne i prywatne reguły (`--rules`, `ALA_RULES`), `ala rules test`. |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Potok przetwarzania od wejścia do UI, moduły i ich odpowiedzialność, model danych, schemat DuckDB, wątki trybu na żywo, foldery sesji. |
 | [API.md](API.md) | Każdy endpoint REST (`/api/...`): metoda, parametry, kształt odpowiedzi z przykładami, kody błędów. |

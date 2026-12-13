@@ -6,7 +6,7 @@ import os
 import sys
 from datetime import datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated
+from typing import TYPE_CHECKING, Annotated, Any
 
 import typer
 from rich.console import Console
@@ -21,6 +21,7 @@ from ala.model import Finding, InputFile, Severity, SourceKind
 if TYPE_CHECKING:
     from ala.baseline import Baseline
     from ala.rules import Rule
+    from ala.testlab import TestRun
 
 app = typer.Typer(
     name="ala",
@@ -875,4 +876,181 @@ def rules_test(
         result.close()
     if silent:
         err.print(f"[yellow]No result from: {', '.join(silent)}[/yellow]")
+        raise typer.Exit(EXIT_FINDINGS)
+
+
+testlab_app = typer.Typer(
+    help="Results of Google test suites (CTS, VTS, CATBox): import, show, compare "
+    "(docs/CTS_VTS.md).",
+    no_args_is_help=True,
+)
+app.add_typer(testlab_app, name="testlab")
+
+
+def _load_run(ref: str) -> tuple[str, TestRun]:
+    """A stored run id, or a test_result.xml / results zip / folder read without importing."""
+    from ala.testlab import ResultError, RunStore, parse_path
+
+    path = Path(ref)
+    try:
+        if path.exists():
+            return parse_path(path)
+        return ref, RunStore().load(ref)
+    except ResultError as exc:
+        err.print(f"[red]{exc}[/red]")
+        raise typer.Exit(EXIT_NO_INPUT) from None
+
+
+def _print_run(
+    name: str, run: TestRun, links: dict[str, list[dict[str, Any]]] | None = None
+) -> None:
+    s, b = run.summary, run.build
+    suite = " ".join(filter(None, [run.suite.get("name"), run.suite.get("version")])) or "?"
+    console.print(f"[bold]{suite}[/bold] plan {run.suite.get('plan', '?')} · {name}")
+    if b:
+        console.print(
+            f"Device: {b.get('build_model', '?')} · {b.get('build_type', '?')} · "
+            f"{b.get('build_fingerprint', '')}"
+        )
+    console.print(
+        f"Tests: {s.get('tests', 0)} · [green]pass {s.get('pass', 0)}[/green] · "
+        f"[red]failed {s.get('failed', 0)}[/red] · ignored {s.get('ignored', 0)} · "
+        f"not applicable {s.get('assumption_failure', 0)} · incomplete {s.get('incomplete', 0)} · "
+        f"modules done {s.get('modules_done', 0)}/{s.get('modules_total', 0)}"
+    )
+    table = Table(title="Modules", title_justify="left", show_edge=False)
+    for col in ("Module", "ABI", "Passed", "Failed", "Done", "Time"):
+        table.add_column(col, justify="left" if col in ("Module", "ABI", "Done") else "right")
+    for m in sorted(run.modules, key=lambda m: (m.done, -m.failed, m.name)):
+        table.add_row(
+            m.name,
+            m.abi,
+            f"{m.passed}/{m.total}",
+            f"[red]{m.failed}[/red]" if m.failed else "0",
+            "yes" if m.done else f"[red]no[/red] {(m.reason or {}).get('message', '')[:60]}",
+            f"{m.runtime_ms / 1000:.0f} s",
+        )
+    console.print(table)
+    for f in run.failures[:50]:
+        console.print(
+            f"[red]{f.status:10}[/red] {f.module} {f.test_case.rsplit('.', 1)[-1]}#{f.test}"
+        )
+        if f.message:
+            console.print(f"           [dim]{f.message[:150]}[/dim]")
+        for lf in f.logs:
+            if lf.stored:
+                console.print(f"           [dim]{lf.kind}: {lf.stored}[/dim]")
+        for hit in (links or {}).get(f.key, [])[:5]:
+            console.print(f"           log: {hit['severity']} {hit['title']}")
+    if len(run.failures) > 50:
+        console.print(f"… and {len(run.failures) - 50} more failures")
+
+
+@testlab_app.command("import")
+def lab_import(
+    paths: Annotated[
+        list[Path],
+        typer.Argument(
+            exists=True,
+            help="Results zip, test_result.xml or results folder, plus optional logs folders/zips.",
+        ),
+    ],
+    analyze_logs: Annotated[
+        bool, typer.Option("--analyze/--no-analyze", help="Analyze the failures' logs.")
+    ] = True,
+) -> None:
+    """Import a test run (CTS, VTS, CATBox ...) so it can be viewed in the UI and compared."""
+    from ala.api.sessions import SessionManager
+    from ala.testlab import ResultError, RunStore, link_findings
+
+    store = RunStore()
+    try:
+        run_id, run = store.import_paths(paths)
+    except ResultError as exc:
+        err.print(f"[red]{exc}[/red]")
+        raise typer.Exit(EXIT_NO_INPUT) from None
+    links: dict[str, list[dict[str, Any]]] = {}
+    logs = store.log_files(run_id)
+    if analyze_logs and logs:
+        manager = SessionManager()
+        with console.status(f"Analyzing {len(logs)} log file(s) of failed tests…"):
+            session = manager.analyze_paths(logs, kind="testlab", wait=True)
+        store.set_session(run_id, session.id)
+        links = link_findings(run, session.report())
+        manager.close_all()
+    _print_run(run_id, run, links)
+    linked = sum(1 for f in run.failures if any(lf.stored for lf in f.logs))
+    console.print(
+        f"Imported as [bold]{run_id}[/bold]; logs found for {linked} of "
+        f"{len(run.failures)} failures."
+    )
+
+
+@testlab_app.command("list")
+def lab_list() -> None:
+    """Imported test runs, newest first."""
+    from ala.testlab import RunStore
+
+    runs = RunStore().list()
+    if not runs:
+        console.print("No test runs imported yet: ala testlab import <results zip>")
+        return
+    table = Table(show_edge=False)
+    for col in ("Run", "Suite", "Device", "Started", "Pass", "Failed", "Modules"):
+        table.add_column(col)
+    for r in runs:
+        s = r["summary"]
+        table.add_row(
+            r["id"],
+            f"{r['suite'].get('name', '?')} {r['suite'].get('version', '')}",
+            r["device"],
+            r["start"] or "",
+            str(s.get("pass", 0)),
+            str(s.get("failed", 0)),
+            f"{s.get('modules_done', 0)}/{s.get('modules_total', 0)}",
+        )
+    console.print(table)
+
+
+@testlab_app.command("show")
+def lab_show(
+    run: Annotated[
+        str, typer.Argument(help="Run id (ala testlab list) or a result file/zip/folder.")
+    ],
+) -> None:
+    """Summary, modules and failures of one run."""
+    name, loaded = _load_run(run)
+    _print_run(name, loaded)
+
+
+@testlab_app.command("compare")
+def lab_compare(
+    base: Annotated[str, typer.Argument(help="Earlier run: id or result file/zip/folder.")],
+    new: Annotated[str, typer.Argument(help="Later run: id or result file/zip/folder.")],
+    fail_on_new: Annotated[
+        bool, typer.Option("--fail-on-new", help="Exit with code 1 if a test newly fails.")
+    ] = False,
+) -> None:
+    """Test by test: new failures, fixed tests, tests failing in both runs."""
+    from ala.testlab import compare_runs
+
+    _, a = _load_run(base)
+    _, b = _load_run(new)
+    data = compare_runs(a, b)
+    console.print(" · ".join(f"{k.replace('_', ' ')}: {v}" for k, v in data["summary"].items()))
+    style = {"new_failure": "red", "fixed": "green", "still_failing": "yellow"}
+    table = Table(show_edge=False)
+    for col in ("Change", "Module", "Test", "Base", "New"):
+        table.add_column(col)
+    for r in data["rows"][:200]:
+        st = style.get(r["change"], "dim")
+        table.add_row(
+            f"[{st}]{r['change'].replace('_', ' ')}[/{st}]",
+            f"{r['module']} {r['abi']}",
+            r["test"],
+            r["base_status"] or "-",
+            r["new_status"] or "-",
+        )
+    console.print(table)
+    if fail_on_new and data["summary"]["new_failure"]:
         raise typer.Exit(EXIT_FINDINGS)

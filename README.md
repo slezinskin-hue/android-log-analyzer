@@ -61,6 +61,15 @@ python -m ala analyze logcat.txt --junit ala.xml --fail-on high
 python -m ala anonymize bugreport.zip -o bugreport_anon
 ```
 
+## Test Lab: wyniki testów Google (CTS, VTS, CATBox)
+
+Import wyników Trade Federation (`results/<czas>.zip` albo `test_result.xml`, opcjonalnie z folderem `logs`): moduły, nieudane testy ze stack trace i **findingami z logcata w chwili błędu**, porównanie dwóch przebiegów test po teście (nowe błędy, naprawione, wciąż nieudane). W UI zakładka *Test Lab* z działem *Learn* o tym, czym są te zestawy i jak czytać wynik. Opis i plan uruchamiania testów na emulatorze: [docs/CTS_VTS.md](docs/CTS_VTS.md).
+
+```powershell
+python -m ala testlab import results\2026.12.13_10.00.00.zip logs.zip
+python -m ala testlab compare <przebieg_bazowy> <przebieg_nowy> --fail-on-new
+```
+
 ## Dumpsys
 
 - **Wejście:** pełny `adb shell dumpsys` (podział po `DUMP OF SERVICE`) albo pojedyncza usługa (`dumpsys meminfo`, `cpuinfo`, `gfxinfo`, `package`, `activity processes` …), rozpoznawana po treści. W trybie na żywo zrzuty zbierane okresowo są parsowane od razu.

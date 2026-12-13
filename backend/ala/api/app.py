@@ -75,6 +75,15 @@ class TestRunRequest(BaseModel):
     bugreport: bool = False
 
 
+class RetryRequest(BaseModel):
+    serial: str
+    bugreport: bool = False
+
+
+class LessonRequest(BaseModel):
+    done: bool = True
+
+
 class KnownRequest(BaseModel):
     finding_id: str = Field(min_length=1)
     reason: str = Field(min_length=1, max_length=500)
@@ -528,6 +537,42 @@ def create_app(
     @app.get("/api/testlab/jobs/{job_id}")
     def testlab_job(job_id: str, tail: int = Query(300, ge=0, le=3000)) -> dict[str, Any]:
         return dict(job_of(job_id).status(tail=tail))
+
+    @app.post("/api/testlab/runs/{run_id}/retry")
+    def testlab_retry(run_id: str, req: RetryRequest) -> dict[str, Any]:
+        run_meta(run_id)
+        try:
+            return dict(lab.retry(run_id, req.serial, req.bugreport).status())
+        except JobError as exc:
+            raise HTTPException(400, str(exc)) from None
+
+    @app.get("/api/testlab/lessons")
+    def testlab_lessons() -> list[dict[str, Any]]:
+        from ala.testlab.lessons import LessonProgress
+
+        return LessonProgress().status(runs.list())
+
+    @app.post("/api/testlab/lessons/{lesson_id}")
+    def testlab_mark_lesson(lesson_id: str, req: LessonRequest) -> list[dict[str, Any]]:
+        from ala.testlab.lessons import LessonProgress
+
+        progress = LessonProgress()
+        try:
+            progress.mark(lesson_id, req.done)
+        except KeyError as exc:
+            raise HTTPException(404, str(exc).strip("'\"")) from None
+        return progress.status(runs.list())
+
+    @app.get("/api/testlab/hals")
+    def testlab_hals(serial: str) -> dict[str, Any]:
+        """The device's HALs as VTS would test them (read-only adb: service list, lshal)."""
+        from ala.testlab.hals import hals_data, parse_hals
+
+        try:
+            services, hidl = adb_client.hals(serial)
+        except AdbError as exc:
+            raise HTTPException(400, str(exc)) from None
+        return {"serial": serial, **hals_data(parse_hals(services, hidl))}
 
     @app.post("/api/testlab/jobs/{job_id}/stop")
     def testlab_stop(job_id: str) -> dict[str, Any]:

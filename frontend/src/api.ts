@@ -403,6 +403,7 @@ export interface TestRunSummary {
   imported_at: string | null;
   source: string[];
   session_id: string | null;
+  retry_of?: string | null;
   suite: Record<string, string>;
   plan: string | null;
   command_line: string;
@@ -519,7 +520,7 @@ export interface HostStatus {
 
 export interface LabJob {
   id: string;
-  kind: "download" | "run";
+  kind: "download" | "run" | "retry";
   title: string;
   command: string;
   state: "running" | "done" | "failed" | "stopped";
@@ -532,12 +533,43 @@ export interface LabJob {
     summary?: Record<string, number>;
     tests_done?: number;
     tests_total?: number;
+    retry_of?: string;
+    retry?: RetryOutcome;
   };
   started_at: string;
   finished_at: string | null;
   elapsed_s: number;
   line_count: number;
   lines: string[];
+}
+
+export interface Lesson {
+  id: string;
+  title: string;
+  goal: string;
+  steps: string[];
+  look_for: string[];
+  preset: { module?: string; test?: string };
+  auto: boolean;
+  done: boolean;
+  proof_run: string | null;
+}
+
+export interface HalInfo {
+  kind: "aidl" | "hidl";
+  name: string;
+  package: string;
+  interface: string;
+  instance: string;
+  version: string | null;
+  vts_module: string;
+  car: boolean;
+}
+
+export interface RetryOutcome {
+  flaky: string[];
+  failed_again: string[];
+  not_run: string[];
 }
 
 export const ACTIVE_STATES: SessionState[] = ["analyzing", "created", "connecting", "streaming", "reconnecting"];
@@ -654,6 +686,14 @@ export const api = {
   labJobs: () => request<LabJob[]>("/api/testlab/jobs"),
   labJob: (id: string) => request<LabJob>(`/api/testlab/jobs/${encodeURIComponent(id)}`),
   labStop: (id: string) => post<LabJob>(`/api/testlab/jobs/${encodeURIComponent(id)}/stop`),
+  labRetry: (runId: string, serial: string) =>
+    post<LabJob>(`/api/testlab/runs/${encodeURIComponent(runId)}/retry`, { serial, bugreport: false }),
+  lessons: () => request<Lesson[]>("/api/testlab/lessons"),
+  markLesson: (id: string, done: boolean) => post<Lesson[]>(`/api/testlab/lessons/${encodeURIComponent(id)}`, { done }),
+  hals: (serial: string) =>
+    request<{ serial: string; hals: HalInfo[]; counts: Record<string, number> }>(
+      `/api/testlab/hals?${new URLSearchParams({ serial })}`,
+    ),
 };
 
 /** Kept for the backend badge in the header. */

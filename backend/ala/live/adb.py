@@ -32,7 +32,7 @@ ADB_MISSING = "adb not found: install Android platform-tools or add adb to PATH"
 _SAFE_ARG = re.compile(r"^[A-Za-z0-9_.,:/=+-]+$")
 _SERVICE_NAME = re.compile(r"^[A-Za-z0-9_.@/][A-Za-z0-9_.@/-]*$")
 _SAFE_ADDRESS = re.compile(r"^[A-Za-z0-9_.-]+(?::\d{1,5})?$")
-_SHELL_READ_COMMANDS = frozenset({"dumpsys", "getprop", "dmesg"})
+_SHELL_READ_COMMANDS = frozenset({"dumpsys", "getprop", "dmesg", "service", "lshal"})
 _LOGCAT_FORBIDDEN = frozenset(
     {"-c", "--clear", "-G", "--buffer-size", "-P", "--prune", "-f", "--file", "-r", "-n"}
 )
@@ -113,6 +113,11 @@ def ensure_read_only(args: list[str]) -> None:
         elif tool == "dmesg":
             if any(a not in _DMESG_SAFE_ARGS for a in params):
                 raise ReadOnlyViolationError("dmesg options other than -T are not allowed")
+        elif tool == "service" and params != ["list"]:
+            # "service call" sends raw binder transactions: only the list is allowed
+            raise ReadOnlyViolationError('only "service list" is allowed')
+        elif tool == "lshal" and params not in ([], ["--neat"]):
+            raise ReadOnlyViolationError('only "lshal" and "lshal --neat" are allowed')
         elif tool == "getprop" and len(params) > 1:
             raise ReadOnlyViolationError("getprop takes at most one property name")
         return
@@ -202,7 +207,7 @@ class Adb:
     def __init__(self, executable: str | None = None) -> None:
         self.executable = executable or os.environ.get("ALA_ADB") or shutil.which("adb") or "adb"
 
-    def _run(self, args: list[str], timeout: float = DEFAULT_TIMEOUT_S) -> str:
+    def _run(self, args: list[str], timeout: float = DEFAULT_TIMEOUT_S, check: bool = True) -> str:
         try:
             proc = subprocess.run(
                 [self.executable, *args],
@@ -217,14 +222,16 @@ class Adb:
             raise AdbError(ADB_MISSING) from None
         except subprocess.TimeoutExpired:
             raise AdbError(f"adb {' '.join(args)} timed out after {timeout:.0f} s") from None
-        if proc.returncode != 0:
+        if proc.returncode != 0 and (check or not proc.stdout.strip()):
             message = (proc.stderr or proc.stdout).strip() or f"exit code {proc.returncode}"
             raise AdbError(f"adb {' '.join(args)}: {message}")
         return proc.stdout
 
-    def _device(self, serial: str, args: list[str], timeout: float = DEFAULT_TIMEOUT_S) -> str:
+    def _device(
+        self, serial: str, args: list[str], timeout: float = DEFAULT_TIMEOUT_S, check: bool = True
+    ) -> str:
         ensure_read_only(args)
-        return self._run(["-s", serial, *args], timeout)
+        return self._run(["-s", serial, *args], timeout, check)
 
     # -- host side -----------------------------------------------------------------------
 
@@ -253,6 +260,16 @@ class Adb:
     def dumpsys(self, serial: str, service: str) -> str:
         args = ["shell", "dumpsys", *service.split()]
         return self._device(serial, args, timeout=120)
+
+    def hals(self, serial: str) -> tuple[str, str]:
+        """`service list` (AIDL HALs and services) and `lshal --neat` (HIDL HALs)."""
+        services = self._device(serial, ["shell", "service", "list"])
+        try:
+            # without root lshal warns about HALs it cannot query and exits non-zero
+            hidl = self._device(serial, ["shell", "lshal", "--neat"], check=False)
+        except AdbError:  # lshal may be missing or need root on some builds
+            hidl = ""
+        return services, hidl
 
     def dmesg(self, serial: str) -> str:
         return self._device(serial, ["shell", "dmesg"])

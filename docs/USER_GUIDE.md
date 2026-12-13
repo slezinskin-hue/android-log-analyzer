@@ -293,6 +293,16 @@ ala testlab run -m MODUŁ -s SERIAL [--suite cts-14] [-t Klasa#metoda] [--bugrep
 - **`download`**: pobiera zestaw z dl.google.com do `~/testlab/suites/<id>/` w Linuksie i rozpakowuje go, z postępem w konsoli. CTS 14 to 11,4 GB.
 - **`run`**: uruchamia `cts-tradefed run commandAndExit cts -m <moduł> -s <serial> --logcat-on-failure` (polecenie jest wypisane przed startem) i pokazuje wyjście Tradefeda na bieżąco. Na koniec importuje wynik razem z logami błędów, analizuje logi i wypisuje podsumowanie jak `show`. **Tylko emulatory** (`emulator-NNNN`): Tradefed instaluje aplikacje i zmienia ustawienia urządzenia. Inne urządzenie trzeba świadomie dopisać do `ALA_TESTLAB_DEVICES`, nigdy urządzenia ze współdzielonego stanowiska. Na emulatorze `ala_aaos` moduł `CtsGestureTestCases` trwa ok. 45 s (58 testów, w tym wariant `[instant]`).
 
+```text
+ala testlab retry PRZEBIEG -s SERIAL [--bugreport]
+ala testlab lessons
+ala testlab hals -s SERIAL [--car]
+```
+
+- **`retry`**: uruchamia ponownie **tylko nieudane testy** przebiegu, po jednym `--include-filter "<abi> <moduł> <Klasa>#<metoda>"` na test (do 200). Nowy przebieg ma zapisane `retry_of`. Konsola pokazuje, które testy przeszły tym razem (**flaky**, czyli niestabilne), które padły znowu (powtarzalne), a które się nie uruchomiły.
+- **`lessons`**: lekcje z kolejnymi krokami i informacją, które są zaliczone. Lekcja zalicza się sama, gdy któryś zaimportowany przebieg ją potwierdza (np. przebieg `-m CtsGestureTestCases`). Lekcje bez automatycznego sprawdzenia oznaczasz ręcznie w UI.
+- **`hals`**: HAL-e urządzenia (tylko odczyt: `service list` dla AIDL i `lshal --neat` dla HIDL), najpierw samochodowe, z nazwą modułu VTS, który by je testował (według konwencji nazw AOSP). Działa na każdym urządzeniu, także na stanowisku, bo nic nie zmienia.
+
 Wynik z emulatora albo z buildu `userdebug` nie jest wynikiem certyfikacyjnym (CTS wymaga buildu `user`). UI pokazuje to ostrzeżenie przy przebiegu.
 
 ### `compare`
@@ -509,7 +519,9 @@ Adres `#/compare/<bazowa>/<nowa>` (formularz pod *Recent sessions*). To samo por
 
 Link *Test Lab* w nagłówku (`#/testlab`). Wyniki zestawów testów Google (CTS, VTS, CATBox), te same co w [`ala testlab`](#testlab).
 
-- **Run tests on an emulator**: stan hosta Linux (WSL), emulatory (inne urządzenia są wymienione, ale nie da się ich wybrać), zestawy z przyciskiem *Download* (z potwierdzeniem rozmiaru) i formularz *New run*: zestaw, emulator, moduł (z podpowiedziami: `CtsGestureTestCases`, `CtsCarTestCases`, `CtsCarBuiltinApiTestCases`, `CtsUtilTestCases`), opcjonalnie jeden test i bugreport przy błędach. Pod formularzem widać polecenie, które zostanie wykonane. Przycisk *Run on <serial>* otwiera widok zadania (`#/testlab/job/<id>`): etapy (*starting → preconditions → installing → running → collecting → reporting → importing → imported*), postęp pobierania, wyjście Tradefeda na żywo (*follow*), *Stop*, a na końcu link do zaimportowanego przebiegu i do logów błędów w analizatorze.
+- **Lessons**: 7 lekcji (pierwszy moduł, jeden test, API samochodowe, czytanie błędu, retry i testy niestabilne, porównanie, co testowałby VTS) z paskiem postępu. Każda lekcja ma kroki i listę „Look for”. Przycisk *Put … into the run form* wpisuje moduł (i test) do formularza. Zaliczone lekcje linkują do przebiegu, który je potwierdził. Lekcje bez automatycznego sprawdzenia mają *Mark as done*.
+- **Run tests on an emulator**: stan hosta Linux (WSL), emulatory (inne urządzenia są wymienione, ale nie da się ich wybrać), zestawy z przyciskiem *Download* (z potwierdzeniem rozmiaru) i formularz *New run*: zestaw, emulator, moduł (z podpowiedziami: `CtsGestureTestCases`, `CtsCarTestCases`, `CtsCarBuiltinApiTestCases`, `CtsUtilTestCases`), opcjonalnie jeden test i bugreport przy błędach. Pod formularzem widać polecenie, które zostanie wykonane. Przycisk *Run on <serial>* otwiera widok zadania (`#/testlab/job/<id>`): etapy (*starting → preconditions → installing → running → collecting → reporting → importing → imported*), postęp pobierania, wyjście Tradefeda na żywo (*follow*), *Stop*, a na końcu link do zaimportowanego przebiegu i do logów błędów w analizatorze. Pod formularzem jest **HALs of the device**: wybór urządzenia, *Show HALs* i tabela HAL-i z nazwą modułu VTS (domyślnie tylko samochodowe).
+- W widoku przebiegu z błędami przycisk **Retry failed tests on <emulator>** ponawia tylko nieudane testy. Widok zadania pokazuje wtedy, które z nich są niestabilne (*flaky*), a które padły znowu. Przebieg z retry ma wiersz *Retry of* z linkiem do porównania z oryginałem: *fixed* oznacza test niestabilny.
 - **Import a test run**: przeciągnij zip z wynikami (`results/<czas>.zip`) albo `test_result.xml` i, opcjonalnie, folder `logs/<czas>` spakowany do zip. Logi nieudanych testów są analizowane w tle.
 - **Imported runs**: lista przebiegów (zestaw i polecenie, urządzenie, start, zaliczone i nieudane) oraz formularz **Compare two runs**.
 - **Learn**: czym są CTS, CTS Verifier, VTS, CATBox i GTS, jak przebiega uruchomienie w Trade Federation, statusy wyników, jak czytać wynik, polecenia konsoli i ćwiczenia.

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type HostStatus, type LabJob } from "../api";
 import { navigate, testJobHref, testRunHref, sessionHref, TESTLAB_HREF } from "../route";
+import { HalExplorer, PRESET_EVENT } from "./TestLabLessons";
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -58,6 +59,7 @@ export function RunTests() {
           )}
           <Suites host={host} busy={!!running} />
           {host.ok && <RunForm host={host} busy={!!running} />}
+          <HalExplorer devices={host.devices} />
           {jobs.length > 0 && (
             <>
               <h3>Recent jobs</h3>
@@ -167,6 +169,16 @@ function RunForm({ host, busy }: { host: HostStatus; busy: boolean }) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    const onPreset = (e: Event) => {
+      const preset = (e as CustomEvent<{ module?: string; test?: string }>).detail;
+      if (preset.module) setModule(preset.module);
+      setTest(preset.test ?? "");
+    };
+    window.addEventListener(PRESET_EVENT, onPreset);
+    return () => window.removeEventListener(PRESET_EVENT, onPreset);
+  }, []);
+
+  useEffect(() => {
     if (!suite || !serial || !module) {
       setCommand(null);
       return;
@@ -202,7 +214,7 @@ function RunForm({ host, busy }: { host: HostStatus; busy: boolean }) {
 
   return (
     <>
-      <h3>New run</h3>
+      <h3 id="tl-run-form">New run</h3>
       <div className="row">
         <label>
           <span className="small muted">Suite</span>
@@ -319,7 +331,7 @@ export function TestJobView({ id }: { id: string }) {
       <p className="small">
         <code className="tl-cmd">{job.command}</code>
       </p>
-      {job.kind === "run" ? (
+      {job.kind !== "download" ? (
         <ol className="tl-stages">
           {RUN_STAGES.map((s) => {
             const at = RUN_STAGES.indexOf(job.stage);
@@ -332,7 +344,7 @@ export function TestJobView({ id }: { id: string }) {
           })}
         </ol>
       ) : null}
-      {job.kind === "run" && job.result.tests_total ? (
+      {job.kind !== "download" && job.result.tests_total ? (
         <div className="tl-progress" role="progressbar" aria-valuenow={Math.round((job.progress ?? 0) * 100)}>
           <div style={{ width: `${Math.round((job.progress ?? 0) * 100)}%` }} />
           <span>
@@ -340,12 +352,31 @@ export function TestJobView({ id }: { id: string }) {
           </span>
         </div>
       ) : null}
-      {job.kind === "run" ? null : (
+      {job.kind !== "download" ? null : (
         <div className="tl-progress" role="progressbar" aria-valuenow={Math.round((job.progress ?? 0) * 100)}>
           <div style={{ width: `${Math.round((job.progress ?? 0) * 100)}%` }} />
           <span>
             {job.stage || "starting"} {job.progress !== null ? `${Math.round(job.progress * 100)}%` : ""}
           </span>
+        </div>
+      )}
+      {job.result.retry && (
+        <div className="notice">
+          <strong>Retry:</strong> <span className="tl-pass">{job.result.retry.flaky.length} passed this time (flaky)</span> ·{" "}
+          <span className="tl-fail">{job.result.retry.failed_again.length} failed again</span>
+          {job.result.retry.not_run.length > 0 && <> · {job.result.retry.not_run.length} not run</>}
+          <ul className="small">
+            {job.result.retry.flaky.map((n) => (
+              <li key={n}>
+                <span className="tl-pass">flaky</span> {n}
+              </li>
+            ))}
+            {job.result.retry.failed_again.map((n) => (
+              <li key={n}>
+                <span className="tl-fail">again</span> {n}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
       {runId && (

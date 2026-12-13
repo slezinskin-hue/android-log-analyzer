@@ -1180,3 +1180,77 @@ def lab_run(
         links = link_findings(loaded, SessionManager().get(session_id).report())
     _print_run(run_id, loaded, links)
     console.print(f"Imported as [bold]{run_id}[/bold] (ala testlab show {run_id}).")
+
+
+@testlab_app.command("retry")
+def lab_retry(
+    run: Annotated[str, typer.Argument(help="Run id with failures (ala testlab list).")],
+    serial: Annotated[str, typer.Option("--serial", "-s", help="Emulator serial.")],
+    bugreport: Annotated[
+        bool, typer.Option("--bugreport", help="Also take a bugreport for each failure.")
+    ] = False,
+) -> None:
+    """Run again only the failed tests of a run; tells flaky tests from reproducible ones."""
+    from ala.testlab import ResultError
+    from ala.testlab.jobs import JobError
+
+    lab = _lab()
+    try:
+        job = lab.retry(run, serial, bugreport)
+    except (JobError, ResultError) as exc:
+        err.print(f"[red]{exc}[/red]")
+        raise typer.Exit(EXIT_NO_INPUT) from None
+    console.print(f"[dim]$ {job.command}[/dim]")
+    _follow(job)
+    outcome = job.result.get("retry")
+    if job.state != "done" or outcome is None:
+        err.print(f"[red]Retry {job.state}: {job.error or ''}[/red]")
+        raise typer.Exit(EXIT_NO_INPUT)
+    console.print(
+        f"[green]Passed this time (flaky): {len(outcome['flaky'])}[/green] · "
+        f"[red]failed again: {len(outcome['failed_again'])}[/red] · "
+        f"not run: {len(outcome['not_run'])}"
+    )
+    for name in outcome["flaky"]:
+        console.print(f"  [green]flaky[/green]  {escape(name)}")
+    for name in outcome["failed_again"]:
+        console.print(f"  [red]again[/red]  {escape(name)}")
+    console.print(f"Retry imported as [bold]{job.result['run_id']}[/bold].")
+
+
+@testlab_app.command("lessons")
+def lab_lessons() -> None:
+    """Guided lessons and which are done (checked against the imported runs)."""
+    from ala.testlab import RunStore
+    from ala.testlab.lessons import LessonProgress
+
+    for lesson in LessonProgress().status(RunStore().list()):
+        mark = "[green]done[/green]" if lesson["done"] else "[dim]todo[/dim]"
+        console.print(f"{mark}  [bold]{lesson['title']}[/bold]: {lesson['goal']}")
+        if not lesson["done"]:
+            for step in lesson["steps"]:
+                console.print(f"        - {step}")
+
+
+@testlab_app.command("hals")
+def lab_hals(
+    serial: Annotated[str, typer.Option("--serial", "-s", help="Device serial.")],
+    car_only: Annotated[bool, typer.Option("--car", help="Only car HALs.")] = False,
+) -> None:
+    """The device's HALs as VTS would test them (read-only: service list, lshal)."""
+    from ala.live import Adb, AdbError
+    from ala.testlab.hals import parse_hals
+
+    try:
+        services, hidl = Adb().hals(serial)
+    except AdbError as exc:
+        err.print(f"[red]{exc}[/red]")
+        raise typer.Exit(EXIT_NO_INPUT) from None
+    hals = [h for h in parse_hals(services, hidl) if h.car or not car_only]
+    table = Table(show_edge=False)
+    for col in ("Kind", "HAL", "VTS module (by convention)"):
+        table.add_column(col)
+    for h in hals:
+        table.add_row(h.kind, ("[bold]" if h.car else "") + escape(h.name), h.vts_module)
+    console.print(table)
+    console.print(f"{len(hals)} HAL(s). VTS is not published prebuilt: it is built from AOSP.")

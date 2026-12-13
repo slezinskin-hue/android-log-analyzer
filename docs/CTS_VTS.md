@@ -1,6 +1,6 @@
 # Testy Google (CTS, VTS i spółka) – deep dive i projekt modułu „Test Lab”
 
-Status: fazy **T1 i T2 zrobione**: import, podgląd i porównanie wyników, logi błędów przez analizator, zakładka *Learn*, a także pobieranie i uruchamianie CTS/CATBox na emulatorze przez WSL ([§4.7](#47-przygotowanie-hosta-zrobione-w-t2), [USER_GUIDE.md](USER_GUIDE.md#testlab)). T3 to dalej projekt. Fakty sprawdzone na stronach source.android.com 2026-12-13 (źródła na końcu). Rozmiary paczek zmierzone zapytaniem HEAD do `dl.google.com`.
+Status: fazy **T1 i T2 zrobione**: import, podgląd i porównanie wyników, logi błędów przez analizator, zakładka *Learn*, a także pobieranie i uruchamianie CTS/CATBox na emulatorze przez WSL ([§4.7](#47-przygotowanie-hosta-zrobione-w-t2), [USER_GUIDE.md](USER_GUIDE.md#testlab)). Faza **T3 zrobiona** ([§4.8](#48-faza-t3-lekcje-retry-hal-e)): lekcje z postępem, ponawianie nieudanych testów z wykrywaniem testów niestabilnych, przegląd HAL-i dla VTS. CTS Verifier i VTS nie są uruchamiane: wymagają odpowiednio człowieka przy urządzeniu i buildu AOSP. Fakty sprawdzone na stronach source.android.com 2026-12-13 (źródła na końcu). Rozmiary paczek zmierzone zapytaniem HEAD do `dl.google.com`.
 
 ## 1. Co to jest
 
@@ -169,6 +169,13 @@ Szczegóły techniczne:
 - **Pliki z WSL.** Aplikacja czyta je przez `\\?\UNC\wsl.localhost\Ubuntu\…`. Prefiks `\\?\` znosi limit 260 znaków ścieżki, a ścieżki logów Tradefeda są długie.
 - **Strażnik celu** (`lab.allowed_target`): domyślnie tylko `emulator-NNNN`. Inne urządzenie trzeba jawnie wpisać do zmiennej `ALA_TESTLAB_DEVICES` (lista po przecinku). Urządzeń ze współdzielonego stanowiska nie wolno tam dopisywać. Nazwy modułów i testów są sprawdzane wzorcem (litery, cyfry, `. _ $ # [ ] : -`) i cytowane w skrypcie.
 - **Jedno zadanie naraz** (pobieranie albo przebieg). Tradefed i tak nie uruchomi dwóch przebiegów tego samego zestawu na jednym hoście.
+
+### 4.8 Faza T3: lekcje, retry, HAL-e
+
+- **Lekcje** (`ala.testlab.lessons`, sekcja *Lessons* w UI, `ala testlab lessons`). Siedem kroków od pierwszego modułu do VTS: pierwszy moduł, jeden test, API samochodowe, czytanie błędu, retry i testy niestabilne, porównanie przebiegów, co testowałby VTS. Każda lekcja ma cel, kroki i listę „na co patrzeć”. Lekcja zalicza się sama, gdy potwierdza ją zaimportowany przebieg (np. `-m CtsGestureTestCases` z testami, polecenie z `-t`, przebieg z `retry_of`). Lekcje bez takiego dowodu (porównanie, HAL-e) oznacza się ręcznie, a stan jest w `ALA_HOME/testlab/lessons.json`.
+- **Retry** (`ala testlab retry`, przycisk *Retry failed tests*). Zamiast `run retry --retry <sesja>`, które zależy od numerów sesji w lokalnym katalogu wyników Tradefeda, aplikacja uruchamia tylko nieudane testy filtrami `--include-filter "<abi> <moduł> <Klasa>#<metoda>"`. Sprawdzone na CTS 14 r14: uruchamia się dokładnie wskazany test. Wynik ma `retry_of`, a podsumowanie dzieli błędy na *flaky* (tym razem przeszły), *failed again* i *not run*. Na `ala_aaos` retry dwóch błędów `CtsCarTestCases` trwał 10 min 43 s. Oba testy CarTelemetry znowu przekroczyły limit czasu, więc błąd jest powtarzalny, a nie przypadkowy.
+- **HAL-e** (`ala testlab hals`, *HALs of the device*). Tylko odczyt: `service list` (HAL-e AIDL) i `lshal --neat` (HIDL; bez roota zwraca ostrzeżenia i kod ≠ 0, ale wypisuje listę, więc wynik jest brany mimo kodu). Na `ala_aaos` jest 45 HAL-i AIDL i 15 HIDL, z czego 9 samochodowych: `automotive.vehicle` (VHAL), `audiocontrol`, `evs`, `ivn`, `remoteaccess`, `can` …. Nazwa modułu VTS wynika z konwencji AOSP (`android.hardware.automotive.vehicle` → `VtsHalAutomotiveVehicle_TargetTest`) i nie jest sprawdzana w żadnym zestawie.
+- **Czego nie ma:** CTS Verifier wymaga człowieka przy urządzeniu (kamera, czujniki, drugie urządzenie Bluetooth) i nie da się go zautomatyzować z aplikacji. VTS nie ma gotowej paczki, a budowa z AOSP to setki GB.
 
 ## 5. Źródła
 

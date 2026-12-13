@@ -143,6 +143,11 @@ class RunStore:
     def load(self, run_id: str) -> TestRun:
         return TestRun.from_dict(self.meta(run_id)["run"])
 
+    def set_meta(self, run_id: str, key: str, value: Any) -> None:
+        meta = self.meta(run_id)
+        meta[key] = value
+        self._write(self.folder(run_id), meta)
+
     def set_session(self, run_id: str, session_id: str | None) -> None:
         meta = self.meta(run_id)
         meta["session_id"] = session_id
@@ -188,6 +193,7 @@ def summary_of(meta: dict[str, Any]) -> dict[str, Any]:
         "imported_at": meta.get("imported_at"),
         "source": meta.get("source", []),
         "session_id": meta.get("session_id"),
+        "retry_of": meta.get("retry_of"),
         "suite": run.get("suite", {}),
         "plan": run.get("suite", {}).get("plan"),
         "command_line": attrs.get("command_line_args", ""),

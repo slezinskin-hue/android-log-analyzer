@@ -9,8 +9,9 @@ import {
   type TestRunSummary,
 } from "../api";
 import { formatNumber } from "../format";
+import { Lessons } from "./TestLabLessons";
 import { RunTests } from "./TestLabRun";
-import { navigate, sessionHref, testCompareHref, testRunHref, TESTLAB_HREF } from "../route";
+import { navigate, sessionHref, testCompareHref, testJobHref, testRunHref, TESTLAB_HREF } from "../route";
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -59,6 +60,7 @@ export function TestLab() {
         <ImportRun />
         <RunList runs={runs} error={error} />
       </div>
+      <Lessons />
       <RunTests />
       <Learn />
     </main>
@@ -349,6 +351,15 @@ export function TestRunView({ id }: { id: string }) {
               {run.attributes.start_display} → {run.attributes.end_display}
             </td>
           </tr>
+          {data.retry_of && (
+            <tr>
+              <td>Retry of</td>
+              <td>
+                <a href={testRunHref(data.retry_of)}>{data.retry_of}</a> ·{" "}
+                <a href={testCompareHref(data.retry_of, data.id)}>compare with it</a> (fixed = flaky)
+              </td>
+            </tr>
+          )}
           <tr>
             <td>Logs of failures</td>
             <td>
@@ -411,13 +422,44 @@ export function TestRunView({ id }: { id: string }) {
         <div className="empty">Every module finished without failures.</div>
       )}
 
-      <h2>Failures ({run.failures.length})</h2>
+      <div className="row space-between">
+        <h2>Failures ({run.failures.length})</h2>
+        {run.failures.length > 0 && <RetryButton runId={data.id} />}
+      </div>
       {run.failures.length ? (
         run.failures.map((f) => <FailureCard key={f.key} f={f} sessionId={data.session_id} />)
       ) : (
         <div className="empty">No failed tests.</div>
       )}
     </main>
+  );
+}
+
+function RetryButton({ runId }: { runId: string }) {
+  const [targets, setTargets] = useState<string[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    api
+      .labHost()
+      .then((h) => setTargets(h.ok ? h.targets : []))
+      .catch(() => setTargets([]));
+  }, []);
+  if (!targets.length) return null;
+  const retry = async () => {
+    try {
+      const job = await api.labRetry(runId, targets[0] ?? "");
+      navigate(testJobHref(job.id));
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+  return (
+    <span>
+      <button type="button" onClick={() => void retry()} title="Run only the failed tests again">
+        Retry failed tests on {targets[0]}
+      </button>
+      {error && <span className="error-text small"> {error}</span>}
+    </span>
   );
 }
 

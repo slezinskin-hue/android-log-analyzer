@@ -17,6 +17,7 @@ from typing import Any
 from ala.testlab.catalog import SUITES, Suite, suite
 from ala.testlab.host import Host, HostError, quote
 from ala.testlab.jobs import PERCENT, Job, JobError, JobManager
+from ala.testlab.results import PASSING, TestRun
 from ala.testlab.store import RunStore
 
 ENV_DEVICES = "ALA_TESTLAB_DEVICES"
@@ -26,6 +27,7 @@ _EMULATOR = re.compile(r"^emulator-\d+$")
 _NAME = re.compile(r"^[A-Za-z0-9_.$#\[\]:-]{1,300}$")
 RESULT_MARK = "@@ala-result="
 # "I/ModuleListener: [253/630] emulator-5560 ..." : tests finished in the current module
+MAX_RETRY_FILTERS = 200  # one --include-filter per test; beyond this rerun the module
 TEST_COUNTER = re.compile(r"ModuleListener: \[(\d+)/(\d+)\]")
 STATUS_TTL_S = 10.0
 
@@ -148,15 +150,31 @@ class TestLab:
         self,
         s: Suite,
         serial: str,
-        module: str,
+        module: str | None,
         test: str | None = None,
         bugreport: bool = False,
+        filters: list[str] | None = None,
     ) -> list[str]:
-        """The Tradefed command line (shown to the user before running)."""
+        """The Tradefed command line (shown to the user before running).
+
+        ``filters`` ("<abi> <module> <Class>#<method>") select single tests across modules,
+        as for a retry; Tradefed's docs say not to combine them with ``-m``.
+        """
         args = [f"./{s.folder}/{s.launcher}", "run", "commandAndExit", s.plan]
-        args += ["-m", check_name(module, "module")]
-        if test:
-            args += ["-t", check_name(test, "test")]
+        if filters:
+            for f in filters:
+                parts = f.split(" ")
+                if len(parts) != 3:
+                    raise JobError(f"invalid filter {f!r} (expected '<abi> <module> <test>')")
+                for part in parts:
+                    check_name(part, "filter part")
+                args += ["--include-filter", f]
+        else:
+            if not module:
+                raise JobError("choose a module")
+            args += ["-m", check_name(module, "module")]
+            if test:
+                args += ["-t", check_name(test, "test")]
         args += ["-s", serial, "--logcat-on-failure"]
         if bugreport:
             args.append("--bugreport-on-failure")
@@ -174,12 +192,54 @@ class TestLab:
             s = suite(suite_id)
         except KeyError as exc:
             raise JobError(str(exc)) from None
+        self._check_target(serial)
+        args = self.command(s, serial, module, test, bugreport)
+        title = f"{s.name} {module}{'#' + test if test else ''} on {serial}"
+        return self._start_run(s, serial, args, title)
+
+    def retry(self, run_id: str, serial: str, bugreport: bool = False) -> Job:
+        """Run again only the tests that failed in ``run_id``; the new run records it.
+
+        A test that fails and then passes on its own is *flaky*: the comparison of the two
+        runs shows it as "fixed" without any change to the device.
+        """
+        run = self.store.load(run_id)
+        failed = [f for f in run.failures if f.status != "ignored"]
+        if not failed:
+            raise JobError("this run has no failed tests to retry")
+        if len(failed) > MAX_RETRY_FILTERS:
+            raise JobError(
+                f"{len(failed)} failed tests: retry at most {MAX_RETRY_FILTERS} at once "
+                "(run the module again instead)"
+            )
+        s = self._suite_of(run.suite)
+        self._check_target(serial)
+        filters = [f"{f.abi} {f.module} {f.test_case}#{f.test}" for f in failed]
+        args = self.command(s, serial, None, None, bugreport, filters)
+        title = f"Retry {len(failed)} failed test(s) of {run_id} on {serial}"
+        return self._start_run(s, serial, args, title, retry_of=run_id)
+
+    @staticmethod
+    def _suite_of(info: dict[str, str]) -> Suite:
+        for s in SUITES:
+            if s.name.lower() == info.get("name", "").lower() and s.version == info.get("version"):
+                return s
+        raise JobError(
+            f"the run is from {info.get('name', '?')} {info.get('version', '?')}, which the "
+            "Test Lab cannot run (see 'ala testlab host' for the suites it has)"
+        )
+
+    @staticmethod
+    def _check_target(serial: str) -> None:
         if not allowed_target(serial):
             raise JobError(
                 f"{serial} is not an emulator: tests install apps and change settings, so they "
                 f"run only on emulators or on devices listed in {ENV_DEVICES}"
             )
-        args = self.command(s, serial, module, test, bugreport)
+
+    def _start_run(
+        self, s: Suite, serial: str, args: list[str], title: str, retry_of: str | None = None
+    ) -> Job:
         status = self._ready()
         if not status["suites"].get(s.id):
             raise JobError(
@@ -214,14 +274,16 @@ class TestLab:
                     break
 
         def on_done(job: Job) -> None:
-            self._import_result(job, folder, s, started)
+            self._import_result(job, folder, s, started, retry_of)
 
         return self.jobs.start(
-            "run", f"{s.name} {module}{'#' + test if test else ''} on {serial}", shown,
+            "retry" if retry_of else "run", title, shown,
             lambda: self.host.popen(script), on_line, on_done,
         )  # fmt: skip
 
-    def _import_result(self, job: Job, folder: str, s: Suite, started: float) -> None:
+    def _import_result(
+        self, job: Job, folder: str, s: Suite, started: float, retry_of: str | None = None
+    ) -> None:
         rel = job.result.get("result_zip") or ""
         if not rel:
             job.state = "failed"
@@ -237,6 +299,10 @@ class TestLab:
         job.stage = "importing"
         run_id, run = self.store.import_paths(paths)
         job.result.update({"run_id": run_id, "summary": run.summary})
+        if retry_of:
+            self.store.set_meta(run_id, "retry_of", retry_of)
+            job.result["retry_of"] = retry_of
+            job.result["retry"] = retry_outcome(self.store.load(retry_of), run)
         log_files = self.store.log_files(run_id)
         if log_files and self.analyze_logs is not None:
             session_id = self.analyze_logs(log_files)
@@ -245,3 +311,26 @@ class TestLab:
                 job.result["session_id"] = session_id
         job.stage = "imported"
         job.state, job.error = "done", None  # failed tests are a result, not a job failure
+
+
+def retry_outcome(base: TestRun, retry: TestRun) -> dict[str, Any]:
+    """Which failures of ``base`` passed in the retry (flaky) and which failed again."""
+    statuses: dict[tuple[str, str, str], str] = {}
+    for m in retry.modules:
+        for name, status in m.tests.items():
+            statuses[(m.abi, m.name, name)] = status
+    flaky: list[str] = []
+    again: list[str] = []
+    missing: list[str] = []
+    for f in base.failures:
+        if f.status == "ignored":
+            continue
+        name = f"{f.abi} {f.module} {f.test_case}#{f.test}"
+        got = statuses.get((f.abi, f.module, f"{f.test_case}#{f.test}"))
+        if got is None:
+            missing.append(name)
+        elif got in PASSING:
+            flaky.append(name)
+        else:
+            again.append(name)
+    return {"flaky": flaky, "failed_again": again, "not_run": missing}

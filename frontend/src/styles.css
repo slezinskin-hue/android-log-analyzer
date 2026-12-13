@@ -1114,3 +1114,24 @@ table.table td.tl-fp,
 .tl-jobs {
   padding-left: 18px;
 }
+.tl-lessonbar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border);
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+.tl-lessonbar div {
+  height: 100%;
+  background: var(--ok);
+}
+.tl-lesson {
+  border-top: 1px solid var(--border);
+  padding: 6px 0;
+}
+.tl-lesson summary {
+  cursor: pointer;
+}
+.tl-lesson.done summary strong {
+  color: var(--muted);
+}

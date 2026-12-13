@@ -69,6 +69,9 @@ Spis treści:
 | GET / POST | `/api/testlab/jobs` | zadania (pobieranie, przebieg testów); start przebiegu |
 | GET | `/api/testlab/jobs/{job_id}` | stan zadania i ostatnie linie wyjścia |
 | POST | `/api/testlab/jobs/{job_id}/stop` | zatrzymanie zadania |
+| POST | `/api/testlab/runs/{run_id}/retry` | ponowienie tylko nieudanych testów przebiegu |
+| GET / POST | `/api/testlab/lessons`, `/api/testlab/lessons/{lesson_id}` | lekcje z postępem; ręczne oznaczenie |
+| GET | `/api/testlab/hals` | HAL-e urządzenia (tylko odczyt) z nazwami modułów VTS |
 | GET | `/` (i pliki statyczne) | zbudowany frontend albo strona z instrukcją |
 
 ## Status sesji (`SessionStatus`)
@@ -428,6 +431,9 @@ Uruchamianie zestawów na hoście Linux (WSL), moduł `ala.testlab.lab`. Zmienia
 - **`POST /api/testlab/suites/{suite_id}/download`**: zaczyna pobieranie i rozpakowanie, zwraca zadanie.
 - **`POST /api/testlab/jobs`** z `{"suite": "cts-14", "serial": "emulator-5554", "module": "...", "test": null, "bugreport": false}`: zaczyna przebieg. 400, gdy cel nie jest emulatorem, zestaw nie jest zainstalowany, urządzenia nie widać albo już trwa inne zadanie.
 - **`GET /api/testlab/jobs`**, **`GET /api/testlab/jobs/{id}[?tail=300]`**, **`POST /api/testlab/jobs/{id}/stop`**: zadanie zawiera `kind` (`download`/`run`), `title`, `command`, `state` (`running`, `done`, `failed`, `stopped`), `stage`, `progress` (0–1 dla pobierania), `error`, `result` (`run_id`, `session_id`, `summary` po imporcie), `elapsed_s`, `line_count`, `lines` (ostatnie linie wyjścia).
+- **`POST /api/testlab/runs/{run_id}/retry`** z `{"serial": "emulator-5554", "bugreport": false}`: zadanie `kind = retry`, które uruchamia tylko nieudane testy przebiegu (`--include-filter` na test, do 200). Po imporcie `result` zawiera `retry_of` i `retry` (`flaky`, `failed_again`, `not_run`: listy `"<abi> <moduł> <Klasa>#<metoda>"`), a nowy przebieg ma `retry_of`. 400: brak nieudanych testów, cel nie jest emulatorem, przebieg z zestawu, którego Test Lab nie uruchamia (np. VTS). 404: nieznany przebieg.
+- **`GET /api/testlab/lessons`**: lekcje: `id`, `title`, `goal`, `steps`, `look_for`, `preset` (`module`, `test`), `auto` (sprawdzana automatycznie), `done`, `proof_run` (przebieg, który ją potwierdza). **`POST /api/testlab/lessons/{id}`** z `{"done": true}` zapisuje ręczne oznaczenie w `ALA_HOME/testlab/lessons.json` (404 dla nieznanej lekcji).
+- **`GET /api/testlab/hals?serial=`**: `hals` (`kind` `aidl`/`hidl`, `name`, `package`, `interface`, `instance`, `version`, `vts_module`, `car`) i `counts`. Tylko odczyt przez adb z Windows (`service list`, `lshal --neat`); 400, gdy adb się nie uda.
 
 ### `GET /`
 
